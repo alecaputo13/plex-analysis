@@ -485,7 +485,7 @@ export default function App() {
             {
               key: 'title',
               label: 'TITLE',
-              width: '60%',
+              width: '56%',
               render: (m) => {
                 const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
                 const hasSoftIssue =
@@ -502,8 +502,8 @@ export default function App() {
             { key: 'size_gb', label: 'SIZE', width: '21%', align: 'right', render: (m) => `${m.size_gb.toFixed(1)} GB` },
             {
               key: 'resolution',
-              label: 'QUAL',
-              width: '19%',
+              label: 'QUALITY',
+              width: '23%',
               align: 'right',
               render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span>,
             },
@@ -589,9 +589,9 @@ export default function App() {
     () =>
       isMobile
         ? [
-            { key: 'show_title', label: 'SHOW', width: '58%', render: (s) => s.show_title },
-            { key: 'season_num', label: 'SEAS', width: '17%', align: 'right', render: (s) => `S${s.season_num}` },
-            { key: 'size_gb', label: 'SIZE', width: '25%', align: 'right', render: (s) => `${s.size_gb.toFixed(1)} GB` },
+            { key: 'show_title', label: 'SHOW', width: '54%', render: (s) => s.show_title },
+            { key: 'season_num', label: 'SEASON', width: '22%', align: 'right', render: (s) => `S${s.season_num}` },
+            { key: 'size_gb', label: 'SIZE', width: '24%', align: 'right', render: (s) => `${s.size_gb.toFixed(1)} GB` },
           ]
         : [
             { key: 'show_title', label: 'SHOW', width: '28%', render: (s) => s.show_title },
