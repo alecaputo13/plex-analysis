@@ -626,6 +626,19 @@ export default function App() {
               {showVideoTracks ? <Check size={13} /> : <Eye size={13} />}
               Show video track
             </button>
+            {m?.tmdb_id && (
+              <a
+                href={`https://www.themoviedb.org/movie/${m.tmdb_id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="m3-chip"
+                style={{ textDecoration: 'none' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <ExternalLink size={13} />
+                TMDB
+              </a>
+            )}
             {plexServerId && (
               <a
                 href={buildPlexUrl(item.metadata_id, m ? m.title : `${ep?.show_title || ''} ${ep?.title || ''}`, plexServerId)}

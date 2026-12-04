@@ -43,6 +43,7 @@ export interface MovieRow {
   no_subs: number;
   has_unlabeled: number;
   is_italian: number;
+  tmdb_id: string | null;
 }
 
 export interface TvShowRow {
@@ -68,6 +69,7 @@ export interface TvShowRow {
   missing_sub_eps: number;
   en_sub_only_eps: number;
   unlabeled_eps: number;
+  tmdb_id: string | null;
 }
 
 export interface TvSeasonRow {

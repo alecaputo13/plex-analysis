@@ -44,6 +44,7 @@ export interface MovieRow {
   no_subs: number;
   has_unlabeled: number;
   is_italian: number;
+  tmdb_id: string | null;
 }
 
 export interface TvShowRow {
@@ -69,6 +70,7 @@ export interface TvShowRow {
   missing_sub_eps: number;
   en_sub_only_eps: number;
   unlabeled_eps: number;
+  tmdb_id: string | null;
 }
 
 export interface TvSeasonRow {
@@ -357,6 +359,13 @@ missingsubs as (
   from foreignlanguage
   where metadata_id not in (select metadata_id from subita)
 ),
+tmdb_ids as (
+  select tg.metadata_item_id as id, min(substr(t.tag, 8)) as tmdb_id
+  from taggings tg
+  join tags t on tg.tag_id = t.id
+  where t.tag like 'tmdb://%'
+  group by tg.metadata_item_id
+),
 movies4 as (
   select m.*,
     case when t.metadata_id is not null then 'Wrong tracks' else 'FALSE' end as check_tracks,
@@ -367,7 +376,8 @@ movies4 as (
     case when se.metadata_id is not null and sia.metadata_id is null then 1 else 0 end as en_sub_only,
     case when hasub.metadata_id is null and fc.id is not null then 1 else 0 end as no_subs,
     case when ul.metadata_id is not null then 1 else 0 end as has_unlabeled,
-    case when fc.id is null then 1 else 0 end as is_italian
+    case when fc.id is null then 1 else 0 end as is_italian,
+    tm.tmdb_id
   from movies3 m
   left join wrong_tracks t on m.metadata_id = t.metadata_id
   left join wrong_video wv on m.metadata_id = wv.metadata_id
@@ -379,6 +389,7 @@ movies4 as (
   left join subita_any sia on m.metadata_id = sia.metadata_id
   left join has_any_sub hasub on m.metadata_id = hasub.metadata_id
   left join unlabeled ul on m.metadata_id = ul.metadata_id
+  left join tmdb_ids tm on m.metadata_id = tm.id
 )
 select * from movies4
 `;
@@ -515,6 +526,13 @@ season_counts AS (
   FROM metadata_items
   WHERE metadata_type = 3
   GROUP BY parent_id
+),
+show_tmdb AS (
+  SELECT tg.metadata_item_id AS show_id, min(substr(t.tag, 8)) AS tmdb_id
+  FROM taggings tg
+  JOIN tags t ON tg.tag_id = t.id
+  WHERE t.tag LIKE 'tmdb://%'
+  GROUP BY tg.metadata_item_id
 )
 SELECT
   show.id AS metadata_id,
@@ -547,11 +565,13 @@ SELECT
   coalesce(sf2.no_it_audio_eps, 0) AS no_it_audio_eps,
   coalesce(sf2.missing_sub_eps, 0) AS missing_sub_eps,
   coalesce(sf2.en_sub_only_eps, 0) AS en_sub_only_eps,
-  coalesce(sf2.unlabeled_eps, 0) AS unlabeled_eps
+  coalesce(sf2.unlabeled_eps, 0) AS unlabeled_eps,
+  stm.tmdb_id
 FROM metadata_items show
 LEFT JOIN season_counts sc ON show.id = sc.show_id
 LEFT JOIN ep_agg ea ON show.id = ea.show_id
 LEFT JOIN show_flags sf2 ON show.id = sf2.show_id
+LEFT JOIN show_tmdb stm ON show.id = stm.show_id
 WHERE show.metadata_type = 2
 ORDER BY show.title ASC
 `;

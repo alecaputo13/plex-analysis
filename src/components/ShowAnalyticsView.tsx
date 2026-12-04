@@ -143,6 +143,18 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {show.tmdb_id && (
+            <a
+              href={`https://www.themoviedb.org/tv/${show.tmdb_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="m3-chip"
+              style={{ textDecoration: 'none' }}
+            >
+              <ExternalLink size={13} />
+              TMDB
+            </a>
+          )}
           {plexServerId && (
             <a
               href={buildPlexUrl(show.metadata_id, show.title, plexServerId)}
