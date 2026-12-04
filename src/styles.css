@@ -971,11 +971,198 @@ body,
     grid-template-columns: 1fr;
   }
   .m3-app-shell {
-    height: auto;
-    min-height: 100vh;
-    overflow: auto;
+    height: 100dvh;
+    overflow: hidden;
   }
   .table-container {
-    min-height: 460px;
+    height: 68vh;
+    min-height: 440px;
+  }
+}
+
+/* Tablet (<= 820px) */
+@media (max-width: 820px) {
+  .m3-nav-rail {
+    width: 72px;
+    padding: 14px 4px;
+  }
+  .m3-main {
+    padding: 14px 16px 20px;
+    gap: 12px;
+  }
+  .data-table {
+    min-width: 760px;
+  }
+  .m3-card {
+    height: auto;
+    min-height: 195px;
+  }
+  .pie-body {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pie-legend {
+    width: 100%;
+  }
+}
+
+/* Mobile Phone (<= 640px) — Material Design 3 Bottom Navigation Bar */
+@media (max-width: 640px) {
+  .m3-app-shell {
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .m3-nav-rail {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    width: 100%;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    border-right: none;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    gap: 2px;
+  }
+
+  .m3-rail-brand {
+    display: none;
+  }
+
+  .m3-rail-items {
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 2px;
+    flex: 3;
+  }
+
+  .m3-rail-btn {
+    flex: 1;
+    padding: 2px 0;
+    gap: 3px;
+  }
+
+  .m3-rail-indicator {
+    width: 48px;
+    height: 28px;
+  }
+
+  .m3-rail-label {
+    font-size: 11px;
+  }
+
+  .m3-main {
+    padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .m3-top-bar {
+    gap: 10px;
+  }
+
+  .m3-page-title {
+    font-size: 22px;
+  }
+
+  .m3-search-bar {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 42px;
+  }
+
+  .m3-meta-badge {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .m3-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .m3-kpi-card {
+    padding: 12px 13px;
+    border-radius: 20px;
+  }
+
+  .m3-kpi-value {
+    font-size: 21px;
+  }
+
+  .m3-kpi-label {
+    font-size: 10px;
+  }
+
+  .m3-kpi-sub {
+    font-size: 10.5px;
+  }
+
+  .m3-card {
+    padding: 12px 12px;
+    border-radius: 20px;
+  }
+
+  .m3-card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Single-row touch-scrollable filter chips on mobile */
+  .m3-chips-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .m3-chips-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .m3-segmented {
+    flex-shrink: 0;
+  }
+
+  .table-container {
+    height: 70dvh;
+    min-height: 420px;
+    border-radius: 18px;
+  }
+
+  .table-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table {
+    min-width: 760px;
+    font-size: 12.5px;
+  }
+
+  .inline-tracks-row td {
+    padding: 12px;
+  }
+
+  .table-footer {
+    font-size: 11px;
+    padding: 7px 12px;
+  }
+
+  .show-header-bar {
+    gap: 10px;
+  }
+
+  .matrix-card {
+    max-height: 440px;
   }
 }
