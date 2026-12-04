@@ -44,6 +44,7 @@ import {
   isStaticMode,
   savePlexServerId,
 } from './utils/dataClient';
+import { useIsMobile } from './utils/useIsMobile';
 
 function qualityBadgeClass(res: string): string {
   switch (res) {
@@ -72,6 +73,7 @@ function formatIsoDateTime(iso: string | null | undefined): string {
 }
 
 export default function App() {
+  const isMobile = useIsMobile();
   const [page, setPage] = useState<PageType>('movies');
   const [tvLevel, setTvLevel] = useState<TvViewLevel>('show');
   const [meta, setMeta] = useState<DbMeta | null>(null);
@@ -477,74 +479,131 @@ export default function App() {
   }, [page, filteredMovies, filteredTvShows]);
 
   const movieColumns: ColumnDef<MovieRow>[] = useMemo(
-    () => [
-      { key: 'collection', label: 'COLLECTION', width: '13%', render: (m) => m.collection || '' },
-      {
-        key: 'title',
-        label: 'TITLE',
-        width: '21%',
-        render: (m) => {
-          const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
-          const hasSoftIssue = m.check_title === 'FALSE' || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
-          return (
-            <span title={m.title}>
-              {hasHardIssue && <span className="issue-dot red" title="Video/Track issue" />}
-              {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" title="Subtitle or naming issue" />}
-              {m.title}
-            </span>
-          );
-        },
-      },
-      { key: 'year', label: 'YEAR', width: '6%', align: 'right', render: (m) => m.year ?? '—' },
-      { key: 'file', label: 'FILENAME', width: '31%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
-      { key: 'size_gb', label: 'SIZE (GB)', width: '8%', align: 'right', render: (m) => m.size_gb.toFixed(2) },
-      { key: 'resolution', label: 'QUALITY', width: '6%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
-      { key: 'video_codec', label: 'CODEC', width: '6%', render: (m) => m.video_codec || '—' },
-      { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
-    ],
-    []
+    () =>
+      isMobile
+        ? [
+            {
+              key: 'title',
+              label: 'TITLE',
+              width: '60%',
+              render: (m) => {
+                const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
+                const hasSoftIssue =
+                  m.check_title === 'FALSE' || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                return (
+                  <span title={m.title}>
+                    {hasHardIssue && <span className="issue-dot red" />}
+                    {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" />}
+                    {m.title}
+                  </span>
+                );
+              },
+            },
+            { key: 'size_gb', label: 'SIZE', width: '21%', align: 'right', render: (m) => `${m.size_gb.toFixed(1)} GB` },
+            {
+              key: 'resolution',
+              label: 'QUAL',
+              width: '19%',
+              align: 'right',
+              render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span>,
+            },
+          ]
+        : [
+            { key: 'collection', label: 'COLLECTION', width: '13%', render: (m) => m.collection || '' },
+            {
+              key: 'title',
+              label: 'TITLE',
+              width: '21%',
+              render: (m) => {
+                const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
+                const hasSoftIssue =
+                  m.check_title === 'FALSE' || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                return (
+                  <span title={m.title}>
+                    {hasHardIssue && <span className="issue-dot red" title="Video/Track issue" />}
+                    {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" title="Subtitle or naming issue" />}
+                    {m.title}
+                  </span>
+                );
+              },
+            },
+            { key: 'year', label: 'YEAR', width: '6%', align: 'right', render: (m) => m.year ?? '—' },
+            { key: 'file', label: 'FILENAME', width: '31%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
+            { key: 'size_gb', label: 'SIZE (GB)', width: '8%', align: 'right', render: (m) => m.size_gb.toFixed(2) },
+            { key: 'resolution', label: 'QUALITY', width: '6%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
+            { key: 'video_codec', label: 'CODEC', width: '6%', render: (m) => m.video_codec || '—' },
+            { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
+          ],
+    [isMobile]
   );
 
   const tvShowColumns: ColumnDef<TvShowRow>[] = useMemo(
-    () => [
-      {
-        key: 'title',
-        label: 'SHOW',
-        width: '24%',
-        render: (s) => (
-          <span title={s.title}>
-            {(s.wrong_tracks_eps > 0 || s.wrong_video_eps > 0) && (
-              <span className="issue-dot red" title="Episodes with video/track issues" />
-            )}
-            {s.wrong_tracks_eps === 0 && s.wrong_video_eps === 0 && (s.wrong_title || s.missing_sub_eps > 0) && (
-              <span className="issue-dot amber" title="Title or subtitle issue" />
-            )}
-            {s.title}
-          </span>
-        ),
-      },
-      { key: 'folder', label: 'FOLDER', width: '26%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
-      { key: 'seasons', label: '#SEASONS', width: '8%', align: 'right', render: (s) => s.seasons },
-      { key: 'episodes', label: '#EPISODES', width: '9%', align: 'right', render: (s) => s.episodes.toLocaleString() },
-      { key: 'size_gb', label: 'SIZE (GB)', width: '10%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-      { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '11%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
-      { key: 'added_at', label: 'ADDED', width: '12%', render: (s) => s.added_at },
-    ],
-    []
+    () =>
+      isMobile
+        ? [
+            {
+              key: 'title',
+              label: 'SHOW',
+              width: '58%',
+              render: (s) => (
+                <span title={s.title}>
+                  {(s.wrong_tracks_eps > 0 || s.wrong_video_eps > 0) && <span className="issue-dot red" />}
+                  {s.wrong_tracks_eps === 0 && s.wrong_video_eps === 0 && (s.wrong_title || s.missing_sub_eps > 0) && (
+                    <span className="issue-dot amber" />
+                  )}
+                  {s.title}
+                </span>
+              ),
+            },
+            { key: 'episodes', label: 'EPS', width: '17%', align: 'right', render: (s) => s.episodes.toLocaleString() },
+            { key: 'size_gb', label: 'SIZE', width: '25%', align: 'right', render: (s) => `${Math.round(s.size_gb).toLocaleString()} GB` },
+          ]
+        : [
+            {
+              key: 'title',
+              label: 'SHOW',
+              width: '24%',
+              render: (s) => (
+                <span title={s.title}>
+                  {(s.wrong_tracks_eps > 0 || s.wrong_video_eps > 0) && (
+                    <span className="issue-dot red" title="Episodes with video/track issues" />
+                  )}
+                  {s.wrong_tracks_eps === 0 && s.wrong_video_eps === 0 && (s.wrong_title || s.missing_sub_eps > 0) && (
+                    <span className="issue-dot amber" title="Title or subtitle issue" />
+                  )}
+                  {s.title}
+                </span>
+              ),
+            },
+            { key: 'folder', label: 'FOLDER', width: '26%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
+            { key: 'seasons', label: '#SEASONS', width: '8%', align: 'right', render: (s) => s.seasons },
+            { key: 'episodes', label: '#EPISODES', width: '9%', align: 'right', render: (s) => s.episodes.toLocaleString() },
+            { key: 'size_gb', label: 'SIZE (GB)', width: '10%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '11%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
+            { key: 'added_at', label: 'ADDED', width: '12%', render: (s) => s.added_at },
+          ],
+    [isMobile]
   );
 
   const tvSeasonColumns: ColumnDef<TvSeasonRow>[] = useMemo(
-    () => [
-      { key: 'show_title', label: 'SHOW', width: '28%', render: (s) => s.show_title },
-      { key: 'season_num', label: 'SEASON', width: '10%', align: 'right', render: (s) => `Season ${s.season_num}` },
-      { key: 'episodes', label: '#EPISODES', width: '10%', align: 'right', render: (s) => s.episodes },
-      { key: 'size_gb', label: 'SIZE (GB)', width: '12%', align: 'right', render: (s) => s.size_gb.toFixed(2) },
-      { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '12%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
-      { key: 'resolution', label: 'QUALITY', width: '9%', render: (s) => <span className={qualityBadgeClass(s.resolution)}>{s.resolution}</span> },
-      { key: 'video_codec', label: 'CODEC', width: '9%', render: (s) => s.video_codec || '—' },
-      { key: 'added_at', label: 'ADDED', width: '10%', render: (s) => s.added_at },
-    ],
-    []
+    () =>
+      isMobile
+        ? [
+            { key: 'show_title', label: 'SHOW', width: '58%', render: (s) => s.show_title },
+            { key: 'season_num', label: 'SEAS', width: '17%', align: 'right', render: (s) => `S${s.season_num}` },
+            { key: 'size_gb', label: 'SIZE', width: '25%', align: 'right', render: (s) => `${s.size_gb.toFixed(1)} GB` },
+          ]
+        : [
+            { key: 'show_title', label: 'SHOW', width: '28%', render: (s) => s.show_title },
+            { key: 'season_num', label: 'SEASON', width: '10%', align: 'right', render: (s) => `Season ${s.season_num}` },
+            { key: 'episodes', label: '#EPISODES', width: '10%', align: 'right', render: (s) => s.episodes },
+            { key: 'size_gb', label: 'SIZE (GB)', width: '12%', align: 'right', render: (s) => s.size_gb.toFixed(2) },
+            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '12%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
+            { key: 'resolution', label: 'QUALITY', width: '9%', render: (s) => <span className={qualityBadgeClass(s.resolution)}>{s.resolution}</span> },
+            { key: 'video_codec', label: 'CODEC', width: '9%', render: (s) => s.video_codec || '—' },
+            { key: 'added_at', label: 'ADDED', width: '10%', render: (s) => s.added_at },
+          ],
+    [isMobile]
   );
 
   const tvEpisodeColumns: ColumnDef<EpisodeRow>[] = useMemo(
@@ -581,6 +640,22 @@ export default function App() {
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {isMobile && m && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px', fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+            <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Year:</strong> {m.year ?? '—'}</div>
+            <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Codec:</strong> {m.video_codec || '—'} ({m.resolution})</div>
+            <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Size:</strong> {m.size_gb.toFixed(2)} GB</div>
+            <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Added:</strong> {m.added_at}</div>
+            {m.collection && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Collection:</strong> {m.collection}
+              </div>
+            )}
+            <div style={{ gridColumn: '1 / -1', wordBreak: 'break-all' }}>
+              <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>File:</strong> {m.file}
+            </div>
+          </div>
+        )}
         <div className="diagnostic-box">
           {diagnostics.map((d, i) => (
             <div key={i} className={`diagnostic-item ${d.severity}`}>

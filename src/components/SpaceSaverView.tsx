@@ -3,6 +3,7 @@ import { Check, ExternalLink, Film, HardDriveDownload, Search, Sparkles, Tv, X }
 import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
 import { ColumnDef, VirtualTable } from './VirtualTable';
 import { buildPlexUrl } from '../utils/plex';
+import { useIsMobile } from '../utils/useIsMobile';
 
 interface SpaceSaverViewProps {
   tvCandidates: H264TvCandidate[];
@@ -36,6 +37,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   plexServerId,
   onOpenShow,
 }) => {
+  const isMobile = useIsMobile();
   const [tab, setTab] = useState<CandidateTab>('tv');
   const [savingsRate, setSavingsRate] = useState<SavingsRate>(0.45);
   const [search, setSearch] = useState('');
@@ -147,83 +149,109 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   }
 
   const tvCols: ColumnDef<RankedTvCandidate>[] = useMemo(
-    () => [
-      {
-        key: 'tier',
-        label: 'IMPACT',
-        width: '9%',
-        render: (c) => (
-          <span className={`priority-badge ${c.tier === 'Top Pick' ? 'top' : c.tier === 'High' ? 'high' : 'med'}`}>
-            {c.tier}
-          </span>
-        ),
-      },
-      { key: 'title', label: 'TV SHOW', width: '21%', render: (c) => c.title },
-      { key: 'h264_eps', label: 'H.264 EPS', width: '9%', align: 'right', render: (c) => `${c.h264_eps} / ${c.total_eps}` },
-      { key: 'avg_ep_gb', label: 'AVG / EP', width: '9%', align: 'right', render: (c) => `${c.avg_ep_gb.toFixed(2)} GB` },
-      { key: 'avg_mbps', label: 'BITRATE', width: '8%', align: 'right', render: (c) => `${c.avg_mbps.toFixed(1)} Mbps` },
-      { key: 'h264_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.h264_gb.toLocaleString()} GB` },
-      {
-        key: 'est_savings_gb',
-        label: 'EST. SAVINGS',
-        width: '11%',
-        align: 'right',
-        render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toLocaleString()} GB</strong>,
-      },
-      { key: 'reason', label: 'WHY CONVERT', width: '23%', render: (c) => <span title={c.reason} style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12 }}>{c.reason}</span> },
-    ],
-    []
+    () =>
+      isMobile
+        ? [
+            { key: 'title', label: 'TV SHOW', width: '54%', render: (c) => c.title },
+            { key: 'h264_eps', label: 'EPS', width: '18%', align: 'right', render: (c) => `${c.h264_eps}` },
+            {
+              key: 'est_savings_gb',
+              label: 'SAVINGS',
+              width: '28%',
+              align: 'right',
+              render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{Math.round(c.est_savings_gb)} GB</strong>,
+            },
+          ]
+        : [
+            {
+              key: 'tier',
+              label: 'IMPACT',
+              width: '9%',
+              render: (c) => (
+                <span className={`priority-badge ${c.tier === 'Top Pick' ? 'top' : c.tier === 'High' ? 'high' : 'med'}`}>
+                  {c.tier}
+                </span>
+              ),
+            },
+            { key: 'title', label: 'TV SHOW', width: '21%', render: (c) => c.title },
+            { key: 'h264_eps', label: 'H.264 EPS', width: '9%', align: 'right', render: (c) => `${c.h264_eps} / ${c.total_eps}` },
+            { key: 'avg_ep_gb', label: 'AVG / EP', width: '9%', align: 'right', render: (c) => `${c.avg_ep_gb.toFixed(2)} GB` },
+            { key: 'avg_mbps', label: 'BITRATE', width: '8%', align: 'right', render: (c) => `${c.avg_mbps.toFixed(1)} Mbps` },
+            { key: 'h264_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.h264_gb.toLocaleString()} GB` },
+            {
+              key: 'est_savings_gb',
+              label: 'EST. SAVINGS',
+              width: '11%',
+              align: 'right',
+              render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toLocaleString()} GB</strong>,
+            },
+            { key: 'reason', label: 'WHY CONVERT', width: '23%', render: (c) => <span title={c.reason} style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12 }}>{c.reason}</span> },
+          ],
+    [isMobile]
   );
 
   const movieCols: ColumnDef<H264MovieCandidate>[] = useMemo(
-    () => [
-      {
-        key: 'tier',
-        label: 'IMPACT',
-        width: '9%',
-        render: (c) => (
-          <span className={`priority-badge ${c.tier === 'Top Pick' ? 'top' : c.tier === 'High' ? 'high' : 'med'}`}>
-            {c.tier}
-          </span>
-        ),
-      },
-      { key: 'title', label: 'MOVIE', width: '23%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
-      { key: 'file', label: 'FILENAME', width: '25%', render: (c) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{c.movie.file}</span> },
-      { key: 'bitrate_mbps', label: 'BITRATE', width: '9%', align: 'right', render: (c) => `${c.bitrate_mbps.toFixed(1)} Mbps` },
-      { key: 'size_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
-      {
-        key: 'est_savings_gb',
-        label: 'EST. SAVINGS',
-        width: '11%',
-        align: 'right',
-        render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toFixed(2)} GB</strong>,
-      },
-      {
-        key: 'reason',
-        label: plexServerId ? 'PLEX' : 'QUALITY',
-        width: '13%',
-        align: plexServerId ? 'right' : 'left',
-        render: (c) =>
-          plexServerId ? (
-            <a
-              href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="m3-text-btn"
-              style={{ height: 26, padding: '0 8px' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <ExternalLink size={12} />
-              Open in Plex
-            </a>
-          ) : (
-            <span title={c.reason} style={{ color: '#d0c5b4', fontSize: 12 }}>
-              {c.movie.resolution}
-            </span>
-          ),
-      },
-    ],
-    [plexServerId]
+    () =>
+      isMobile
+        ? [
+            { key: 'title', label: 'MOVIE', width: '56%', render: (c) => c.movie.title },
+            { key: 'size_gb', label: 'SIZE', width: '20%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(1)} GB` },
+            {
+              key: 'est_savings_gb',
+              label: 'SAVINGS',
+              width: '24%',
+              align: 'right',
+              render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toFixed(1)} GB</strong>,
+            },
+          ]
+        : [
+            {
+              key: 'tier',
+              label: 'IMPACT',
+              width: '9%',
+              render: (c) => (
+                <span className={`priority-badge ${c.tier === 'Top Pick' ? 'top' : c.tier === 'High' ? 'high' : 'med'}`}>
+                  {c.tier}
+                </span>
+              ),
+            },
+            { key: 'title', label: 'MOVIE', width: '23%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
+            { key: 'file', label: 'FILENAME', width: '25%', render: (c) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{c.movie.file}</span> },
+            { key: 'bitrate_mbps', label: 'BITRATE', width: '9%', align: 'right', render: (c) => `${c.bitrate_mbps.toFixed(1)} Mbps` },
+            { key: 'size_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
+            {
+              key: 'est_savings_gb',
+              label: 'EST. SAVINGS',
+              width: '11%',
+              align: 'right',
+              render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toFixed(2)} GB</strong>,
+            },
+            {
+              key: 'reason',
+              label: plexServerId ? 'PLEX' : 'QUALITY',
+              width: '13%',
+              align: plexServerId ? 'right' : 'left',
+              render: (c) =>
+                plexServerId ? (
+                  <a
+                    href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="m3-text-btn"
+                    style={{ height: 26, padding: '0 8px' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ExternalLink size={12} />
+                    Open in Plex
+                  </a>
+                ) : (
+                  <span title={c.reason} style={{ color: '#d0c5b4', fontSize: 12 }}>
+                    {c.movie.resolution}
+                  </span>
+                ),
+            },
+          ],
+    [plexServerId, isMobile]
   );
 
   return (

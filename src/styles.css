@@ -232,6 +232,7 @@ body,
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .m3-page-title {
@@ -320,6 +321,7 @@ body,
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .m3-kpi-card {
@@ -373,6 +375,7 @@ body,
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .m3-card {
@@ -503,6 +506,7 @@ body,
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .m3-chip {
@@ -1121,13 +1125,18 @@ body,
   .m3-chips-bar {
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 4px;
+    min-height: 40px;
+    padding: 4px 0;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
 
   .m3-chips-bar::-webkit-scrollbar {
     display: none;
+  }
+
+  .m3-chip {
+    flex-shrink: 0;
   }
 
   .m3-segmented {
@@ -1145,8 +1154,13 @@ body,
   }
 
   .data-table {
-    min-width: 760px;
-    font-size: 12.5px;
+    min-width: 0;
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .data-table td {
+    height: 42px;
   }
 
   .inline-tracks-row td {
