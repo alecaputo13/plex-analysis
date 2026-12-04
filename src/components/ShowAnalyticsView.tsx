@@ -1,0 +1,513 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, ExternalLink, Eye } from 'lucide-react';
+import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
+import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
+import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
+import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
+
+interface ShowAnalyticsViewProps {
+  show: TvShowRow;
+  plexServerId: string;
+  onBack: () => void;
+}
+
+const CODEC_COLORS: Record<string, string> = {
+  h264: '#dac4a0',
+  hevc: '#f6bd41',
+  vp9: '#b4cfab',
+  av1: '#e09f5a',
+  mpeg4: '#9a8c7a',
+};
+
+function makeNiceTicks(maxVal: number, count = 4): { ticks: number[]; niceMax: number } {
+  if (maxVal <= 0) return { ticks: [0], niceMax: 1 };
+  const rawStep = maxVal / (count - 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+  const step = niceNorm * mag;
+  const niceMax = Math.ceil(maxVal / step) * step;
+  const ticks: number[] = [];
+  for (let v = 0; v <= niceMax + step * 0.001; v += step) {
+    ticks.push(Math.round(v * 100) / 100);
+  }
+  return { ticks, niceMax };
+}
+
+export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plexServerId, onBack }) => {
+  const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
+  const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
+  const [showVideoTracks, setShowVideoTracks] = useState(true);
+  const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
+  const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
+  const [epTracks, setEpTracks] = useState<MediaStreamRow[]>([]);
+  const [hoveredSeason, setHoveredSeason] = useState<ShowSeasonAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    fetchShowAnalytics(show.metadata_id)
+      .then((res) => {
+        if (!active) return;
+        setSeasons(res.seasons || []);
+        setEpisodes(res.episodes || []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [show.metadata_id]);
+
+  function toggleEpTracks(epId: number) {
+    if (expandedEpId === epId) {
+      setExpandedEpId(null);
+      return;
+    }
+    setExpandedEpId(epId);
+    setEpTracks([]);
+    fetchMediaTracks(epId).then((tracks) => setEpTracks(tracks));
+  }
+
+  const matrixCols = useMemo(() => {
+    const colMap = new Map<string, { track_type: 'video' | 'audio' | 'subtitle'; language: string | null; forced: number }>();
+    for (const s of seasons) {
+      for (const st of s.streams) {
+        if (st.track_type === 'video' && !showVideoTracks) continue;
+        const key = `${st.track_type}|${st.language || 'null'}|${st.forced}`;
+        if (!colMap.has(key)) {
+          colMap.set(key, { track_type: st.track_type, language: st.language, forced: st.forced });
+        }
+      }
+    }
+    const order = { video: 0, audio: 1, subtitle: 2 };
+    return Array.from(colMap.entries())
+      .sort((a, b) => {
+        const typeDiff = order[a[1].track_type] - order[b[1].track_type];
+        if (typeDiff !== 0) return typeDiff;
+        const langDiff = (a[1].language || '').localeCompare(b[1].language || '');
+        if (langDiff !== 0) return langDiff;
+        return a[1].forced - b[1].forced;
+      })
+      .map(([key, val]) => ({ key, ...val }));
+  }, [seasons, showVideoTracks]);
+
+  const allCodecs = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of seasons) {
+      Object.keys(s.codecs).forEach((c) => set.add(c));
+    }
+    return Array.from(set);
+  }, [seasons]);
+
+  const epsScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.episodes), 1), 4), [seasons]);
+  const sizeScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.size_gb), 1), 4), [seasons]);
+  const avgScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.avg_ep_gb), 0.5), 4), [seasons]);
+
+  // Fixed slot width per season so labels never overlap, wrapped in horizontal scroll
+  const slotW = 40;
+  const barW = 24;
+  const padL = 56;
+  const padR = 58;
+  const chartHeight = 190;
+  const padT = 14;
+  const padB = 30;
+  const plotH = chartHeight - padT - padB;
+  const svgWidth = Math.max(460, padL + padR + seasons.length * slotW);
+
+  return (
+    <div className="show-analytics-view">
+      <div className="show-header-bar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <button type="button" className="m3-tonal-btn" onClick={onBack}>
+            <ArrowLeft size={16} />
+            Back
+          </button>
+          <div>
+            <h1 className="m3-page-title" style={{ fontSize: 24 }}>
+              {show.title} {show.year ? `(${show.year})` : ''}
+            </h1>
+            <div style={{ fontSize: 12.5, color: '#d0c5b4', marginTop: 2 }}>
+              {show.folder || 'No folder'} · Added {show.added_at}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {plexServerId && (
+            <a
+              href={buildPlexUrl(show.metadata_id, show.title, plexServerId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="m3-tonal-btn"
+            >
+              <ExternalLink size={14} />
+              Open in Plex
+            </a>
+          )}
+          <button
+            type="button"
+            className={`m3-chip ${showVideoTracks ? 'selected' : ''}`}
+            onClick={() => setShowVideoTracks((v) => !v)}
+          >
+            {showVideoTracks ? <Check size={14} /> : <Eye size={14} />}
+            Show video tracks
+          </button>
+        </div>
+      </div>
+
+      {/* 4 M3 Expressive KPIs */}
+      <div className="m3-kpi-grid">
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">Seasons &amp; Episodes</div>
+          <div className="m3-kpi-value">{show.seasons}S · {show.episodes.toLocaleString()}E</div>
+          <div className="m3-kpi-sub">{show.studio || 'TV Series'}</div>
+        </div>
+        <div className="m3-kpi-card primary-tonal">
+          <div className="m3-kpi-label">Total Size</div>
+          <div className="m3-kpi-value">{show.size_gb.toLocaleString(undefined, { maximumFractionDigits: 1 })} GB</div>
+          <div className="m3-kpi-sub">Avg {show.avg_ep_gb.toFixed(2)} GB / ep</div>
+        </div>
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">Watch Time</div>
+          <div className="m3-kpi-value">{formatDurationCompact(show.duration_ms)}</div>
+          <div className="m3-kpi-sub">{Math.round(show.duration_ms / 3600000).toLocaleString()} total hours</div>
+        </div>
+        <div className="m3-kpi-card tertiary-tonal">
+          <div className="m3-kpi-label">Track Issues</div>
+          <div className="m3-kpi-value">{show.wrong_tracks_eps + show.wrong_video_eps}</div>
+          <div className="m3-kpi-sub">
+            {show.missing_sub_eps} no IT sub · {show.no_it_audio_eps} no IT audio
+          </div>
+        </div>
+      </div>
+
+      {/* Plain-English Show Diagnostic Summary */}
+      <div className="diagnostic-box">
+        {describeShowIssues(show).map((d, i) => (
+          <div key={i} className={`diagnostic-item ${d.severity}`}>
+            <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+            <span>{d.text}</span>
+          </div>
+        ))}
+      </div>
+
+      {loading ? (
+        <div style={{ padding: 40, textAlign: 'center', color: '#d0c5b4' }}>Loading show track matrix...</div>
+      ) : (
+        <div className="show-split">
+          {/* Left: Season Track Matrix */}
+          <div className="matrix-card">
+            <div className="m3-card-header" style={{ padding: '12px 16px 6px' }}>
+              <span className="m3-card-title">Season Track Matrix (Click a season to inspect episodes)</span>
+            </div>
+            <div className="matrix-scroll">
+              <table className="matrix-table">
+                <thead>
+                  <tr>
+                    <th>Season</th>
+                    {matrixCols.map((c) => (
+                      <th key={c.key}>
+                        <div style={{ fontSize: 10, color: '#f6bd41', textTransform: 'uppercase' }}>{c.track_type}</div>
+                        <div style={{ fontSize: 11, color: '#eae1d9' }}>
+                          {c.track_type === 'video' ? 'count' : c.language || 'null'} {c.forced ? '(forced)' : ''}
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {seasons.map((s) => {
+                    const isOpen = expandedSeason === s.season_num;
+                    const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
+                    return (
+                      <React.Fragment key={s.season_num}>
+                        <tr
+                          style={{ cursor: 'pointer', background: isOpen ? 'rgba(246, 189, 65, 0.12)' : undefined }}
+                          onClick={() => setExpandedSeason(isOpen ? null : s.season_num)}
+                        >
+                          <td>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                              {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                              Season {s.season_num} ({s.episodes})
+                            </span>
+                          </td>
+                          {matrixCols.map((c) => {
+                            const found = s.streams.find(
+                              (st) =>
+                                st.track_type === c.track_type &&
+                                (st.language || null) === (c.language || null) &&
+                                st.forced === c.forced
+                            );
+                            const mismatch = found && found.count !== s.episodes;
+                            return (
+                              <td
+                                key={c.key}
+                                style={{
+                                  color: !found ? '#4d4639' : mismatch ? '#ffb4ab' : '#eae1d9',
+                                  fontWeight: mismatch ? 700 : 400,
+                                }}
+                                title={mismatch ? `${found?.count} tracks vs ${s.episodes} episodes` : undefined}
+                              >
+                                {found ? found.count : '—'}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                        {isOpen && (
+                          <tr style={{ background: '#1b1915' }}>
+                            <td
+                              colSpan={matrixCols.length + 1}
+                              style={{ textAlign: 'left', padding: '7px 26px', color: '#f6bd41', fontSize: 12, whiteSpace: 'normal' }}
+                            >
+                              {describeSeasonIssues(s)}
+                            </td>
+                          </tr>
+                        )}
+                        {isOpen &&
+                          seasonEps.map((ep) => {
+                            const epOpen = expandedEpId === ep.metadata_id;
+                            const issues = [
+                              ep.wrong_video ? '≠1 Video' : null,
+                              ep.check_tracks !== 'FALSE' ? 'Wrong tracks' : null,
+                              ep.no_it_audio ? 'No IT audio' : null,
+                              ep.check_missingsub !== 'FALSE' ? 'No IT sub' : null,
+                              ep.en_sub_only ? 'EN sub only' : null,
+                            ].filter(Boolean);
+                            const visibleTracks = showVideoTracks
+                              ? epTracks
+                              : epTracks.filter((t) => t.track_type !== 'video');
+
+                            return (
+                              <React.Fragment key={ep.metadata_id}>
+                                <tr
+                                  style={{ background: '#141310', cursor: 'pointer' }}
+                                  onClick={() => toggleEpTracks(ep.metadata_id)}
+                                >
+                                  <td colSpan={matrixCols.length + 1} style={{ textAlign: 'left', paddingLeft: 26 }}>
+                                    <span style={{ color: '#f6bd41', fontWeight: 700, marginRight: 8 }}>
+                                      E{String(ep.ep_num).padStart(2, '0')}
+                                    </span>
+                                    <span>{ep.title}</span>
+                                    <span style={{ color: '#d0c5b4', marginLeft: 10, fontSize: 11 }}>
+                                      {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {ep.video_codec}
+                                    </span>
+                                    {issues.length > 0 && (
+                                      <span style={{ color: '#ffb4ab', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
+                                        {issues.join(' · ')}
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                                {epOpen && (
+                                  <tr style={{ background: '#0f0e0b' }}>
+                                    <td colSpan={matrixCols.length + 1} style={{ textAlign: 'left', padding: '10px 28px', whiteSpace: 'normal' }}>
+                                      <div className="diagnostic-box" style={{ marginBottom: 8 }}>
+                                        {describeEpisodeIssues(ep, epTracks).map((d, i) => (
+                                          <div key={i} className={`diagnostic-item ${d.severity}`}>
+                                            <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+                                            <span>{d.text}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                                        <span style={{ fontSize: 11, color: '#d0c5b4' }}>{ep.file}</span>
+                                        {plexServerId && (
+                                          <a
+                                            href={buildPlexUrl(ep.metadata_id, `${show.title} ${ep.title}`, plexServerId)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="m3-text-btn"
+                                            onClick={(e) => e.stopPropagation()}
+                                          >
+                                            <ExternalLink size={13} />
+                                            Open in Plex
+                                          </a>
+                                        )}
+                                      </div>
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                        {visibleTracks.map((t) => (
+                                          <span
+                                            key={`${t.index}-${t.track_type}`}
+                                            style={{
+                                              fontSize: 11,
+                                              padding: '3px 9px',
+                                              borderRadius: 6,
+                                              background: '#2c2924',
+                                              color: '#eae1d9',
+                                            }}
+                                          >
+                                            #{t.index} {t.track_type}: {t.codec}
+                                            {t.track_type === 'video'
+                                              ? t.language
+                                                ? ` (${t.language})`
+                                                : ''
+                                              : ` (${t.language || 'null'}${t.forced ? ', forced' : ''})`}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Right: Horizontally Scrollable Season Charts with Clear Labeled Axes */}
+          <div className="show-charts-col">
+            <div className="m3-card" style={{ height: 255 }}>
+              <div className="m3-card-header">
+                <span className="m3-card-title">Episodes per Season by Codec</span>
+                <div style={{ display: 'flex', gap: 10, fontSize: 11.5 }}>
+                  {allCodecs.map((c) => (
+                    <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#d0c5b4' }}>
+                      <span className="legend-dot" style={{ background: CODEC_COLORS[c] || '#9a8c7a' }} />
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div style={{ overflowX: 'auto', flex: 1 }}>
+                <svg width={svgWidth} height={chartHeight} style={{ display: 'block' }}>
+                  {epsScale.ticks.map((tick) => {
+                    const y = padT + plotH - (tick / epsScale.niceMax) * plotH;
+                    return (
+                      <g key={tick}>
+                        <line x1={padL} y1={y} x2={svgWidth - 16} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+                        <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#d0c5b4">
+                          {tick} eps
+                        </text>
+                      </g>
+                    );
+                  })}
+                  {seasons.map((s, idx) => {
+                    const x = padL + idx * slotW + (slotW - barW) / 2;
+                    let yOffset = padT + plotH;
+                    return (
+                      <g key={s.season_num}>
+                        {allCodecs.map((codec) => {
+                          const cnt = s.codecs[codec] || 0;
+                          if (!cnt) return null;
+                          const h = (cnt / epsScale.niceMax) * plotH;
+                          yOffset -= h;
+                          return (
+                            <rect
+                              key={codec}
+                              x={x}
+                              y={yOffset}
+                              width={barW}
+                              height={h}
+                              rx="3"
+                              fill={CODEC_COLORS[codec] || '#9a8c7a'}
+                            >
+                              <title>{`Season ${s.season_num} (${codec}): ${cnt} episodes`}</title>
+                            </rect>
+                          );
+                        })}
+                        <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="#d0c5b4">
+                          S{s.season_num}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            </div>
+
+            <div className="m3-card" style={{ height: 270 }}>
+              <div className="m3-card-header">
+                <span className="m3-card-title">
+                  Season Total Size (Left: GB) &amp; Avg per Ep (Right: GB/ep)
+                </span>
+                <div style={{ display: 'flex', gap: 12, fontSize: 11.5, color: '#d0c5b4' }}>
+                  {hoveredSeason ? (
+                    <span style={{ color: '#f6bd41', fontWeight: 700 }}>
+                      S{hoveredSeason.season_num}: {hoveredSeason.size_gb.toFixed(1)} GB total · {hoveredSeason.avg_ep_gb.toFixed(2)} GB/ep
+                    </span>
+                  ) : (
+                    <>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <span className="legend-dot" style={{ background: '#f6bd41' }} />
+                        Total GB
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <span className="legend-dot" style={{ background: '#b4cfab' }} />
+                        GB / ep
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div style={{ overflowX: 'auto', flex: 1 }}>
+                <svg
+                  width={svgWidth}
+                  height={chartHeight}
+                  style={{ display: 'block' }}
+                  onMouseLeave={() => setHoveredSeason(null)}
+                >
+                  {/* Left Y-Axis: Total Size (GB) */}
+                  {sizeScale.ticks.map((tick) => {
+                    const y = padT + plotH - (tick / sizeScale.niceMax) * plotH;
+                    return (
+                      <g key={`l-${tick}`}>
+                        <line x1={padL} y1={y} x2={svgWidth - padR} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+                        <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#f6bd41">
+                          {tick} GB
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Right Y-Axis: Avg Size per Episode (GB/ep) */}
+                  {avgScale.ticks.map((tick) => {
+                    const y = padT + plotH - (tick / avgScale.niceMax) * plotH;
+                    return (
+                      <text key={`r-${tick}`} x={svgWidth - padR + 8} y={y + 4} textAnchor="start" fontSize="11" fill="#b4cfab">
+                        {tick.toFixed(1)}/ep
+                      </text>
+                    );
+                  })}
+
+                  {seasons.map((s, idx) => {
+                    const x = padL + idx * slotW + (slotW - barW) / 2;
+                    const h = (s.size_gb / sizeScale.niceMax) * plotH;
+                    const dotY = padT + plotH - (s.avg_ep_gb / avgScale.niceMax) * plotH;
+                    return (
+                      <g key={s.season_num} onMouseEnter={() => setHoveredSeason(s)}>
+                        <rect
+                          x={x}
+                          y={padT + plotH - h}
+                          width={barW}
+                          height={h}
+                          rx="3"
+                          fill="rgba(246, 189, 65, 0.72)"
+                        >
+                          <title>{`Season ${s.season_num}: ${s.size_gb.toFixed(1)} GB total · ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
+                        </rect>
+                        <circle cx={x + barW / 2} cy={dotY} r="4.5" fill="#b4cfab" stroke="#141310" strokeWidth="1.5">
+                          <title>{`Avg ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
+                        </circle>
+                        <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="#d0c5b4">
+                          S{s.season_num}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

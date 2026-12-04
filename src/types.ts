@@ -1,0 +1,176 @@
+export type PageType = 'movies' | 'tv' | 'optimizer';
+export type TvViewLevel = 'show' | 'season' | 'episode';
+export type BreakdownMode = 'resolution' | 'codec' | 'decade';
+
+export interface DbMeta {
+  dbPath: string;
+  dbModifiedAt: string;
+  latestAddedAt: string | null;
+  latestUpdatedAt: string | null;
+}
+
+export interface MovieRow {
+  metadata_id: number;
+  title: string;
+  year: number | null;
+  collection: string | null;
+  studio: string | null;
+  rating: number | null;
+  length: string | null;
+  length_ms: number;
+  added_at: string;
+  added_at_ts: number;
+  container: string | null;
+  video_codec: string | null;
+  width: number | null;
+  height: number | null;
+  size_gb: number;
+  size_b: number;
+  file: string;
+  file_collection: string | null;
+  file_title: string | null;
+  file_year: string | null;
+  resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  check_collection: 'TRUE' | 'FALSE';
+  check_title: 'TRUE' | 'FALSE';
+  check_year: 'TRUE' | 'FALSE';
+  check_tracks: 'Wrong tracks' | 'FALSE';
+  check_missinglang: 'Missing lang' | 'FALSE';
+  check_missingsub: 'Missing sub' | 'FALSE';
+  wrong_video: number;
+  no_it_audio: number;
+  en_sub_only: number;
+  no_subs: number;
+  has_unlabeled: number;
+  is_italian: number;
+}
+
+export interface TvShowRow {
+  metadata_id: number;
+  title: string;
+  year: number | null;
+  studio: string | null;
+  seasons: number;
+  episodes: number;
+  size_gb: number;
+  avg_ep_gb: number;
+  duration_ms: number;
+  resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  video_codec: string | null;
+  added_at: string;
+  added_at_ts: number;
+  folder: string | null;
+  wrong_title: number;
+  wrong_video_eps: number;
+  wrong_tracks_eps: number;
+  missing_lang_eps: number;
+  no_it_audio_eps: number;
+  missing_sub_eps: number;
+  en_sub_only_eps: number;
+  unlabeled_eps: number;
+}
+
+export interface TvSeasonRow {
+  season_id: number;
+  show_id: number;
+  show_title: string;
+  season_num: number;
+  episodes: number;
+  size_gb: number;
+  avg_ep_gb: number;
+  duration_ms: number;
+  resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  video_codec: string | null;
+  added_at: string;
+  added_at_ts: number;
+}
+
+export interface MediaStreamRow {
+  index: number;
+  track_type: 'video' | 'audio' | 'subtitle';
+  codec: string | null;
+  language: string | null;
+  forced: number;
+  channels: number | null;
+  bitrate: number | null;
+}
+
+export interface EpisodeRow {
+  metadata_id: number;
+  show_id?: number;
+  show_title?: string;
+  season_num: number;
+  ep_num: number;
+  title: string;
+  file: string;
+  size_gb: number;
+  duration_ms: number;
+  resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  video_codec: string | null;
+  added_at: string;
+  added_at_ts: number;
+  check_tracks: 'Wrong tracks' | 'FALSE';
+  check_missinglang: 'Missing lang' | 'FALSE';
+  check_missingsub: 'Missing sub' | 'FALSE';
+  wrong_video: number;
+  no_it_audio: number;
+  en_sub_only: number;
+}
+
+export interface ShowSeasonAnalytics {
+  season_num: number;
+  episodes: number;
+  size_gb: number;
+  avg_ep_gb: number;
+  duration_ms: number;
+  codecs: Record<string, number>;
+  streams: {
+    track_type: 'video' | 'audio' | 'subtitle';
+    language: string | null;
+    forced: number;
+    count: number;
+  }[];
+}
+
+export interface H264TvCandidate {
+  show_id: number;
+  title: string;
+  year: number | null;
+  folder: string | null;
+  total_eps: number;
+  h264_eps: number;
+  h264_pct: number;
+  h264_gb: number;
+  avg_ep_gb: number;
+  avg_mbps: number;
+  max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+}
+
+export type SortDirection = 'asc' | 'desc';
+
+export type MovieFilterKey =
+  | 'wrong_video'
+  | 'wrong_tracks'
+  | 'missing_sub'
+  | 'en_sub_only'
+  | 'no_subs'
+  | 'no_it_audio'
+  | 'missing_lang'
+  | 'unlabeled'
+  | 'wrong_title'
+  | 'wrong_year'
+  | 'wrong_collection'
+  | '4k'
+  | 'large';
+
+export type TvFilterKey =
+  | 'wrong_video'
+  | 'wrong_tracks'
+  | 'missing_sub'
+  | 'en_sub_only'
+  | 'no_it_audio'
+  | 'missing_lang'
+  | 'unlabeled'
+  | 'wrong_title'
+  | '4k'
+  | 'multi_season';

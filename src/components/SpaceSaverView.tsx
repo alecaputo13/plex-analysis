@@ -1,0 +1,384 @@
+import React, { useMemo, useState } from 'react';
+import { Check, ExternalLink, Film, HardDriveDownload, Search, Sparkles, Tv, X } from 'lucide-react';
+import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
+import { ColumnDef, VirtualTable } from './VirtualTable';
+import { buildPlexUrl } from '../utils/plex';
+
+interface SpaceSaverViewProps {
+  tvCandidates: H264TvCandidate[];
+  movies: MovieRow[];
+  tvShows: TvShowRow[];
+  plexServerId: string;
+  onOpenShow: (show: TvShowRow) => void;
+}
+
+type CandidateTab = 'tv' | 'movies';
+type SavingsRate = 0.35 | 0.45 | 0.55;
+
+interface H264MovieCandidate {
+  movie: MovieRow;
+  bitrate_mbps: number;
+  est_savings_gb: number;
+  tier: 'Top Pick' | 'High' | 'Medium';
+  reason: string;
+}
+
+interface RankedTvCandidate extends H264TvCandidate {
+  est_savings_gb: number;
+  tier: 'Top Pick' | 'High' | 'Medium';
+  reason: string;
+}
+
+export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
+  tvCandidates,
+  movies,
+  tvShows,
+  plexServerId,
+  onOpenShow,
+}) => {
+  const [tab, setTab] = useState<CandidateTab>('tv');
+  const [savingsRate, setSavingsRate] = useState<SavingsRate>(0.45);
+  const [search, setSearch] = useState('');
+  const [sortKey, setSortKey] = useState<string>('est_savings_gb');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
+
+  // Filters
+  const [onlyTopPicks, setOnlyTopPicks] = useState(false);
+  const [onlyHeavyEps, setOnlyHeavyEps] = useState(false);
+  const [onlyAllH264, setOnlyAllH264] = useState(false);
+  const [onlyHighBitrate, setOnlyHighBitrate] = useState(false);
+
+  const rankedTv: RankedTvCandidate[] = useMemo(() => {
+    return tvCandidates.map((c) => {
+      const est = Math.round(c.h264_gb * savingsRate * 100) / 100;
+      const tier: 'Top Pick' | 'High' | 'Medium' =
+        (est >= 100 && c.avg_ep_gb >= 2.0) || (c.avg_ep_gb >= 3.0 && c.h264_eps >= 20)
+          ? 'Top Pick'
+          : est >= 35 || c.avg_mbps >= 8
+            ? 'High'
+            : 'Medium';
+      const reason = `${c.h264_eps} H.264 eps (${c.h264_pct}%) averaging ${c.avg_ep_gb.toFixed(2)} GB/ep at ${c.avg_mbps.toFixed(1)} Mbps → save ~${est.toFixed(0)} GB.`;
+      return { ...c, est_savings_gb: est, tier, reason };
+    });
+  }, [tvCandidates, savingsRate]);
+
+  const rankedMovies: H264MovieCandidate[] = useMemo(() => {
+    return movies
+      .filter((m) => (m.video_codec || '').toLowerCase() === 'h264')
+      .map((m) => {
+        const secs = Math.max((m.length_ms || 0) / 1000, 1);
+        const bitrate = Math.round(((m.size_b * 8) / secs / 1_000_000) * 10) / 10;
+        const est = Math.round(m.size_gb * savingsRate * 100) / 100;
+        const tier: 'Top Pick' | 'High' | 'Medium' =
+          m.size_gb >= 12 || bitrate >= 14 ? 'Top Pick' : m.size_gb >= 6 || bitrate >= 9 ? 'High' : 'Medium';
+        const reason = `${m.size_gb.toFixed(2)} GB ${m.resolution} H.264 (${bitrate.toFixed(1)} Mbps) → save ~${est.toFixed(2)} GB.`;
+        return { movie: m, bitrate_mbps: bitrate, est_savings_gb: est, tier, reason };
+      });
+  }, [movies, savingsRate]);
+
+  const totals = useMemo(() => {
+    const tvGb = tvCandidates.reduce((s, c) => s + c.h264_gb, 0);
+    const tvEps = tvCandidates.reduce((s, c) => s + c.h264_eps, 0);
+    const movGb = rankedMovies.reduce((s, c) => s + c.movie.size_gb, 0);
+    const totalH264Gb = Math.round(tvGb + movGb);
+    const totalEstSavings = Math.round(totalH264Gb * savingsRate);
+    return {
+      totalH264Gb,
+      totalEstSavings,
+      tvCount: tvCandidates.length,
+      tvEps,
+      movCount: rankedMovies.length,
+      movGb: Math.round(movGb),
+      tvGb: Math.round(tvGb),
+    };
+  }, [tvCandidates, rankedMovies, savingsRate]);
+
+  const filteredTv = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = rankedTv.filter((c) => {
+      if (onlyTopPicks && c.tier !== 'Top Pick') return false;
+      if (onlyHeavyEps && c.avg_ep_gb < 2.5) return false;
+      if (onlyAllH264 && c.h264_pct < 100) return false;
+      if (onlyHighBitrate && c.avg_mbps < 8) return false;
+      if (q) {
+        const hay = `${c.title} ${c.folder || ''} ${c.year || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return list.slice().sort((a, b) => {
+      if (sortKey === 'title') return a.title.localeCompare(b.title) * dir;
+      if (sortKey === 'h264_eps') return (a.h264_eps - b.h264_eps) * dir;
+      if (sortKey === 'h264_gb') return (a.h264_gb - b.h264_gb) * dir;
+      if (sortKey === 'avg_ep_gb') return (a.avg_ep_gb - b.avg_ep_gb) * dir;
+      if (sortKey === 'avg_mbps') return (a.avg_mbps - b.avg_mbps) * dir;
+      return (a.est_savings_gb - b.est_savings_gb) * dir;
+    });
+  }, [rankedTv, search, onlyTopPicks, onlyHeavyEps, onlyAllH264, onlyHighBitrate, sortKey, sortDir]);
+
+  const filteredMovies = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = rankedMovies.filter((c) => {
+      if (onlyTopPicks && c.tier !== 'Top Pick') return false;
+      if (onlyHeavyEps && c.movie.size_gb < 12) return false;
+      if (onlyHighBitrate && c.bitrate_mbps < 10) return false;
+      if (q) {
+        const hay = `${c.movie.title} ${c.movie.file} ${c.movie.collection || ''} ${c.movie.year || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return list.slice().sort((a, b) => {
+      if (sortKey === 'title') return a.movie.title.localeCompare(b.movie.title) * dir;
+      if (sortKey === 'size_gb') return (a.movie.size_gb - b.movie.size_gb) * dir;
+      if (sortKey === 'bitrate_mbps') return (a.bitrate_mbps - b.bitrate_mbps) * dir;
+      return (a.est_savings_gb - b.est_savings_gb) * dir;
+    });
+  }, [rankedMovies, search, onlyTopPicks, onlyHeavyEps, onlyHighBitrate, sortKey, sortDir]);
+
+  function handleSort(key: string) {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortKey(key);
+      setSortDir(key === 'title' ? 'asc' : 'desc');
+    }
+  }
+
+  const tvCols: ColumnDef<RankedTvCandidate>[] = useMemo(
+    () => [
+      {
+        key: 'tier',
+        label: 'IMPACT',
+        width: '9%',
+        render: (c) => (
+          <span className={`priority-badge ${c.tier === 'Top Pick' ? 'top' : c.tier === 'High' ? 'high' : 'med'}`}>
+            {c.tier}
+          </span>
+        ),
+      },
+      { key: 'title', label: 'TV SHOW', width: '21%', render: (c) => c.title },
+      { key: 'h264_eps', label: 'H.264 EPS', width: '9%', align: 'right', render: (c) => `${c.h264_eps} / ${c.total_eps}` },
+      { key: 'avg_ep_gb', label: 'AVG / EP', width: '9%', align: 'right', render: (c) => `${c.avg_ep_gb.toFixed(2)} GB` },
+      { key: 'avg_mbps', label: 'BITRATE', width: '8%', align: 'right', render: (c) => `${c.avg_mbps.toFixed(1)} Mbps` },
+      { key: 'h264_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.h264_gb.toLocaleString()} GB` },
+      {
+        key: 'est_savings_gb',
+        label: 'EST. SAVINGS',
+        width: '11%',
+        align: 'right',
+        render: (c) => <strong style={{ color: '#f6bd41' }}>~{c.est_savings_gb.toLocaleString()} GB</strong>,
+      },
+      { key: 'reason', label: 'WHY CONVERT', width: '23%', render: (c) => <span title={c.reason} style={{ color: '#d0c5b4', fontSize: 12 }}>{c.reason}</span> },
+    ],
+    []
+  );
+
+  const movieCols: ColumnDef<H264MovieCandidate>[] = useMemo(
+    () => [
+      {
+        key: 'tier',
+        label: 'IMPACT',
+        width: '9%',
+        render: (c) => (
+          <span className={`priority-badge ${c.tier === 'Top Pick' ? 'top' : c.tier === 'High' ? 'high' : 'med'}`}>
+            {c.tier}
+          </span>
+        ),
+      },
+      { key: 'title', label: 'MOVIE', width: '23%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
+      { key: 'file', label: 'FILENAME', width: '25%', render: (c) => <span style={{ color: '#d0c5b4' }}>{c.movie.file}</span> },
+      { key: 'bitrate_mbps', label: 'BITRATE', width: '9%', align: 'right', render: (c) => `${c.bitrate_mbps.toFixed(1)} Mbps` },
+      { key: 'size_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
+      {
+        key: 'est_savings_gb',
+        label: 'EST. SAVINGS',
+        width: '11%',
+        align: 'right',
+        render: (c) => <strong style={{ color: '#f6bd41' }}>~{c.est_savings_gb.toFixed(2)} GB</strong>,
+      },
+      {
+        key: 'reason',
+        label: plexServerId ? 'PLEX' : 'QUALITY',
+        width: '13%',
+        align: plexServerId ? 'right' : 'left',
+        render: (c) =>
+          plexServerId ? (
+            <a
+              href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="m3-text-btn"
+              style={{ height: 26, padding: '0 8px' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ExternalLink size={12} />
+              Open in Plex
+            </a>
+          ) : (
+            <span title={c.reason} style={{ color: '#d0c5b4', fontSize: 12 }}>
+              {c.movie.resolution}
+            </span>
+          ),
+      },
+    ],
+    [plexServerId]
+  );
+
+  return (
+    <>
+      <header className="m3-top-bar">
+        <div>
+          <h1 className="m3-page-title">H.264 → H.265 Space Saver</h1>
+          <div style={{ fontSize: 12.5, color: '#d0c5b4', marginTop: 2 }}>
+            Best candidates to transcode to HEVC based on size, episode volume, and bitrate
+          </div>
+        </div>
+
+        <div className="m3-search-bar">
+          <Search size={18} style={{ color: '#d0c5b4', flexShrink: 0 }} />
+          <input
+            type="text"
+            placeholder={tab === 'tv' ? 'Search H.264 TV shows or folders...' : 'Search H.264 movies or filenames...'}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button type="button" className="m3-search-clear" onClick={() => setSearch('')} aria-label="Clear search">
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12, color: '#d0c5b4', fontWeight: 600 }}>Est. HEVC savings:</span>
+          <div className="m3-segmented">
+            {([0.35, 0.45, 0.55] as SavingsRate[]).map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`m3-seg-btn ${savingsRate === r ? 'active' : ''}`}
+                onClick={() => setSavingsRate(r)}
+              >
+                {savingsRate === r && <Check size={13} />}
+                {Math.round(r * 100)}%
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* 4 M3 Expressive KPI Cards */}
+      <section className="m3-kpi-grid">
+        <div className="m3-kpi-card primary-tonal">
+          <div className="m3-kpi-label">
+            <Sparkles size={14} /> Est. Reclaimable Space
+          </div>
+          <div className="m3-kpi-value">{totals.totalEstSavings.toLocaleString()} GB</div>
+          <div className="m3-kpi-sub">{(totals.totalEstSavings / 1024).toFixed(2)} TB at {Math.round(savingsRate * 100)}% reduction</div>
+        </div>
+
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">
+            <HardDriveDownload size={14} /> Total H.264 Footprint
+          </div>
+          <div className="m3-kpi-value">{totals.totalH264Gb.toLocaleString()} GB</div>
+          <div className="m3-kpi-sub">{(totals.totalH264Gb / 1024).toFixed(2)} TB currently in H.264</div>
+        </div>
+
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">
+            <Tv size={14} /> H.264 TV Shows
+          </div>
+          <div className="m3-kpi-value">{totals.tvCount.toLocaleString()}</div>
+          <div className="m3-kpi-sub">{totals.tvEps.toLocaleString()} eps · {totals.tvGb.toLocaleString()} GB</div>
+        </div>
+
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">
+            <Film size={14} /> H.264 Movies
+          </div>
+          <div className="m3-kpi-value">{totals.movCount.toLocaleString()}</div>
+          <div className="m3-kpi-sub">{totals.movGb.toLocaleString()} GB across H.264 films</div>
+        </div>
+      </section>
+
+      {/* Controls & Filters */}
+      <section className="m3-chips-bar">
+        <div className="m3-segmented" style={{ marginRight: 6 }}>
+          <button
+            type="button"
+            className={`m3-seg-btn ${tab === 'tv' ? 'active' : ''}`}
+            onClick={() => {
+              setTab('tv');
+              setSortKey('est_savings_gb');
+              setSortDir('desc');
+            }}
+          >
+            {tab === 'tv' && <Check size={13} />}
+            TV Shows ({totals.tvCount.toLocaleString()})
+          </button>
+          <button
+            type="button"
+            className={`m3-seg-btn ${tab === 'movies' ? 'active' : ''}`}
+            onClick={() => {
+              setTab('movies');
+              setSortKey('est_savings_gb');
+              setSortDir('desc');
+            }}
+          >
+            {tab === 'movies' && <Check size={13} />}
+            Movies ({totals.movCount.toLocaleString()})
+          </button>
+        </div>
+
+        <button type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => setOnlyTopPicks((v) => !v)}>
+          {onlyTopPicks && <Check size={14} />}
+          Top Picks Only
+        </button>
+
+        <button type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => setOnlyHeavyEps((v) => !v)}>
+          {onlyHeavyEps && <Check size={14} />}
+          {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
+        </button>
+
+        {tab === 'tv' && (
+          <button type="button" className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`} onClick={() => setOnlyAllH264((v) => !v)}>
+            {onlyAllH264 && <Check size={14} />}
+            100% H.264
+          </button>
+        )}
+
+        <button type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => setOnlyHighBitrate((v) => !v)}>
+          {onlyHighBitrate && <Check size={14} />}
+          {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
+        </button>
+      </section>
+
+      {tab === 'tv' ? (
+        <VirtualTable
+          rows={filteredTv}
+          columns={tvCols}
+          rowKey={(c) => c.show_id}
+          sortKey={sortKey}
+          sortDir={sortDir}
+          onSort={handleSort}
+          onRowClick={(c) => {
+            const found = tvShows.find((s) => s.metadata_id === c.show_id);
+            if (found) onOpenShow(found);
+          }}
+        />
+      ) : (
+        <VirtualTable
+          rows={filteredMovies}
+          columns={movieCols}
+          rowKey={(c) => `${c.movie.metadata_id}-${c.movie.file}`}
+          sortKey={sortKey}
+          sortDir={sortDir}
+          onSort={handleSort}
+        />
+      )}
+    </>
+  );
+};
