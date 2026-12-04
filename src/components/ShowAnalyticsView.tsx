@@ -75,7 +75,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
     const colMap = new Map<string, { track_type: 'video' | 'audio' | 'subtitle'; language: string | null; forced: number }>();
     for (const s of seasons) {
       for (const st of s.streams) {
-        if (st.track_type === 'video' && !showVideoTracks) continue;
+        if (st.track_type === 'video') {
+          if (!showVideoTracks) continue;
+          const key = 'video|null|0';
+          if (!colMap.has(key)) {
+            colMap.set(key, { track_type: 'video', language: null, forced: 0 });
+          }
+          continue;
+        }
         const key = `${st.track_type}|${st.language || 'null'}|${st.forced}`;
         if (!colMap.has(key)) {
           colMap.set(key, { track_type: st.track_type, language: st.language, forced: st.forced });
@@ -235,23 +242,32 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                             </span>
                           </td>
                           {matrixCols.map((c) => {
-                            const found = s.streams.find(
-                              (st) =>
-                                st.track_type === c.track_type &&
-                                (st.language || null) === (c.language || null) &&
-                                st.forced === c.forced
-                            );
-                            const mismatch = found && found.count !== s.episodes;
+                            const totalCount = s.streams
+                              .filter((st) =>
+                                c.track_type === 'video'
+                                  ? st.track_type === 'video'
+                                  : st.track_type === c.track_type &&
+                                    (st.language || null) === (c.language || null) &&
+                                    st.forced === c.forced
+                              )
+                              .reduce((sum, st) => sum + st.count, 0);
+                            const mismatch =
+                              totalCount > 0 &&
+                              (c.track_type === 'video'
+                                ? totalCount !== s.episodes
+                                : c.forced === 0
+                                  ? totalCount !== s.episodes
+                                  : totalCount > s.episodes);
                             return (
                               <td
                                 key={c.key}
                                 style={{
-                                  color: !found ? '#4d4639' : mismatch ? '#ffb4ab' : '#eae1d9',
+                                  color: totalCount === 0 ? '#4d4639' : mismatch ? '#ffb4ab' : '#eae1d9',
                                   fontWeight: mismatch ? 700 : 400,
                                 }}
-                                title={mismatch ? `${found?.count} tracks vs ${s.episodes} episodes` : undefined}
+                                title={mismatch ? `${totalCount} tracks vs ${s.episodes} episodes` : undefined}
                               >
-                                {found ? found.count : '—'}
+                                {totalCount > 0 ? totalCount : '—'}
                               </td>
                             );
                           })}

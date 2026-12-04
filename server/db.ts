@@ -917,26 +917,33 @@ export function getShowAnalytics(showId: number): {
   const streamRows = db
     .prepare(
       `SELECT
-         season.[index] AS season_num,
-         CASE
-           WHEN ms.stream_type_id = 1 THEN 'video'
-           WHEN ms.stream_type_id = 2 THEN 'audio'
-           ELSE 'subtitle'
-         END AS track_type,
-         CASE
-           WHEN ms.stream_type_id = 1 THEN NULL
-           WHEN ms.language = '' THEN NULL
-           ELSE lower(ms.language)
-         END AS language,
-         ms.forced,
+         season_num,
+         track_type,
+         lang_norm AS language,
+         forced_norm AS forced,
          count(*) AS cnt
-       FROM media_streams ms
-       JOIN media_items it ON ms.media_item_id = it.id
-       JOIN metadata_items ep ON it.metadata_item_id = ep.id AND ep.metadata_type = 4
-       JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
-       WHERE season.parent_id = ?
-       GROUP BY season.[index], track_type, language, ms.forced
-       ORDER BY season.[index] ASC`
+       FROM (
+         SELECT
+           season.[index] AS season_num,
+           CASE
+             WHEN ms.stream_type_id = 1 THEN 'video'
+             WHEN ms.stream_type_id = 2 THEN 'audio'
+             ELSE 'subtitle'
+           END AS track_type,
+           CASE
+             WHEN ms.stream_type_id = 1 THEN NULL
+             WHEN ms.language = '' THEN NULL
+             ELSE lower(ms.language)
+           END AS lang_norm,
+           CASE WHEN ms.stream_type_id = 1 THEN 0 ELSE ms.forced END AS forced_norm
+         FROM media_streams ms
+         JOIN media_items it ON ms.media_item_id = it.id
+         JOIN metadata_items ep ON it.metadata_item_id = ep.id AND ep.metadata_type = 4
+         JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
+         WHERE season.parent_id = ?
+       )
+       GROUP BY season_num, track_type, lang_norm, forced_norm
+       ORDER BY season_num ASC`
     )
     .all(showId) as {
       season_num: number;
