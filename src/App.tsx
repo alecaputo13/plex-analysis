@@ -44,6 +44,7 @@ import {
   savePlexServerId,
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
+import { getCountryIso, getFlagUrl, shortCountryName } from './utils/flags';
 
 function qualityBadgeClass(res: string): string {
   switch (res) {
@@ -253,6 +254,7 @@ export default function App() {
       wrong_title: 0,
       wrong_year: 0,
       wrong_collection: 0,
+      italian: 0,
       '4k': 0,
       large: 0,
     };
@@ -268,6 +270,7 @@ export default function App() {
       if (m.check_title === 'FALSE') c.wrong_title++;
       if (m.check_year === 'FALSE') c.wrong_year++;
       if (m.check_collection === 'FALSE') c.wrong_collection++;
+      if (m.is_italian) c.italian++;
       if (m.resolution === '4K') c['4k']++;
       if (m.size_gb >= 15) c.large++;
     }
@@ -316,6 +319,7 @@ export default function App() {
       if (movieFilters.has('wrong_title') && m.check_title !== 'FALSE') return false;
       if (movieFilters.has('wrong_year') && m.check_year !== 'FALSE') return false;
       if (movieFilters.has('wrong_collection') && m.check_collection !== 'FALSE') return false;
+      if (movieFilters.has('italian') && !m.is_italian) return false;
       if (movieFilters.has('4k') && m.resolution !== '4K') return false;
       if (movieFilters.has('large') && m.size_gb < 15) return false;
 
@@ -665,6 +669,39 @@ export default function App() {
           <div className="check-grid">
             {m && (
               <>
+                {m.countries &&
+                  m.countries
+                    .split(',')
+                    .slice(0, 3)
+                    .map((rawCountry) => {
+                      const country = rawCountry.trim();
+                      const iso = getCountryIso(country);
+                      return (
+                        <span
+                          key={country}
+                          className="check-chip"
+                          style={{
+                            background: 'var(--md-sys-color-surface-container-high)',
+                            color: 'var(--md-sys-color-on-surface)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                          title={`Origin country: ${country}`}
+                        >
+                          {iso && (
+                            <img
+                              src={getFlagUrl(iso)}
+                              alt={iso.toUpperCase()}
+                              width={16}
+                              height={12}
+                              style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
+                            />
+                          )}
+                          <span>{shortCountryName(country)}</span>
+                        </span>
+                      );
+                    })}
                 <span className={`check-chip ${m.wrong_video ? 'bad' : 'ok'}`}>
                   Video: {m.wrong_video ? '≠ 1 track' : '1 track'}
                 </span>
@@ -822,6 +859,7 @@ export default function App() {
     { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title },
     { key: 'wrong_year', label: 'Wrong Year', count: movieCounts.wrong_year },
     { key: 'wrong_collection', label: 'Wrong Coll.', count: movieCounts.wrong_collection },
+    { key: 'italian', label: 'Italian', count: movieCounts.italian },
     { key: '4k', label: '4K', count: movieCounts['4k'] },
     { key: 'large', label: '>15 GB', count: movieCounts.large },
   ];
@@ -1051,6 +1089,15 @@ export default function App() {
                         onClick={() => toggleMovieFilter(chip.key)}
                       >
                         {active && <Check size={14} />}
+                        {chip.key === 'italian' && (
+                          <img
+                            src={getFlagUrl('it')}
+                            alt="IT"
+                            width={15}
+                            height={11}
+                            style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
+                          />
+                        )}
                         <span>{chip.label}</span>
                         <span className="m3-chip-count">{chip.count.toLocaleString()}</span>
                       </button>

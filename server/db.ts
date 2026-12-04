@@ -44,6 +44,7 @@ export interface MovieRow {
   no_subs: number;
   has_unlabeled: number;
   is_italian: number;
+  countries: string | null;
   tmdb_id: string | null;
 }
 
@@ -329,6 +330,23 @@ foreigncountry2 as (
   group by id
   having min(country) <> '1Italy'
 ),
+italian_movies as (
+  select distinct mi.id
+  from metadata_items as mi
+  join taggings as tgs on mi.id = tgs.metadata_item_id
+  join tags as tags on tgs.tag_id = tags.id and tags.tag_type = 8
+  where tags.tag = 'Italy'
+),
+movie_countries as (
+  select
+    mi.id,
+    group_concat(distinct tags.tag) as countries
+  from metadata_items as mi
+  join taggings as tgs on mi.id = tgs.metadata_item_id
+  join tags as tags on tgs.tag_id = tags.id and tags.tag_type = 8
+  where mi.metadata_type = 1
+  group by mi.id
+),
 foreignlanguage as (
   select distinct metadata_id
   from tracks
@@ -376,13 +394,16 @@ movies4 as (
     case when se.metadata_id is not null and sia.metadata_id is null then 1 else 0 end as en_sub_only,
     case when hasub.metadata_id is null and fc.id is not null then 1 else 0 end as no_subs,
     case when ul.metadata_id is not null then 1 else 0 end as has_unlabeled,
-    case when fc.id is null then 1 else 0 end as is_italian,
+    case when itm.id is not null then 1 else 0 end as is_italian,
+    mc.countries,
     tm.tmdb_id
   from movies3 m
   left join wrong_tracks t on m.metadata_id = t.metadata_id
   left join wrong_video wv on m.metadata_id = wv.metadata_id
   left join one_language ol on m.metadata_id = ol.metadata_id
   left join foreigncountry2 fc on m.metadata_id = fc.id
+  left join italian_movies itm on m.metadata_id = itm.id
+  left join movie_countries mc on m.metadata_id = mc.id
   left join has_it_audio ita on m.metadata_id = ita.metadata_id
   left join missingsubs ms on m.metadata_id = ms.metadata_id
   left join suben se on m.metadata_id = se.metadata_id

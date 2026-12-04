@@ -43,6 +43,7 @@ export interface MovieRow {
   no_subs: number;
   has_unlabeled: number;
   is_italian: number;
+  countries: string | null;
   tmdb_id: string | null;
 }
 
@@ -162,6 +163,7 @@ export type MovieFilterKey =
   | 'wrong_title'
   | 'wrong_year'
   | 'wrong_collection'
+  | 'italian'
   | '4k'
   | 'large';
 
