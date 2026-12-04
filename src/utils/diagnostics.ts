@@ -64,12 +64,12 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
   if (movie.no_it_audio) {
     items.push({
       severity: 'warn',
-      text: 'No Italian audio track found (only foreign language audio present).',
+      text: 'No Italian audio track found (only original/foreign audio present).',
     });
   } else if (movie.check_missinglang === 'Missing lang') {
     items.push({
       severity: 'warn',
-      text: 'Foreign movie has fewer than 2 audio tracks (missing original or Italian dub).',
+      text: 'Foreign movie has Italian audio only (missing original language track).',
     });
   }
 

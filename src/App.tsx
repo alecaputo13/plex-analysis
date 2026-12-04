@@ -689,11 +689,15 @@ export default function App() {
                 </span>
                 <span
                   className={`check-chip ${
-                    m.is_italian || m.check_missingsub === 'FALSE'
+                    m.is_italian
                       ? 'ok'
-                      : m.en_sub_only
+                      : m.no_subs
                         ? 'warn'
-                        : 'bad'
+                        : m.check_missingsub === 'FALSE'
+                          ? 'ok'
+                          : m.en_sub_only
+                            ? 'warn'
+                            : 'bad'
                   }`}
                 >
                   Subtitle:{' '}
@@ -701,12 +705,12 @@ export default function App() {
                     ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita'))
                       ? 'Italian subtitle'
                       : 'Optional'
-                    : m.check_missingsub === 'FALSE'
-                      ? 'Italian subtitle'
-                      : m.en_sub_only
-                        ? 'English only'
-                        : m.no_subs
-                          ? 'None'
+                    : m.no_subs
+                      ? 'None'
+                      : m.check_missingsub === 'FALSE'
+                        ? 'Italian subtitle'
+                        : m.en_sub_only
+                          ? 'English only'
                           : 'Missing Italian subtitle'}
                 </span>
                 {m.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
