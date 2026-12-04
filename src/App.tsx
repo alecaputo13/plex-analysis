@@ -3,7 +3,6 @@ import {
   Check,
   Clock,
   ExternalLink,
-  Eye,
   Film,
   HardDrive,
   HeartPulse,
@@ -96,11 +95,10 @@ export default function App() {
   const [sortKey, setSortKey] = useState<string>('title');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
 
-  // Inline track inspector (shows video track by default; video language never triggers alerts)
+  // Inline track inspector (always shows all tracks; video language never triggers alerts)
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
   const [inlineTracks, setInlineTracks] = useState<MediaStreamRow[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
-  const [showVideoTracks, setShowVideoTracks] = useState(true);
 
   // Theme (dark / light) persisted safely
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -628,9 +626,7 @@ export default function App() {
   function renderInlineTracksPanel(item: MovieRow | EpisodeRow, isMovie: boolean) {
     const m = isMovie ? (item as MovieRow) : null;
     const ep = !isMovie ? (item as EpisodeRow) : null;
-    const visibleTracks = showVideoTracks
-      ? inlineTracks
-      : inlineTracks.filter((t) => t.track_type !== 'video');
+    const visibleTracks = inlineTracks;
 
     const diagnostics = m
       ? describeMovieIssues(m, loadingTracks ? undefined : inlineTracks)
@@ -721,29 +717,17 @@ export default function App() {
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              type="button"
-              className={`m3-chip ${showVideoTracks ? 'selected' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowVideoTracks((v) => !v);
-              }}
-            >
-              {showVideoTracks ? <Check size={13} /> : <Eye size={13} />}
-              Show video track
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {m?.tmdb_id && (
               <a
                 href={`https://www.themoviedb.org/movie/${m.tmdb_id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="m3-chip"
-                style={{ textDecoration: 'none' }}
+                className="m3-tonal-btn"
                 onClick={(e) => e.stopPropagation()}
               >
-                <ExternalLink size={13} />
-                TMDB
+                <ExternalLink size={14} />
+                Open in TMDB
               </a>
             )}
             {plexServerId && (

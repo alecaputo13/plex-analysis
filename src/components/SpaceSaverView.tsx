@@ -434,12 +434,11 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                     href={`https://www.themoviedb.org/movie/${c.movie.tmdb_id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="m3-chip"
-                    style={{ textDecoration: 'none' }}
+                    className="m3-tonal-btn"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <ExternalLink size={13} />
-                    TMDB
+                    <ExternalLink size={14} />
+                    Open in TMDB
                   </a>
                 )}
                 {plexServerId && (

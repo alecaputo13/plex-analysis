@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, ExternalLink, Eye } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
@@ -37,7 +37,6 @@ function makeNiceTicks(maxVal: number, count = 4): { ticks: number[]; niceMax: n
 export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plexServerId, onBack }) => {
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
-  const [showVideoTracks, setShowVideoTracks] = useState(true);
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
   const [epTracks, setEpTracks] = useState<MediaStreamRow[]>([]);
@@ -76,7 +75,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
     for (const s of seasons) {
       for (const st of s.streams) {
         if (st.track_type === 'video') {
-          if (!showVideoTracks) continue;
           const key = 'video|null|0';
           if (!colMap.has(key)) {
             colMap.set(key, { track_type: 'video', language: null, forced: 0 });
@@ -99,7 +97,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
         return a[1].forced - b[1].forced;
       })
       .map(([key, val]) => ({ key, ...val }));
-  }, [seasons, showVideoTracks]);
+  }, [seasons]);
 
   const allCodecs = useMemo(() => {
     const set = new Set<string>();
@@ -142,17 +140,16 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {show.tmdb_id && (
             <a
               href={`https://www.themoviedb.org/tv/${show.tmdb_id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="m3-chip"
-              style={{ textDecoration: 'none' }}
+              className="m3-tonal-btn"
             >
-              <ExternalLink size={13} />
-              TMDB
+              <ExternalLink size={14} />
+              Open in TMDB
             </a>
           )}
           {plexServerId && (
@@ -166,14 +163,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
               Open in Plex
             </a>
           )}
-          <button
-            type="button"
-            className={`m3-chip ${showVideoTracks ? 'selected' : ''}`}
-            onClick={() => setShowVideoTracks((v) => !v)}
-          >
-            {showVideoTracks ? <Check size={14} /> : <Eye size={14} />}
-            Show video tracks
-          </button>
         </div>
       </div>
 
@@ -304,9 +293,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                               ep.check_missingsub !== 'FALSE' ? 'No IT sub' : null,
                               ep.en_sub_only ? 'EN sub only' : null,
                             ].filter(Boolean);
-                            const visibleTracks = showVideoTracks
-                              ? epTracks
-                              : epTracks.filter((t) => t.track_type !== 'video');
+                            const visibleTracks = epTracks;
 
                             return (
                               <React.Fragment key={ep.metadata_id}>
