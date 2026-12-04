@@ -600,11 +600,43 @@ export default function App() {
                 <span className={`check-chip ${m.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
                   Tracks: {m.check_tracks === 'FALSE' ? 'OK' : 'Duplicate/Wrong'}
                 </span>
-                <span className={`check-chip ${m.no_it_audio ? 'warn' : 'ok'}`}>
-                  IT Audio: {m.no_it_audio ? 'Not included' : 'Included'}
+                <span
+                  className={`check-chip ${
+                    m.no_it_audio || m.check_missinglang === 'Missing lang' ? 'warn' : 'ok'
+                  }`}
+                >
+                  Audio:{' '}
+                  {m.is_italian
+                    ? m.no_it_audio
+                      ? 'Missing Italian'
+                      : 'Italian'
+                    : m.no_it_audio
+                      ? 'Original only (no Italian)'
+                      : m.check_missinglang === 'Missing lang'
+                        ? 'Italian only (missing original)'
+                        : 'Original + Italian'}
                 </span>
-                <span className={`check-chip ${m.check_missingsub === 'FALSE' ? 'ok' : m.en_sub_only ? 'warn' : 'bad'}`}>
-                  IT Sub: {m.check_missingsub === 'FALSE' ? 'OK' : m.en_sub_only ? 'EN only' : 'Missing'}
+                <span
+                  className={`check-chip ${
+                    m.is_italian || m.check_missingsub === 'FALSE'
+                      ? 'ok'
+                      : m.en_sub_only
+                        ? 'warn'
+                        : 'bad'
+                  }`}
+                >
+                  Subtitle:{' '}
+                  {m.is_italian
+                    ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita'))
+                      ? 'Italian subtitle'
+                      : 'Optional'
+                    : m.check_missingsub === 'FALSE'
+                      ? 'Italian subtitle'
+                      : m.en_sub_only
+                        ? 'English only'
+                        : m.no_subs
+                          ? 'None'
+                          : 'Missing Italian subtitle'}
                 </span>
                 {m.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
                 {m.check_title === 'FALSE' && <span className="check-chip warn">Title mismatch</span>}
