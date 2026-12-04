@@ -8,8 +8,10 @@ import {
   HardDrive,
   HeartPulse,
   Link2,
+  Moon,
   Search,
   Sparkles,
+  Sun,
   Timer,
   Tv,
   X,
@@ -97,6 +99,24 @@ export default function App() {
   const [inlineTracks, setInlineTracks] = useState<MediaStreamRow[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
   const [showVideoTracks, setShowVideoTracks] = useState(true);
+
+  // Theme (dark / light) persisted safely
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return window.localStorage.getItem('plexTheme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('plexTheme', theme);
+    } catch {
+      // Ignore if localStorage is blocked
+    }
+  }, [theme]);
 
   // Full Show Analytics view
   const [activeShow, setActiveShow] = useState<TvShowRow | null>(null);
@@ -476,7 +496,7 @@ export default function App() {
         },
       },
       { key: 'year', label: 'YEAR', width: '6%', align: 'right', render: (m) => m.year ?? '—' },
-      { key: 'file', label: 'FILENAME', width: '31%', render: (m) => <span style={{ color: '#d0c5b4' }}>{m.file}</span> },
+      { key: 'file', label: 'FILENAME', width: '31%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
       { key: 'size_gb', label: 'SIZE (GB)', width: '8%', align: 'right', render: (m) => m.size_gb.toFixed(2) },
       { key: 'resolution', label: 'QUALITY', width: '6%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
       { key: 'video_codec', label: 'CODEC', width: '6%', render: (m) => m.video_codec || '—' },
@@ -503,7 +523,7 @@ export default function App() {
           </span>
         ),
       },
-      { key: 'folder', label: 'FOLDER', width: '26%', render: (s) => <span style={{ color: '#d0c5b4' }}>{s.folder || '—'}</span> },
+      { key: 'folder', label: 'FOLDER', width: '26%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
       { key: 'seasons', label: '#SEASONS', width: '8%', align: 'right', render: (s) => s.seasons },
       { key: 'episodes', label: '#EPISODES', width: '9%', align: 'right', render: (s) => s.episodes.toLocaleString() },
       { key: 'size_gb', label: 'SIZE (GB)', width: '10%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
@@ -751,6 +771,18 @@ export default function App() {
             <span className="m3-rail-label">H.265</span>
           </button>
         </nav>
+
+        <button
+          type="button"
+          className="m3-rail-btn"
+          onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          <span className="m3-rail-indicator">
+            {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+          </span>
+          <span className="m3-rail-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
 
         <button
           type="button"

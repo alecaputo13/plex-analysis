@@ -168,9 +168,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         label: 'EST. SAVINGS',
         width: '11%',
         align: 'right',
-        render: (c) => <strong style={{ color: '#f6bd41' }}>~{c.est_savings_gb.toLocaleString()} GB</strong>,
+        render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toLocaleString()} GB</strong>,
       },
-      { key: 'reason', label: 'WHY CONVERT', width: '23%', render: (c) => <span title={c.reason} style={{ color: '#d0c5b4', fontSize: 12 }}>{c.reason}</span> },
+      { key: 'reason', label: 'WHY CONVERT', width: '23%', render: (c) => <span title={c.reason} style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12 }}>{c.reason}</span> },
     ],
     []
   );
@@ -188,7 +188,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         ),
       },
       { key: 'title', label: 'MOVIE', width: '23%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
-      { key: 'file', label: 'FILENAME', width: '25%', render: (c) => <span style={{ color: '#d0c5b4' }}>{c.movie.file}</span> },
+      { key: 'file', label: 'FILENAME', width: '25%', render: (c) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{c.movie.file}</span> },
       { key: 'bitrate_mbps', label: 'BITRATE', width: '9%', align: 'right', render: (c) => `${c.bitrate_mbps.toFixed(1)} Mbps` },
       { key: 'size_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
       {
@@ -196,7 +196,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         label: 'EST. SAVINGS',
         width: '11%',
         align: 'right',
-        render: (c) => <strong style={{ color: '#f6bd41' }}>~{c.est_savings_gb.toFixed(2)} GB</strong>,
+        render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toFixed(2)} GB</strong>,
       },
       {
         key: 'reason',

@@ -217,8 +217,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                     <th>Season</th>
                     {matrixCols.map((c) => (
                       <th key={c.key}>
-                        <div style={{ fontSize: 10, color: '#f6bd41', textTransform: 'uppercase' }}>{c.track_type}</div>
-                        <div style={{ fontSize: 11, color: '#eae1d9' }}>
+                        <div style={{ fontSize: 10, color: 'var(--md-sys-color-primary)', textTransform: 'uppercase' }}>{c.track_type}</div>
+                        <div style={{ fontSize: 11, color: 'var(--md-sys-color-on-surface)' }}>
                           {c.track_type === 'video' ? 'count' : c.language || 'null'} {c.forced ? '(forced)' : ''}
                         </div>
                       </th>
@@ -262,7 +262,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                               <td
                                 key={c.key}
                                 style={{
-                                  color: totalCount === 0 ? '#4d4639' : mismatch ? '#ffb4ab' : '#eae1d9',
+                                  color: totalCount === 0 ? 'var(--md-sys-color-outline-variant)' : mismatch ? 'var(--md-sys-color-error)' : 'var(--md-sys-color-on-surface)',
                                   fontWeight: mismatch ? 700 : 400,
                                 }}
                                 title={mismatch ? `${totalCount} tracks vs ${s.episodes} episodes` : undefined}
@@ -273,10 +273,10 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                           })}
                         </tr>
                         {isOpen && (
-                          <tr style={{ background: '#1b1915' }}>
+                          <tr style={{ background: 'var(--season-note-bg)' }}>
                             <td
                               colSpan={matrixCols.length + 1}
-                              style={{ textAlign: 'left', padding: '7px 26px', color: '#f6bd41', fontSize: 12, whiteSpace: 'normal' }}
+                              style={{ textAlign: 'left', padding: '7px 26px', color: 'var(--md-sys-color-primary)', fontSize: 12, whiteSpace: 'normal' }}
                             >
                               {describeSeasonIssues(s)}
                             </td>
@@ -299,26 +299,26 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                             return (
                               <React.Fragment key={ep.metadata_id}>
                                 <tr
-                                  style={{ background: '#141310', cursor: 'pointer' }}
+                                  style={{ background: 'var(--ep-row-bg)', cursor: 'pointer' }}
                                   onClick={() => toggleEpTracks(ep.metadata_id)}
                                 >
                                   <td colSpan={matrixCols.length + 1} style={{ textAlign: 'left', paddingLeft: 26 }}>
-                                    <span style={{ color: '#f6bd41', fontWeight: 700, marginRight: 8 }}>
+                                    <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
                                       E{String(ep.ep_num).padStart(2, '0')}
                                     </span>
                                     <span>{ep.title}</span>
-                                    <span style={{ color: '#d0c5b4', marginLeft: 10, fontSize: 11 }}>
+                                    <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
                                       {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {ep.video_codec}
                                     </span>
                                     {issues.length > 0 && (
-                                      <span style={{ color: '#ffb4ab', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
+                                      <span style={{ color: 'var(--md-sys-color-error)', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
                                         {issues.join(' · ')}
                                       </span>
                                     )}
                                   </td>
                                 </tr>
                                 {epOpen && (
-                                  <tr style={{ background: '#0f0e0b' }}>
+                                  <tr style={{ background: 'var(--ep-detail-bg)' }}>
                                     <td colSpan={matrixCols.length + 1} style={{ textAlign: 'left', padding: '10px 28px', whiteSpace: 'normal' }}>
                                       <div className="diagnostic-box" style={{ marginBottom: 8 }}>
                                         {describeEpisodeIssues(ep, epTracks).map((d, i) => (
@@ -351,8 +351,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                                               fontSize: 11,
                                               padding: '3px 9px',
                                               borderRadius: 6,
-                                              background: '#2c2924',
-                                              color: '#eae1d9',
+                                              background: 'var(--md-sys-color-surface-container-high)',
+                                              color: 'var(--md-sys-color-on-surface)',
                                             }}
                                           >
                                             #{t.index} {t.track_type}: {t.codec}
@@ -398,8 +398,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                     const y = padT + plotH - (tick / epsScale.niceMax) * plotH;
                     return (
                       <g key={tick}>
-                        <line x1={padL} y1={y} x2={svgWidth - 16} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-                        <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#d0c5b4">
+                        <line x1={padL} y1={y} x2={svgWidth - 16} y2={y} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                        <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
                           {tick} eps
                         </text>
                       </g>
@@ -429,7 +429,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                             </rect>
                           );
                         })}
-                        <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="#d0c5b4">
+                        <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
                           S{s.season_num}
                         </text>
                       </g>
@@ -475,8 +475,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                     const y = padT + plotH - (tick / sizeScale.niceMax) * plotH;
                     return (
                       <g key={`l-${tick}`}>
-                        <line x1={padL} y1={y} x2={svgWidth - padR} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-                        <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#f6bd41">
+                        <line x1={padL} y1={y} x2={svgWidth - padR} y2={y} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                        <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--md-sys-color-primary)">
                           {tick} GB
                         </text>
                       </g>
@@ -512,7 +512,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                         <circle cx={x + barW / 2} cy={dotY} r="4.5" fill="#b4cfab" stroke="#141310" strokeWidth="1.5">
                           <title>{`Avg ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
                         </circle>
-                        <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="#d0c5b4">
+                        <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
                           S{s.season_num}
                         </text>
                       </g>

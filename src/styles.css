@@ -39,6 +39,55 @@
 
   --font-display: 'Plus Jakarta Sans', 'Roboto', sans-serif;
   --font-body: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --row-divider: rgba(255, 255, 255, 0.04);
+  --chart-stroke-bg: #141310;
+  --chart-donut-stroke: #1d1b17;
+  --season-note-bg: #1b1915;
+  --ep-row-bg: #141310;
+  --ep-detail-bg: #0f0e0b;
+}
+
+/* Material Design 3 Expressive — Warm Light Palette seeded from Plex Amber (#E5A00D) */
+[data-theme='light'] {
+  --md-sys-color-background: #fcf8f3;
+  --md-sys-color-surface: #fcf8f3;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f7f1e9;
+  --md-sys-color-surface-container: #f1e9df;
+  --md-sys-color-surface-container-high: #ebe2d6;
+  --md-sys-color-surface-container-highest: #e4dacd;
+
+  --md-sys-color-primary: #8c6200;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffdf9e;
+  --md-sys-color-on-primary-container: #2c1d00;
+
+  --md-sys-color-secondary: #6d5c3f;
+  --md-sys-color-secondary-container: #f7e0bb;
+  --md-sys-color-on-secondary-container: #251a04;
+
+  --md-sys-color-tertiary: #41623d;
+  --md-sys-color-tertiary-container: #c5e8bd;
+  --md-sys-color-on-tertiary-container: #062106;
+
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  --md-sys-color-on-surface: #1f1b14;
+  --md-sys-color-on-surface-variant: #4f4639;
+  --md-sys-color-outline: #807667;
+  --md-sys-color-outline-variant: #d2c5b4;
+
+  --chart-grid: rgba(31, 27, 20, 0.09);
+  --row-divider: rgba(31, 27, 20, 0.06);
+  --chart-stroke-bg: #fcf8f3;
+  --chart-donut-stroke: #f7f1e9;
+  --season-note-bg: #f3eadc;
+  --ep-row-bg: #faf5ee;
+  --ep-detail-bg: #ffffff;
 }
 
 * {
@@ -598,7 +647,7 @@ body,
 .data-table td {
   padding: 0 10px;
   height: 36px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--row-divider);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -783,7 +832,7 @@ body,
 
 .mini-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--row-divider);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -835,8 +884,8 @@ body,
 .matrix-table th,
 .matrix-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--row-divider);
+  border-right: 1px solid var(--row-divider);
   text-align: center;
   white-space: nowrap;
 }

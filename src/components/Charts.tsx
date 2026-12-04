@@ -142,7 +142,7 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
                 key={s.label}
                 d={donutPath(s.startAngle, s.endAngle, r, innerR)}
                 fill={s.color}
-                stroke="#1d1b17"
+                stroke="var(--chart-donut-stroke)"
                 strokeWidth="1.5"
                 style={{ cursor: 'pointer', opacity: dimmed ? 0.3 : 1, transition: 'opacity 0.15s' }}
                 onMouseEnter={() => setHovered(s.label)}
@@ -153,10 +153,10 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
               </path>
             );
           })}
-          <text x={cx} y={cy - 2} textAnchor="middle" fontSize="14" fontWeight="800" fill="#eae1d9">
+          <text x={cx} y={cy - 2} textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--md-sys-color-on-surface)">
             {activeSlice ? `${(activeSlice.pct * 100).toFixed(1)}%` : items.length.toLocaleString()}
           </text>
-          <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fontWeight="600" fill="#d0c5b4">
+          <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--md-sys-color-on-surface-variant)">
             {activeSlice ? activeSlice.label : 'ITEMS'}
           </text>
         </svg>
@@ -323,8 +323,8 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
             const y = padT + plotH - (val / yMax) * plotH;
             return (
               <g key={val}>
-                <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-                <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#d0c5b4">
+                <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
                   {val >= 1000 ? `${Math.round(val / 1000)}K` : val}
                 </text>
               </g>
@@ -333,15 +333,15 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
 
           {yearTicks.map((yt) => (
             <g key={yt.year}>
-              <line x1={yt.x} y1={padT} x2={yt.x} y2={padT + plotH} stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
-              <text x={yt.x} y={height - 5} textAnchor="middle" fontSize="11" fill="#d0c5b4">
+              <line x1={yt.x} y1={padT} x2={yt.x} y2={padT + plotH} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+              <text x={yt.x} y={height - 5} textAnchor="middle" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
                 {yt.year}
               </text>
             </g>
           ))}
 
           <path d={areaPath} fill="url(#plexM3AmberGrad)" />
-          <path d={linePath} fill="none" stroke="#f6bd41" strokeWidth="2.2" />
+          <path d={linePath} fill="none" stroke="var(--md-sys-color-primary)" strokeWidth="2.2" />
 
           {activePoint && (
             <g>
@@ -350,11 +350,11 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
                 y1={padT}
                 x2={activePoint.x}
                 y2={padT + plotH}
-                stroke="#f6bd41"
+                stroke="var(--md-sys-color-primary)"
                 strokeWidth="1"
                 strokeDasharray="2 2"
               />
-              <circle cx={activePoint.x} cy={activePoint.y} r="4.5" fill="#f6bd41" stroke="#141310" strokeWidth="1.5" />
+              <circle cx={activePoint.x} cy={activePoint.y} r="4.5" fill="var(--md-sys-color-primary)" stroke="var(--chart-stroke-bg)" strokeWidth="1.5" />
             </g>
           )}
         </svg>
