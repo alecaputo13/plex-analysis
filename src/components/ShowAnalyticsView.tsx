@@ -146,7 +146,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
               href={`https://www.themoviedb.org/tv/${show.tmdb_id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="m3-tonal-btn"
+              className="m3-tmdb-btn"
             >
               <ExternalLink size={14} />
               Open in TMDB

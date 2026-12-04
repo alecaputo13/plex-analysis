@@ -727,7 +727,7 @@ export default function App() {
                 href={`https://www.themoviedb.org/movie/${m.tmdb_id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="m3-tonal-btn"
+                className="m3-tmdb-btn"
                 onClick={(e) => e.stopPropagation()}
               >
                 <ExternalLink size={14} />

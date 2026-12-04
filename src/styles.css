@@ -566,6 +566,27 @@ body,
   filter: brightness(1.12);
 }
 
+.m3-tmdb-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: var(--md-shape-full);
+  border: none;
+  background: linear-gradient(135deg, #90cea1 0%, #01b4e4 100%);
+  color: #0d253f;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.m3-tmdb-btn:hover {
+  filter: brightness(1.08);
+}
+
 .m3-text-btn {
   height: 32px;
   padding: 0 12px;

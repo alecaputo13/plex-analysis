@@ -434,7 +434,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                     href={`https://www.themoviedb.org/movie/${c.movie.tmdb_id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="m3-tonal-btn"
+                    className="m3-tmdb-btn"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <ExternalLink size={14} />
