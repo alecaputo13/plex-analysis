@@ -632,7 +632,6 @@ export default function App() {
                 <th>LANGUAGE</th>
                 <th>CODEC</th>
                 <th>FORCED</th>
-                <th>CHANNELS</th>
               </tr>
             </thead>
             <tbody>
@@ -649,7 +648,6 @@ export default function App() {
                   </td>
                   <td>{t.codec || '—'}</td>
                   <td>{t.forced ? 'True' : 'False'}</td>
-                  <td>{t.channels ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
