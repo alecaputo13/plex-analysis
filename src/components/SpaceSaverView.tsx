@@ -49,6 +49,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   const [onlyHeavyEps, setOnlyHeavyEps] = useState(false);
   const [onlyAllH264, setOnlyAllH264] = useState(false);
   const [onlyHighBitrate, setOnlyHighBitrate] = useState(false);
+  const [expandedMovieKey, setExpandedMovieKey] = useState<string | null>(null);
 
   const rankedTv: RankedTvCandidate[] = useMemo(() => {
     return tvCandidates.map((c) => {
@@ -245,7 +246,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                     Open in Plex
                   </a>
                 ) : (
-                  <span title={c.reason} style={{ color: '#d0c5b4', fontSize: 12 }}>
+                  <span title={c.reason} style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12 }}>
                     {c.movie.resolution}
                   </span>
                 ),
@@ -259,13 +260,13 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
       <header className="m3-top-bar">
         <div>
           <h1 className="m3-page-title">H.264 → H.265 Space Saver</h1>
-          <div style={{ fontSize: 12.5, color: '#d0c5b4', marginTop: 2 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 2 }}>
             Best candidates to transcode to HEVC based on size, episode volume, and bitrate
           </div>
         </div>
 
         <div className="m3-search-bar">
-          <Search size={18} style={{ color: '#d0c5b4', flexShrink: 0 }} />
+          <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
           <input
             type="text"
             placeholder={tab === 'tv' ? 'Search H.264 TV shows or folders...' : 'Search H.264 movies or filenames...'}
@@ -279,8 +280,8 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, color: '#d0c5b4', fontWeight: 600 }}>Est. HEVC savings:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)', fontWeight: 600 }}>Est. HEVC savings:</span>
           <div className="m3-segmented">
             {([0.35, 0.45, 0.55] as SavingsRate[]).map((r) => (
               <button
@@ -405,6 +406,57 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           sortKey={sortKey}
           sortDir={sortDir}
           onSort={handleSort}
+          onRowClick={(c) => {
+            const k = `${c.movie.metadata_id}-${c.movie.file}`;
+            setExpandedMovieKey((prev) => (prev === k ? null : k));
+          }}
+          expandedRowKey={expandedMovieKey}
+          renderExpandedRow={(c) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="diagnostic-box">
+                <div className="diagnostic-item warn">
+                  <span>•</span>
+                  <span>{c.reason}</span>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '6px 12px', fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Year:</strong> {c.movie.year ?? '—'}</div>
+                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Quality:</strong> {c.movie.resolution}</div>
+                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Bitrate:</strong> {c.bitrate_mbps.toFixed(1)} Mbps</div>
+                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Impact:</strong> {c.tier}</div>
+                <div style={{ gridColumn: '1 / -1', wordBreak: 'break-all' }}>
+                  <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>File:</strong> {c.movie.file}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {c.movie.tmdb_id && (
+                  <a
+                    href={`https://www.themoviedb.org/movie/${c.movie.tmdb_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="m3-chip"
+                    style={{ textDecoration: 'none' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ExternalLink size={13} />
+                    TMDB
+                  </a>
+                )}
+                {plexServerId && (
+                  <a
+                    href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="m3-tonal-btn"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ExternalLink size={14} />
+                    Open in Plex
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         />
       )}
     </>

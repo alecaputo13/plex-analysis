@@ -285,7 +285,7 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
       <div className="m3-card-header">
         <span className="m3-card-title">Storage Growth (GB)</span>
         {activePoint && (
-          <span style={{ fontSize: 12, fontWeight: 700, color: '#f6bd41' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--md-sys-color-primary)' }}>
             {activePoint.label}: {activePoint.totalGb.toLocaleString()} GB
           </span>
         )}

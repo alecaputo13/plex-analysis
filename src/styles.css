@@ -939,10 +939,12 @@ body,
 
 .m3-dialog {
   width: min(480px, 100%);
+  max-width: 100%;
+  overflow: hidden;
   border-radius: var(--md-shape-xl);
   background: var(--md-sys-color-surface-container-high);
   border: 1px solid var(--md-sys-color-outline-variant);
-  padding: 24px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 16px;

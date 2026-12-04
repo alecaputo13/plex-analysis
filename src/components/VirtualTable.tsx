@@ -92,7 +92,7 @@ export function VirtualTable<T>({
                     <span className="th-inner">
                       <span>{col.label}</span>
                       {isSorted && (
-                        <span style={{ fontSize: 9, color: '#e5a00d' }}>
+                        <span style={{ fontSize: 9, color: 'var(--md-sys-color-primary)' }}>
                           {sortDir === 'asc' ? '▲' : '▼'}
                         </span>
                       )}
@@ -107,7 +107,7 @@ export function VirtualTable<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  style={{ textAlign: 'center', padding: '40px 16px', color: '#9ca3af', height: 'auto' }}
+                  style={{ textAlign: 'center', padding: '40px 16px', color: 'var(--md-sys-color-on-surface-variant)', height: 'auto' }}
                 >
                   {emptyMessage}
                 </td>

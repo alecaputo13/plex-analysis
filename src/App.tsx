@@ -611,7 +611,7 @@ export default function App() {
       { key: 'show_title', label: 'SHOW', width: '20%', render: (e) => e.show_title || '—' },
       { key: 'season_num', label: 'EP', width: '8%', render: (e) => `S${String(e.season_num).padStart(2, '0')}E${String(e.ep_num).padStart(2, '0')}` },
       { key: 'title', label: 'TITLE', width: '22%', render: (e) => e.title },
-      { key: 'file', label: 'FILENAME', width: '24%', render: (e) => <span style={{ color: '#d0c5b4' }}>{e.file}</span> },
+      { key: 'file', label: 'FILENAME', width: '24%', render: (e) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{e.file}</span> },
       { key: 'size_gb', label: 'SIZE (GB)', width: '7%', align: 'right', render: (e) => e.size_gb.toFixed(2) },
       { key: 'resolution', label: 'QUALITY', width: '6%', render: (e) => <span className={qualityBadgeClass(e.resolution)}>{e.resolution}</span> },
       { key: 'video_codec', label: 'CODEC', width: '5%', render: (e) => e.video_codec || '—' },
@@ -762,36 +762,38 @@ export default function App() {
         </div>
 
         {loadingTracks ? (
-          <div style={{ fontSize: 12.5, color: '#d0c5b4' }}>Loading audio &amp; subtitle streams...</div>
+          <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>Loading audio &amp; subtitle streams...</div>
         ) : (
-          <table className="mini-table" style={{ maxWidth: 720 }}>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>TYPE</th>
-                <th>LANGUAGE</th>
-                <th>CODEC</th>
-                <th>FORCED</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTracks.map((t) => (
-                <tr key={`${t.index}-${t.track_type}`}>
-                  <td>{t.index}</td>
-                  <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
-                  <td>
-                    {t.track_type === 'video' ? (
-                      <span>{t.language || '—'}</span>
-                    ) : (
-                      t.language || <span style={{ color: '#ffb4ab' }}>null</span>
-                    )}
-                  </td>
-                  <td>{t.codec || '—'}</td>
-                  <td>{t.forced ? 'True' : 'False'}</td>
+          <div style={{ overflowX: 'auto', width: '100%' }}>
+            <table className="mini-table" style={{ maxWidth: 720 }}>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>TYPE</th>
+                  <th>LANGUAGE</th>
+                  <th>CODEC</th>
+                  <th>FORCED</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {visibleTracks.map((t) => (
+                  <tr key={`${t.index}-${t.track_type}`}>
+                    <td>{t.index}</td>
+                    <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
+                    <td>
+                      {t.track_type === 'video' ? (
+                        <span>{t.language || '—'}</span>
+                      ) : (
+                        t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
+                      )}
+                    </td>
+                    <td>{t.codec || '—'}</td>
+                    <td>{t.forced ? 'True' : 'False'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     );
@@ -801,10 +803,10 @@ export default function App() {
     return (
       <div className="m3-app-shell" style={{ justifyContent: 'center', alignItems: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: '#f6bd41', marginBottom: 6 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 800, color: 'var(--md-sys-color-primary)', marginBottom: 6 }}>
             Loading Plex Library...
           </div>
-          <div style={{ fontSize: 13, color: '#d0c5b4' }}>Analyzing movies, TV shows, durations, and streams</div>
+          <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)' }}>Analyzing movies, TV shows, durations, and streams</div>
         </div>
       </div>
     );
@@ -813,7 +815,7 @@ export default function App() {
   if (error) {
     return (
       <div className="m3-app-shell" style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <div style={{ color: '#ffb4ab', fontWeight: 600 }}>Failed to load database: {error}</div>
+        <div style={{ color: 'var(--md-sys-color-error)', fontWeight: 600 }}>Failed to load database: {error}</div>
       </div>
     );
   }
@@ -946,7 +948,7 @@ export default function App() {
               <h1 className="m3-page-title">{page === 'movies' ? 'Movies' : 'TV Shows'}</h1>
 
               <div className="m3-search-bar">
-                <Search size={18} style={{ color: '#d0c5b4', flexShrink: 0 }} />
+                <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
                 <input
                   type="text"
                   placeholder={
@@ -973,7 +975,7 @@ export default function App() {
                 className="m3-meta-badge"
                 title={`Database: ${meta?.dbPath || ''}\nLatest item added: ${formatIsoDateTime(meta?.latestAddedAt)}`}
               >
-                <Clock size={15} style={{ color: '#f6bd41' }} />
+                <Clock size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
                 <span>Last updated</span>
                 <strong>{formatIsoDateTime(meta?.dbModifiedAt)}</strong>
               </div>
@@ -1148,20 +1150,22 @@ export default function App() {
       {/* M3 Dialog: Link app.plex.tv Server ID */}
       {plexDialogOpen && (
         <div className="m3-dialog-backdrop" onClick={() => setPlexDialogOpen(false)}>
-          <div className="m3-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="m3-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>
               Link your Plex Server (app.plex.tv)
             </h2>
-            <p style={{ margin: 0, fontSize: 13.5, color: '#d0c5b4', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
               Paste any URL from your Plex Web library (e.g.{' '}
-              <code style={{ color: '#f6bd41' }}>app.plex.tv/desktop/#!/server/abc123.../details?...</code>) or your
-              Server Machine Identifier. Once linked, &ldquo;Open in Plex&rdquo; buttons will appear on every movie,
-              show, and episode and jump straight to it.
+              <code style={{ color: 'var(--md-sys-color-primary)', wordBreak: 'break-all' }}>
+                app.plex.tv/desktop/#!/server/abc123.../details?...
+              </code>
+              ) or your Server Machine Identifier. Once linked, &ldquo;Open in Plex&rdquo; buttons will appear on every
+              movie, show, and episode and jump straight to it.
             </p>
             <input
               type="text"
               className="m3-text-field"
-              placeholder="Paste app.plex.tv URL or Server ID (leave empty to unlink)..."
+              placeholder="Paste app.plex.tv URL or Server ID"
               value={plexInput}
               onChange={(e) => setPlexInput(e.target.value)}
             />

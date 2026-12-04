@@ -136,7 +136,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
             <h1 className="m3-page-title" style={{ fontSize: 24 }}>
               {show.title} {show.year ? `(${show.year})` : ''}
             </h1>
-            <div style={{ fontSize: 12.5, color: '#d0c5b4', marginTop: 2 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 2 }}>
               {show.folder || 'No folder'} · Added {show.added_at}
             </div>
           </div>
@@ -214,7 +214,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
       </div>
 
       {loading ? (
-        <div style={{ padding: 40, textAlign: 'center', color: '#d0c5b4' }}>Loading show track matrix...</div>
+        <div style={{ padding: 40, textAlign: 'center', color: 'var(--md-sys-color-on-surface-variant)' }}>Loading show track matrix...</div>
       ) : (
         <div className="show-split">
           {/* Left: Season Track Matrix */}
@@ -331,50 +331,61 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                                 </tr>
                                 {epOpen && (
                                   <tr style={{ background: 'var(--ep-detail-bg)' }}>
-                                    <td colSpan={matrixCols.length + 1} style={{ textAlign: 'left', padding: '10px 28px', whiteSpace: 'normal' }}>
-                                      <div className="diagnostic-box" style={{ marginBottom: 8 }}>
-                                        {describeEpisodeIssues(ep, epTracks).map((d, i) => (
-                                          <div key={i} className={`diagnostic-item ${d.severity}`}>
-                                            <span>{d.severity === 'ok' ? '✓' : '•'}</span>
-                                            <span>{d.text}</span>
-                                          </div>
-                                        ))}
-                                      </div>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                                        <span style={{ fontSize: 11, color: '#d0c5b4' }}>{ep.file}</span>
-                                        {plexServerId && (
-                                          <a
-                                            href={buildPlexUrl(ep.metadata_id, `${show.title} ${ep.title}`, plexServerId)}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="m3-text-btn"
-                                            onClick={(e) => e.stopPropagation()}
-                                          >
-                                            <ExternalLink size={13} />
-                                            Open in Plex
-                                          </a>
-                                        )}
-                                      </div>
-                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                                        {visibleTracks.map((t) => (
-                                          <span
-                                            key={`${t.index}-${t.track_type}`}
-                                            style={{
-                                              fontSize: 11,
-                                              padding: '3px 9px',
-                                              borderRadius: 6,
-                                              background: 'var(--md-sys-color-surface-container-high)',
-                                              color: 'var(--md-sys-color-on-surface)',
-                                            }}
-                                          >
-                                            #{t.index} {t.track_type}: {t.codec}
-                                            {t.track_type === 'video'
-                                              ? t.language
-                                                ? ` (${t.language})`
-                                                : ''
-                                              : ` (${t.language || 'null'}${t.forced ? ', forced' : ''})`}
-                                          </span>
-                                        ))}
+                                    <td
+                                      colSpan={matrixCols.length + 1}
+                                      style={{
+                                        textAlign: 'left',
+                                        padding: '10px 14px',
+                                        whiteSpace: 'normal',
+                                        position: 'sticky',
+                                        left: 0,
+                                      }}
+                                    >
+                                      <div style={{ maxWidth: 'min(540px, calc(100vw - 56px))' }}>
+                                        <div className="diagnostic-box" style={{ marginBottom: 8 }}>
+                                          {describeEpisodeIssues(ep, epTracks).map((d, i) => (
+                                            <div key={i} className={`diagnostic-item ${d.severity}`}>
+                                              <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+                                              <span>{d.text}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                                          <span style={{ fontSize: 11, color: 'var(--md-sys-color-on-surface-variant)', wordBreak: 'break-all' }}>{ep.file}</span>
+                                          {plexServerId && (
+                                            <a
+                                              href={buildPlexUrl(ep.metadata_id, `${show.title} ${ep.title}`, plexServerId)}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="m3-text-btn"
+                                              onClick={(e) => e.stopPropagation()}
+                                            >
+                                              <ExternalLink size={13} />
+                                              Open in Plex
+                                            </a>
+                                          )}
+                                        </div>
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                          {visibleTracks.map((t) => (
+                                            <span
+                                              key={`${t.index}-${t.track_type}`}
+                                              style={{
+                                                fontSize: 11,
+                                                padding: '3px 9px',
+                                                borderRadius: 6,
+                                                background: 'var(--md-sys-color-surface-container-high)',
+                                                color: 'var(--md-sys-color-on-surface)',
+                                              }}
+                                            >
+                                              #{t.index} {t.track_type}: {t.codec}
+                                              {t.track_type === 'video'
+                                                ? t.language
+                                                  ? ` (${t.language})`
+                                                  : ''
+                                                : ` (${t.language || 'null'}${t.forced ? ', forced' : ''})`}
+                                            </span>
+                                          ))}
+                                        </div>
                                       </div>
                                     </td>
                                   </tr>
@@ -392,12 +403,12 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
 
           {/* Right: Horizontally Scrollable Season Charts with Clear Labeled Axes */}
           <div className="show-charts-col">
-            <div className="m3-card" style={{ height: 255 }}>
+            <div className="m3-card" style={{ height: 'auto', minHeight: 245 }}>
               <div className="m3-card-header">
                 <span className="m3-card-title">Episodes per Season by Codec</span>
                 <div style={{ display: 'flex', gap: 10, fontSize: 11.5 }}>
                   {allCodecs.map((c) => (
-                    <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#d0c5b4' }}>
+                    <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--md-sys-color-on-surface-variant)' }}>
                       <span className="legend-dot" style={{ background: CODEC_COLORS[c] || '#9a8c7a' }} />
                       {c}
                     </span>
@@ -451,14 +462,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
               </div>
             </div>
 
-            <div className="m3-card" style={{ height: 270 }}>
+            <div className="m3-card" style={{ height: 'auto', minHeight: 255 }}>
               <div className="m3-card-header">
                 <span className="m3-card-title">
                   Season Total Size (Left: GB) &amp; Avg per Ep (Right: GB/ep)
                 </span>
-                <div style={{ display: 'flex', gap: 12, fontSize: 11.5, color: '#d0c5b4' }}>
+                <div style={{ display: 'flex', gap: 12, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
                   {hoveredSeason ? (
-                    <span style={{ color: '#f6bd41', fontWeight: 700 }}>
+                    <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700 }}>
                       S{hoveredSeason.season_num}: {hoveredSeason.size_gb.toFixed(1)} GB total · {hoveredSeason.avg_ep_gb.toFixed(2)} GB/ep
                     </span>
                   ) : (
@@ -499,7 +510,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                   {avgScale.ticks.map((tick) => {
                     const y = padT + plotH - (tick / avgScale.niceMax) * plotH;
                     return (
-                      <text key={`r-${tick}`} x={svgWidth - padR + 8} y={y + 4} textAnchor="start" fontSize="11" fill="#b4cfab">
+                      <text key={`r-${tick}`} x={svgWidth - padR + 8} y={y + 4} textAnchor="start" fontSize="11" fill="var(--md-sys-color-tertiary)">
                         {tick.toFixed(1)}/ep
                       </text>
                     );
@@ -521,7 +532,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                         >
                           <title>{`Season ${s.season_num}: ${s.size_gb.toFixed(1)} GB total · ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
                         </rect>
-                        <circle cx={x + barW / 2} cy={dotY} r="4.5" fill="#b4cfab" stroke="#141310" strokeWidth="1.5">
+                        <circle cx={x + barW / 2} cy={dotY} r="4.5" fill="var(--md-sys-color-tertiary)" stroke="var(--chart-stroke-bg)" strokeWidth="1.5">
                           <title>{`Avg ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
                         </circle>
                         <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
