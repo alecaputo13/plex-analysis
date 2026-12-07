@@ -4,9 +4,16 @@ import { Check, Moon, Sun } from 'lucide-react';
 interface SettingsViewProps {
   theme: 'dark' | 'light';
   onThemeChange: (theme: 'dark' | 'light') => void;
+  ignoreSpecials: boolean;
+  onIgnoreSpecialsChange: (value: boolean) => void;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ theme, onThemeChange }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  theme,
+  onThemeChange,
+  ignoreSpecials,
+  onIgnoreSpecialsChange,
+}) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 720, width: '100%' }}>
       <header className="m3-top-bar">
@@ -62,6 +69,72 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ theme, onThemeChange
               <span>Light</span>
             </button>
           </div>
+        </div>
+      </section>
+
+      <section
+        className="m3-card"
+        style={{
+          height: 'auto',
+          padding: '20px 22px',
+          gap: 16,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+          }}
+        >
+          <div>
+            <div className="m3-card-title" style={{ fontSize: 15 }}>
+              Ignore Specials (Season 0) in TV Show issues
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
+              When enabled, track or subtitle problems in Season 0 won&apos;t flag the TV show in the main list or filters.
+              You can still inspect Season 0 issues inside the show&apos;s detailed view.
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={ignoreSpecials}
+            aria-label="Ignore Specials (Season 0) in TV Show issues"
+            onClick={() => onIgnoreSpecialsChange(!ignoreSpecials)}
+            style={{
+              width: 52,
+              height: 32,
+              borderRadius: 999,
+              border: ignoreSpecials ? '2px solid var(--md-sys-color-primary)' : '2px solid var(--md-sys-color-outline)',
+              background: ignoreSpecials ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-container-highest)',
+              padding: 3,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: ignoreSpecials ? 'flex-end' : 'flex-start',
+              transition: 'background 0.18s ease, border-color 0.18s ease',
+              flexShrink: 0,
+            }}
+          >
+            <span
+              style={{
+                width: ignoreSpecials ? 22 : 16,
+                height: ignoreSpecials ? 22 : 16,
+                borderRadius: '50%',
+                background: ignoreSpecials ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--md-sys-color-primary)',
+                transition: 'all 0.18s ease',
+              }}
+            >
+              {ignoreSpecials && <Check size={13} strokeWidth={3} />}
+            </span>
+          </button>
         </div>
       </section>
     </div>

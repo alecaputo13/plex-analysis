@@ -119,6 +119,47 @@ export default function App() {
     }
   }, [theme]);
 
+  // Ignore Specials (Season 0) for TV Show list-level issue flags (default: true)
+  const [ignoreSpecials, setIgnoreSpecials] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('plexIgnoreSpecials');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('plexIgnoreSpecials', String(ignoreSpecials));
+    } catch {
+      // Ignore if localStorage is blocked
+    }
+  }, [ignoreSpecials]);
+
+  function getShowIssues(s: TvShowRow) {
+    if (ignoreSpecials && s.main_wrong_video_eps !== undefined) {
+      return {
+        wrong_video: s.main_wrong_video_eps,
+        wrong_tracks: s.main_wrong_tracks_eps ?? s.wrong_tracks_eps,
+        missing_sub: s.main_missing_sub_eps ?? s.missing_sub_eps,
+        en_sub_only: s.main_en_sub_only_eps ?? s.en_sub_only_eps,
+        no_it_audio: s.main_no_it_audio_eps ?? s.no_it_audio_eps,
+        missing_lang: s.main_missing_lang_eps ?? s.missing_lang_eps,
+        unlabeled: s.main_unlabeled_eps ?? s.unlabeled_eps,
+      };
+    }
+    return {
+      wrong_video: s.wrong_video_eps,
+      wrong_tracks: s.wrong_tracks_eps,
+      missing_sub: s.missing_sub_eps,
+      en_sub_only: s.en_sub_only_eps,
+      no_it_audio: s.no_it_audio_eps,
+      missing_lang: s.missing_lang_eps,
+      unlabeled: s.unlabeled_eps,
+    };
+  }
+
   // Full Show Analytics view
   const [activeShow, setActiveShow] = useState<TvShowRow | null>(null);
 
@@ -291,19 +332,20 @@ export default function App() {
       multi_season: 0,
     };
     for (const s of tvShows) {
-      if (s.wrong_video_eps > 0) c.wrong_video++;
-      if (s.wrong_tracks_eps > 0) c.wrong_tracks++;
-      if (s.missing_sub_eps > 0) c.missing_sub++;
-      if (s.en_sub_only_eps > 0) c.en_sub_only++;
-      if (s.no_it_audio_eps > 0) c.no_it_audio++;
-      if (s.missing_lang_eps > 0) c.missing_lang++;
-      if (s.unlabeled_eps > 0) c.unlabeled++;
+      const iss = getShowIssues(s);
+      if (iss.wrong_video > 0) c.wrong_video++;
+      if (iss.wrong_tracks > 0) c.wrong_tracks++;
+      if (iss.missing_sub > 0) c.missing_sub++;
+      if (iss.en_sub_only > 0) c.en_sub_only++;
+      if (iss.no_it_audio > 0) c.no_it_audio++;
+      if (iss.missing_lang > 0) c.missing_lang++;
+      if (iss.unlabeled > 0) c.unlabeled++;
       if (s.wrong_title) c.wrong_title++;
       if (s.resolution === '4K') c['4k']++;
       if (s.seasons > 1) c.multi_season++;
     }
     return c;
-  }, [tvShows]);
+  }, [tvShows, ignoreSpecials]);
 
   const moviesBaseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -366,13 +408,14 @@ export default function App() {
   const tvBaseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tvShows.filter((s) => {
-      if (tvFilters.has('wrong_video') && s.wrong_video_eps === 0) return false;
-      if (tvFilters.has('wrong_tracks') && s.wrong_tracks_eps === 0) return false;
-      if (tvFilters.has('missing_sub') && s.missing_sub_eps === 0) return false;
-      if (tvFilters.has('en_sub_only') && s.en_sub_only_eps === 0) return false;
-      if (tvFilters.has('no_it_audio') && s.no_it_audio_eps === 0) return false;
-      if (tvFilters.has('missing_lang') && s.missing_lang_eps === 0) return false;
-      if (tvFilters.has('unlabeled') && s.unlabeled_eps === 0) return false;
+      const iss = getShowIssues(s);
+      if (tvFilters.has('wrong_video') && iss.wrong_video === 0) return false;
+      if (tvFilters.has('wrong_tracks') && iss.wrong_tracks === 0) return false;
+      if (tvFilters.has('missing_sub') && iss.missing_sub === 0) return false;
+      if (tvFilters.has('en_sub_only') && iss.en_sub_only === 0) return false;
+      if (tvFilters.has('no_it_audio') && iss.no_it_audio === 0) return false;
+      if (tvFilters.has('missing_lang') && iss.missing_lang === 0) return false;
+      if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('wrong_title') && !s.wrong_title) return false;
       if (tvFilters.has('4k') && s.resolution !== '4K') return false;
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
@@ -383,7 +426,7 @@ export default function App() {
       }
       return true;
     });
-  }, [tvShows, tvFilters, search]);
+  }, [tvShows, tvFilters, search, ignoreSpecials]);
 
   const filteredTvShows = useMemo(() => {
     const list = selectedSlice
@@ -465,9 +508,10 @@ export default function App() {
       const totalGb = Math.round(filteredTvShows.reduce((s, sh) => s + (sh.size_gb || 0), 0));
       const totalMs = filteredTvShows.reduce((s, sh) => s + (sh.duration_ms || 0), 0);
       const totalEps = filteredTvShows.reduce((s, sh) => s + sh.episodes, 0);
-      const clean = filteredTvShows.filter(
-        (sh) => sh.wrong_video_eps === 0 && sh.wrong_tracks_eps === 0 && sh.missing_sub_eps === 0 && sh.unlabeled_eps === 0
-      ).length;
+      const clean = filteredTvShows.filter((sh) => {
+        const iss = getShowIssues(sh);
+        return iss.wrong_video === 0 && iss.wrong_tracks === 0 && iss.missing_sub === 0 && iss.unlabeled === 0;
+      }).length;
       const healthPct = filteredTvShows.length ? ((clean / filteredTvShows.length) * 100).toFixed(1) : '100.0';
       return {
         totalGb,
@@ -478,7 +522,7 @@ export default function App() {
         flaggedCount: filteredTvShows.length - clean,
       };
     }
-  }, [page, filteredMovies, filteredTvShows]);
+  }, [page, filteredMovies, filteredTvShows, ignoreSpecials]);
 
   const movieColumns: ColumnDef<MovieRow>[] = useMemo(
     () =>
@@ -547,15 +591,18 @@ export default function App() {
               key: 'title',
               label: 'SHOW',
               width: '58%',
-              render: (s) => (
-                <span title={s.title}>
-                  {(s.wrong_tracks_eps > 0 || s.wrong_video_eps > 0) && <span className="issue-dot red" />}
-                  {s.wrong_tracks_eps === 0 && s.wrong_video_eps === 0 && (s.wrong_title || s.missing_sub_eps > 0) && (
-                    <span className="issue-dot amber" />
-                  )}
-                  {s.title}
-                </span>
-              ),
+              render: (s) => {
+                const iss = getShowIssues(s);
+                return (
+                  <span title={s.title}>
+                    {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && <span className="issue-dot red" />}
+                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (s.wrong_title || iss.missing_sub > 0) && (
+                      <span className="issue-dot amber" />
+                    )}
+                    {s.title}
+                  </span>
+                );
+              },
             },
             { key: 'episodes', label: 'EPS', width: '17%', align: 'right', render: (s) => s.episodes.toLocaleString() },
             { key: 'size_gb', label: 'SIZE', width: '25%', align: 'right', render: (s) => `${Math.round(s.size_gb).toLocaleString()} GB` },
@@ -565,17 +612,20 @@ export default function App() {
               key: 'title',
               label: 'SHOW',
               width: '24%',
-              render: (s) => (
-                <span title={s.title}>
-                  {(s.wrong_tracks_eps > 0 || s.wrong_video_eps > 0) && (
-                    <span className="issue-dot red" title="Episodes with video/track issues" />
-                  )}
-                  {s.wrong_tracks_eps === 0 && s.wrong_video_eps === 0 && (s.wrong_title || s.missing_sub_eps > 0) && (
-                    <span className="issue-dot amber" title="Title or subtitle issue" />
-                  )}
-                  {s.title}
-                </span>
-              ),
+              render: (s) => {
+                const iss = getShowIssues(s);
+                return (
+                  <span title={s.title}>
+                    {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && (
+                      <span className="issue-dot red" title="Episodes with video/track issues" />
+                    )}
+                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (s.wrong_title || iss.missing_sub > 0) && (
+                      <span className="issue-dot amber" title="Title or subtitle issue" />
+                    )}
+                    {s.title}
+                  </span>
+                );
+              },
             },
             { key: 'folder', label: 'FOLDER', width: '26%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
             { key: 'seasons', label: '#SEASONS', width: '8%', align: 'right', render: (s) => s.seasons },
@@ -584,7 +634,7 @@ export default function App() {
             { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '11%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
             { key: 'added_at', label: 'ADDED', width: '12%', render: (s) => s.added_at },
           ],
-    [isMobile]
+    [isMobile, ignoreSpecials]
   );
 
   const tvSeasonColumns: ColumnDef<TvSeasonRow>[] = useMemo(
@@ -957,7 +1007,12 @@ export default function App() {
       {/* Main Workspace */}
       <main className="m3-main">
         {page === 'settings' ? (
-          <SettingsView theme={theme} onThemeChange={setTheme} />
+          <SettingsView
+            theme={theme}
+            onThemeChange={setTheme}
+            ignoreSpecials={ignoreSpecials}
+            onIgnoreSpecialsChange={setIgnoreSpecials}
+          />
         ) : page === 'optimizer' ? (
           <SpaceSaverView
             tvCandidates={h264TvCandidates}

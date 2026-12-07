@@ -70,6 +70,13 @@ export interface TvShowRow {
   missing_sub_eps: number;
   en_sub_only_eps: number;
   unlabeled_eps: number;
+  main_wrong_video_eps?: number;
+  main_wrong_tracks_eps?: number;
+  main_missing_lang_eps?: number;
+  main_no_it_audio_eps?: number;
+  main_missing_sub_eps?: number;
+  main_en_sub_only_eps?: number;
+  main_unlabeled_eps?: number;
   tmdb_id: string | null;
 }
 

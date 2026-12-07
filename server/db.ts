@@ -71,6 +71,13 @@ export interface TvShowRow {
   missing_sub_eps: number;
   en_sub_only_eps: number;
   unlabeled_eps: number;
+  main_wrong_video_eps: number;
+  main_wrong_tracks_eps: number;
+  main_missing_lang_eps: number;
+  main_no_it_audio_eps: number;
+  main_missing_sub_eps: number;
+  main_en_sub_only_eps: number;
+  main_unlabeled_eps: number;
   tmdb_id: string | null;
 }
 
@@ -430,6 +437,7 @@ show_foreign AS (
 ep_base AS (
   SELECT
     show.id AS show_id,
+    season.[index] AS season_num,
     ep.id AS ep_id,
     ep.added_at,
     it.id AS media_item_id,
@@ -515,7 +523,14 @@ show_flags AS (
     count(DISTINCT CASE WHEN ita.ep_id IS NULL THEN eb.ep_id END) AS no_it_audio_eps,
     count(DISTINCT ms.ep_id) AS missing_sub_eps,
     count(DISTINCT CASE WHEN se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS en_sub_only_eps,
-    count(DISTINCT ul.ep_id) AS unlabeled_eps
+    count(DISTINCT ul.ep_id) AS unlabeled_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wv.ep_id END) AS main_wrong_video_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wt.ep_id END) AS main_wrong_tracks_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 AND oa.ep_id IS NOT NULL AND sf.id IS NOT NULL THEN oa.ep_id END) AS main_missing_lang_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 AND ita.ep_id IS NULL THEN eb.ep_id END) AS main_no_it_audio_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ms.ep_id END) AS main_missing_sub_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS main_en_sub_only_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ul.ep_id END) AS main_unlabeled_eps
   FROM ep_base eb
   LEFT JOIN ep_wrong_video wv ON eb.ep_id = wv.ep_id
   LEFT JOIN ep_wrong_tracks wt ON eb.ep_id = wt.ep_id
@@ -587,6 +602,13 @@ SELECT
   coalesce(sf2.missing_sub_eps, 0) AS missing_sub_eps,
   coalesce(sf2.en_sub_only_eps, 0) AS en_sub_only_eps,
   coalesce(sf2.unlabeled_eps, 0) AS unlabeled_eps,
+  coalesce(sf2.main_wrong_video_eps, 0) AS main_wrong_video_eps,
+  coalesce(sf2.main_wrong_tracks_eps, 0) AS main_wrong_tracks_eps,
+  coalesce(sf2.main_missing_lang_eps, 0) AS main_missing_lang_eps,
+  coalesce(sf2.main_no_it_audio_eps, 0) AS main_no_it_audio_eps,
+  coalesce(sf2.main_missing_sub_eps, 0) AS main_missing_sub_eps,
+  coalesce(sf2.main_en_sub_only_eps, 0) AS main_en_sub_only_eps,
+  coalesce(sf2.main_unlabeled_eps, 0) AS main_unlabeled_eps,
   stm.tmdb_id
 FROM metadata_items show
 LEFT JOIN season_counts sc ON show.id = sc.show_id
