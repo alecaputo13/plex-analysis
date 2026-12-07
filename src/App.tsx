@@ -914,6 +914,18 @@ export default function App() {
     );
   }
 
+  const activeItemsForCharts = useMemo(
+    () =>
+      page === 'movies'
+        ? moviesBaseFiltered
+        : tvBaseFiltered.map((s) => ({
+            resolution: getShowQuality(s),
+            video_codec: s.video_codec,
+            year: s.year,
+          })),
+    [page, moviesBaseFiltered, tvBaseFiltered, ignoreSpecials, tvQualityMode]
+  );
+
   if (loading) {
     return (
       <div className="m3-app-shell" style={{ justifyContent: 'center', alignItems: 'center' }}>
@@ -934,18 +946,6 @@ export default function App() {
       </div>
     );
   }
-
-  const activeItemsForCharts = useMemo(
-    () =>
-      page === 'movies'
-        ? moviesBaseFiltered
-        : tvBaseFiltered.map((s) => ({
-            resolution: getShowQuality(s),
-            video_codec: s.video_codec,
-            year: s.year,
-          })),
-    [page, moviesBaseFiltered, tvBaseFiltered, ignoreSpecials, tvQualityMode]
-  );
 
   const movieChipDefs: { key: MovieFilterKey; label: string; count: number }[] = [
     { key: 'wrong_video', label: '≠1 Video', count: movieCounts.wrong_video },
