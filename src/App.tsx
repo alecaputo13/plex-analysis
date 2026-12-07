@@ -45,7 +45,7 @@ import {
   savePlexServerId,
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
-import { getCountryIso, getFlagUrl, shortCountryName } from './utils/flags';
+import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
 
 function qualityBadgeClass(res: string): string {
   switch (res) {
@@ -320,6 +320,7 @@ export default function App() {
       en_sub_only: 0,
       no_subs: 0,
       no_it_audio: 0,
+      missing_orig_lang: 0,
       missing_lang: 0,
       unlabeled: 0,
       wrong_title: 0,
@@ -336,6 +337,7 @@ export default function App() {
       if (m.en_sub_only) c.en_sub_only++;
       if (m.no_subs) c.no_subs++;
       if (m.no_it_audio) c.no_it_audio++;
+      if (isMissingOriginalAudio(m.countries, m.audio_langs)) c.missing_orig_lang++;
       if (m.check_missinglang === 'Missing lang') c.missing_lang++;
       if (m.has_unlabeled) c.unlabeled++;
       if (m.check_title === 'FALSE') c.wrong_title++;
@@ -386,6 +388,7 @@ export default function App() {
       if (movieFilters.has('en_sub_only') && !m.en_sub_only) return false;
       if (movieFilters.has('no_subs') && !m.no_subs) return false;
       if (movieFilters.has('no_it_audio') && !m.no_it_audio) return false;
+      if (movieFilters.has('missing_orig_lang') && !isMissingOriginalAudio(m.countries, m.audio_langs)) return false;
       if (movieFilters.has('missing_lang') && m.check_missinglang !== 'Missing lang') return false;
       if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
       if (movieFilters.has('wrong_title') && m.check_title !== 'FALSE') return false;
@@ -800,7 +803,9 @@ export default function App() {
                 </span>
                 <span
                   className={`check-chip ${
-                    m.no_it_audio || m.check_missinglang === 'Missing lang' ? 'warn' : 'ok'
+                    m.no_it_audio || m.check_missinglang === 'Missing lang' || isMissingOriginalAudio(m.countries, m.audio_langs)
+                      ? 'warn'
+                      : 'ok'
                   }`}
                 >
                   Audio:{' '}
@@ -810,9 +815,11 @@ export default function App() {
                       : 'Italian'
                     : m.no_it_audio
                       ? 'Original only (no Italian)'
-                      : m.check_missinglang === 'Missing lang'
-                        ? 'Italian only (missing original)'
-                        : 'Original + Italian'}
+                      : isMissingOriginalAudio(m.countries, m.audio_langs)
+                        ? 'Missing original language'
+                        : m.check_missinglang === 'Missing lang'
+                          ? 'Italian only (missing original)'
+                          : 'Original + Italian'}
                 </span>
                 <span
                   className={`check-chip ${
@@ -954,6 +961,7 @@ export default function App() {
     { key: 'en_sub_only', label: 'EN Sub Only', count: movieCounts.en_sub_only },
     { key: 'no_subs', label: 'No Subs', count: movieCounts.no_subs },
     { key: 'no_it_audio', label: 'No IT Audio', count: movieCounts.no_it_audio },
+    { key: 'missing_orig_lang', label: 'Missing Orig. Lang', count: movieCounts.missing_orig_lang },
     { key: 'missing_lang', label: '< 2 Audio', count: movieCounts.missing_lang },
     { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled },
     { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title },

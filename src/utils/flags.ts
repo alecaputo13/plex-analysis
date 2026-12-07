@@ -90,3 +90,111 @@ export function shortCountryName(country: string): string {
   };
   return map[country] || country;
 }
+
+const COUNTRY_LANGUAGES: Record<string, string[]> = {
+  'united states of america': ['en', 'eng', 'es', 'spa'],
+  'united states': ['en', 'eng'],
+  usa: ['en', 'eng'],
+  'united kingdom': ['en', 'eng'],
+  uk: ['en', 'eng'],
+  australia: ['en', 'eng'],
+  'new zealand': ['en', 'eng'],
+  ireland: ['en', 'eng', 'ga'],
+  canada: ['en', 'eng', 'fr', 'fre', 'fra'],
+  'south africa': ['en', 'eng', 'af', 'zu', 'xh'],
+  italy: ['it', 'ita'],
+  france: ['fr', 'fre', 'fra'],
+  belgium: ['fr', 'fre', 'fra', 'nl', 'dut', 'nld'],
+  switzerland: ['de', 'ger', 'deu', 'fr', 'fre', 'fra', 'it', 'ita'],
+  luxembourg: ['fr', 'fre', 'fra', 'de', 'ger', 'deu', 'lb'],
+  germany: ['de', 'ger', 'deu'],
+  'west germany': ['de', 'ger', 'deu'],
+  'east germany': ['de', 'ger', 'deu'],
+  austria: ['de', 'ger', 'deu'],
+  spain: ['es', 'spa', 'ca', 'eu', 'gl'],
+  mexico: ['es', 'spa'],
+  argentina: ['es', 'spa'],
+  colombia: ['es', 'spa'],
+  chile: ['es', 'spa'],
+  peru: ['es', 'spa'],
+  cuba: ['es', 'spa'],
+  venezuela: ['es', 'spa'],
+  japan: ['ja', 'jpn'],
+  'republic of korea': ['ko', 'kor'],
+  'south korea': ['ko', 'kor'],
+  china: ['zh', 'chi', 'zho', 'cn', 'cmn', 'yue'],
+  taiwan: ['zh', 'chi', 'zho', 'cn', 'cmn'],
+  'hong kong': ['zh', 'chi', 'zho', 'cn', 'yue', 'en', 'eng'],
+  denmark: ['da', 'dan'],
+  norway: ['no', 'nb', 'nn', 'nor'],
+  sweden: ['sv', 'swe'],
+  finland: ['fi', 'fin', 'sv', 'swe'],
+  netherlands: ['nl', 'dut', 'nld'],
+  poland: ['pl', 'pol'],
+  'russian federation': ['ru', 'rus'],
+  russia: ['ru', 'rus'],
+  'soviet union': ['ru', 'rus'],
+  brazil: ['pt', 'por'],
+  portugal: ['pt', 'por'],
+  india: ['hi', 'hin', 'ta', 'te', 'ml', 'kn', 'bn', 'mr', 'pa', 'en', 'eng'],
+  turkey: ['tr', 'tur'],
+  'czech republic': ['cs', 'cze', 'ces'],
+  czechia: ['cs', 'cze', 'ces'],
+  slovakia: ['sk', 'slo', 'slk'],
+  hungary: ['hu', 'hun'],
+  greece: ['el', 'gre', 'ell'],
+  iceland: ['is', 'ice', 'isl'],
+  iran: ['fa', 'per', 'fas'],
+  israel: ['he', 'heb', 'iw', 'ar'],
+  thailand: ['th', 'tha'],
+  romania: ['ro', 'rum', 'ron'],
+  ukraine: ['uk', 'ukr', 'ru'],
+  indonesia: ['id', 'ind'],
+  philippines: ['tl', 'fil', 'en', 'eng'],
+  vietnam: ['vi', 'vie'],
+  singapore: ['en', 'eng', 'zh', 'ms', 'ta'],
+  malaysia: ['ms', 'may', 'en', 'zh'],
+  egypt: ['ar', 'ara'],
+  morocco: ['ar', 'ara', 'fr'],
+  bulgaria: ['bg', 'bul'],
+  serbia: ['sr', 'srp', 'sh'],
+  croatia: ['hr', 'hrv', 'sh'],
+  yugoslavia: ['sr', 'hr', 'sh', 'sl'],
+  slovenia: ['sl', 'slv'],
+  estonia: ['et', 'est'],
+  latvia: ['lv', 'lav'],
+  lithuania: ['lt', 'lit'],
+};
+
+/**
+ * Returns true if a movie has known origin countries and audio language tags,
+ * yet NONE of its audio tracks match any language spoken in its origin countries.
+ * Example: a Danish/Finnish/French movie with only (it, en) audio -> true.
+ */
+export function isMissingOriginalAudio(
+  countriesStr: string | null | undefined,
+  audioLangsStr: string | null | undefined
+): boolean {
+  if (!countriesStr || !audioLangsStr) return false;
+  const countries = countriesStr
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  const audioLangs = audioLangsStr
+    .split(',')
+    .map((l) => l.trim().toLowerCase())
+    .filter(Boolean);
+  if (countries.length === 0 || audioLangs.length === 0) return false;
+
+  const expected = new Set<string>();
+  for (const c of countries) {
+    const langs = COUNTRY_LANGUAGES[c];
+    if (!langs) {
+      // Unknown country — don't falsely flag
+      return false;
+    }
+    for (const l of langs) expected.add(l);
+  }
+
+  return !audioLangs.some((a) => expected.has(a));
+}

@@ -45,6 +45,7 @@ export interface MovieRow {
   has_unlabeled: number;
   is_italian: number;
   countries: string | null;
+  audio_langs?: string | null;
   tmdb_id: string | null;
 }
 
@@ -178,6 +179,7 @@ export type MovieFilterKey =
   | 'en_sub_only'
   | 'no_subs'
   | 'no_it_audio'
+  | 'missing_orig_lang'
   | 'missing_lang'
   | 'unlabeled'
   | 'wrong_title'

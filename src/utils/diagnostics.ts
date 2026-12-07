@@ -1,4 +1,5 @@
 import { EpisodeRow, MediaStreamRow, MovieRow, ShowSeasonAnalytics, TvShowRow } from '../types';
+import { isMissingOriginalAudio, shortCountryName } from './flags';
 
 export interface DiagnosticItem {
   severity: 'error' | 'warn' | 'ok';
@@ -61,10 +62,22 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     }
   }
 
+  const missingOrig = isMissingOriginalAudio(movie.countries, movie.audio_langs);
+
   if (movie.no_it_audio) {
     items.push({
       severity: 'warn',
       text: 'No Italian audio track found (only original/foreign audio present).',
+    });
+  } else if (missingOrig) {
+    const countryList = (movie.countries || '')
+      .split(',')
+      .slice(0, 3)
+      .map((c) => shortCountryName(c.trim()))
+      .join(', ');
+    items.push({
+      severity: 'warn',
+      text: `Missing original language: audio tracks (${movie.audio_langs}) do not match origin countries (${countryList}).`,
     });
   } else if (movie.check_missinglang === 'Missing lang') {
     items.push({

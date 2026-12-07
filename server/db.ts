@@ -45,6 +45,7 @@ export interface MovieRow {
   has_unlabeled: number;
   is_italian: number;
   countries: string | null;
+  audio_langs: string | null;
   tmdb_id: string | null;
 }
 
@@ -333,6 +334,12 @@ has_it_audio as (
   from tracks
   where track_type = 'audio' and language in ('it', 'ita')
 ),
+movie_audio_langs as (
+  select metadata_id, group_concat(distinct language) as audio_langs
+  from tracks
+  where track_type = 'audio' and language is not null
+  group by metadata_id
+),
 foreigncountry1 as (
   select
     mi.id,
@@ -415,6 +422,7 @@ movies4 as (
     case when ul.metadata_id is not null then 1 else 0 end as has_unlabeled,
     case when itm.id is not null then 1 else 0 end as is_italian,
     mc.countries,
+    mal.audio_langs,
     tm.tmdb_id
   from movies3 m
   left join wrong_tracks t on m.metadata_id = t.metadata_id
@@ -423,6 +431,7 @@ movies4 as (
   left join foreigncountry2 fc on m.metadata_id = fc.id
   left join italian_movies itm on m.metadata_id = itm.id
   left join movie_countries mc on m.metadata_id = mc.id
+  left join movie_audio_langs mal on m.metadata_id = mal.metadata_id
   left join has_it_audio ita on m.metadata_id = ita.metadata_id
   left join missingsubs ms on m.metadata_id = ms.metadata_id
   left join suben se on m.metadata_id = se.metadata_id
