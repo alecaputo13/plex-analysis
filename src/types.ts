@@ -1,4 +1,4 @@
-export type PageType = 'movies' | 'tv' | 'optimizer';
+export type PageType = 'movies' | 'tv' | 'optimizer' | 'settings';
 export type TvViewLevel = 'show' | 'season' | 'episode';
 export type BreakdownMode = 'resolution' | 'codec' | 'decade';
 

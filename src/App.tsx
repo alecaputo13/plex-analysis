@@ -7,10 +7,9 @@ import {
   HardDrive,
   HeartPulse,
   Link2,
-  Moon,
   Search,
+  Settings,
   Sparkles,
-  Sun,
   Timer,
   Tv,
   X,
@@ -34,6 +33,7 @@ import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel } from './compon
 import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
+import { SettingsView } from './components/SettingsView';
 import { buildPlexUrl, extractServerId, formatDurationCompact, formatDurationHours } from './utils/plex';
 import { describeEpisodeIssues, describeMovieIssues } from './utils/diagnostics';
 import {
@@ -928,14 +928,14 @@ export default function App() {
 
         <button
           type="button"
-          className="m3-rail-btn"
-          onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className={`m3-rail-btn ${page === 'settings' ? 'active' : ''}`}
+          onClick={() => switchPage('settings')}
+          title="Settings"
         >
           <span className="m3-rail-indicator">
-            {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+            <Settings size={19} />
           </span>
-          <span className="m3-rail-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          <span className="m3-rail-label">Settings</span>
         </button>
 
         <button
@@ -956,7 +956,9 @@ export default function App() {
 
       {/* Main Workspace */}
       <main className="m3-main">
-        {page === 'optimizer' ? (
+        {page === 'settings' ? (
+          <SettingsView theme={theme} onThemeChange={setTheme} />
+        ) : page === 'optimizer' ? (
           <SpaceSaverView
             tvCandidates={h264TvCandidates}
             movies={movies}
