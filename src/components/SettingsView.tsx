@@ -95,11 +95,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           <div>
             <div className="m3-card-title" style={{ fontSize: 15 }}>
-              Ignore Specials (Season 0) in TV Show issues
+              Ignore Specials (Season 0)
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
-              When enabled, track or subtitle problems in Season 0 won&apos;t flag the TV show in the main list or filters.
-              You can still inspect Season 0 issues inside the show&apos;s detailed view.
+              Exclude Season 0 episodes from TV show issues, filters, and quality calculations. Specials remain visible
+              when opening a show&apos;s detailed view.
             </div>
           </div>
 
@@ -107,7 +107,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             type="button"
             role="switch"
             aria-checked={ignoreSpecials}
-            aria-label="Ignore Specials (Season 0) in TV Show issues"
+            aria-label="Ignore Specials (Season 0)"
             onClick={() => onIgnoreSpecialsChange(!ignoreSpecials)}
             style={{
               width: 52,
@@ -165,7 +165,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               TV Show Quality Display
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
-              Choose how a TV show&apos;s quality is calculated from its episodes (respects the Season 0 setting above).
+              Choose how a TV show&apos;s quality is derived from its episodes.
             </div>
           </div>
 
