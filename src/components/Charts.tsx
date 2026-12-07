@@ -7,6 +7,7 @@ const PIE_COLORS: Record<string, string> = {
   HD: '#b4cfab',
   SD: '#8a8275',
   '4K': '#f6bd41',
+  Mixed: '#c084fc',
   hevc: '#f6bd41',
   h264: '#dac4a0',
   vp9: '#b4cfab',

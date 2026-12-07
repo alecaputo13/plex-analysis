@@ -1,11 +1,14 @@
 import React from 'react';
 import { Check, Moon, Sun } from 'lucide-react';
+import { TvQualityMode } from '../types';
 
 interface SettingsViewProps {
   theme: 'dark' | 'light';
   onThemeChange: (theme: 'dark' | 'light') => void;
   ignoreSpecials: boolean;
   onIgnoreSpecialsChange: (value: boolean) => void;
+  tvQualityMode: TvQualityMode;
+  onTvQualityModeChange: (mode: TvQualityMode) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -13,6 +16,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onThemeChange,
   ignoreSpecials,
   onIgnoreSpecialsChange,
+  tvQualityMode,
+  onTvQualityModeChange,
 }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 720, width: '100%' }}>
@@ -135,6 +140,54 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {ignoreSpecials && <Check size={13} strokeWidth={3} />}
             </span>
           </button>
+        </div>
+      </section>
+
+      <section
+        className="m3-card"
+        style={{
+          height: 'auto',
+          padding: '20px 22px',
+          gap: 16,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div className="m3-card-title" style={{ fontSize: 15 }}>
+              TV Show Quality Display
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
+              Choose how a TV show&apos;s quality is calculated from its episodes (respects the Season 0 setting above).
+            </div>
+          </div>
+
+          <div className="m3-segmented" role="group" aria-label="TV Show quality mode">
+            {(
+              [
+                { value: 'mixed', label: 'Mixed' },
+                { value: 'min', label: 'Min' },
+                { value: 'max', label: 'Max' },
+              ] as { value: TvQualityMode; label: string }[]
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`m3-seg-btn ${tvQualityMode === opt.value ? 'active' : ''}`}
+                onClick={() => onTvQualityModeChange(opt.value)}
+              >
+                {tvQualityMode === opt.value && <Check size={14} />}
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
     </div>

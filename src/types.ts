@@ -1,5 +1,6 @@
 export type PageType = 'movies' | 'tv' | 'optimizer' | 'settings';
 export type TvViewLevel = 'show' | 'season' | 'episode';
+export type TvQualityMode = 'mixed' | 'min' | 'max';
 export type BreakdownMode = 'resolution' | 'codec' | 'decade';
 
 export interface DbMeta {
@@ -58,6 +59,10 @@ export interface TvShowRow {
   avg_ep_gb: number;
   duration_ms: number;
   resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  main_min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  main_max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
   added_at: string;
   added_at_ts: number;
@@ -90,6 +95,10 @@ export interface TvSeasonRow {
   avg_ep_gb: number;
   duration_ms: number;
   resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  main_min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  main_max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
   added_at: string;
   added_at_ts: number;
@@ -116,6 +125,10 @@ export interface EpisodeRow {
   size_gb: number;
   duration_ms: number;
   resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  main_min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
+  main_max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
   added_at: string;
   added_at_ts: number;

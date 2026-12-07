@@ -25,6 +25,7 @@ import {
   PageType,
   SortDirection,
   TvFilterKey,
+  TvQualityMode,
   TvSeasonRow,
   TvShowRow,
   TvViewLevel,
@@ -54,6 +55,8 @@ function qualityBadgeClass(res: string): string {
       return 'badge-quality q-fhd';
     case 'HD':
       return 'badge-quality q-hd';
+    case 'Mixed':
+      return 'badge-quality q-mixed';
     default:
       return 'badge-quality q-sd';
   }
@@ -136,6 +139,33 @@ export default function App() {
       // Ignore if localStorage is blocked
     }
   }, [ignoreSpecials]);
+
+  // TV Show Quality calculation mode: mixed | min | max (default: mixed)
+  const [tvQualityMode, setTvQualityMode] = useState<TvQualityMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('plexTvQualityMode');
+      if (saved === 'min' || saved === 'max' || saved === 'mixed') return saved;
+      return 'mixed';
+    } catch {
+      return 'mixed';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('plexTvQualityMode', tvQualityMode);
+    } catch {
+      // Ignore if localStorage is blocked
+    }
+  }, [tvQualityMode]);
+
+  function getShowQuality(s: TvShowRow): string {
+    const minQ = (ignoreSpecials ? s.main_min_resolution : s.min_resolution) || s.resolution;
+    const maxQ = (ignoreSpecials ? s.main_max_resolution : s.max_resolution) || s.resolution;
+    if (tvQualityMode === 'min') return minQ;
+    if (tvQualityMode === 'max') return maxQ;
+    return minQ === maxQ ? maxQ : 'Mixed';
+  }
 
   function getShowIssues(s: TvShowRow) {
     if (ignoreSpecials && s.main_wrong_video_eps !== undefined) {
@@ -341,11 +371,11 @@ export default function App() {
       if (iss.missing_lang > 0) c.missing_lang++;
       if (iss.unlabeled > 0) c.unlabeled++;
       if (s.wrong_title) c.wrong_title++;
-      if (s.resolution === '4K') c['4k']++;
+      if (getShowQuality(s) === '4K') c['4k']++;
       if (s.seasons > 1) c.multi_season++;
     }
     return c;
-  }, [tvShows, ignoreSpecials]);
+  }, [tvShows, ignoreSpecials, tvQualityMode]);
 
   const moviesBaseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -417,23 +447,23 @@ export default function App() {
       if (tvFilters.has('missing_lang') && iss.missing_lang === 0) return false;
       if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('wrong_title') && !s.wrong_title) return false;
-      if (tvFilters.has('4k') && s.resolution !== '4K') return false;
+      if (tvFilters.has('4k') && getShowQuality(s) !== '4K') return false;
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
 
       if (q) {
-        const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${s.video_codec || ''} ${s.resolution}`.toLowerCase();
+        const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${s.video_codec || ''} ${getShowQuality(s)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [tvShows, tvFilters, search, ignoreSpecials]);
+  }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode]);
 
   const filteredTvShows = useMemo(() => {
     const list = selectedSlice
       ? tvBaseFiltered.filter((s) => {
           const key =
             breakdownMode === 'resolution'
-              ? s.resolution
+              ? getShowQuality(s)
               : breakdownMode === 'codec'
                 ? s.video_codec || 'unknown'
                 : getDecadeLabel(s.year);
@@ -451,13 +481,14 @@ export default function App() {
         case 'episodes': av = a.episodes; bv = b.episodes; break;
         case 'size_gb': av = a.size_gb; bv = b.size_gb; break;
         case 'avg_ep_gb': av = a.avg_ep_gb; bv = b.avg_ep_gb; break;
+        case 'resolution': av = getShowQuality(a); bv = getShowQuality(b); break;
         case 'added_at': av = a.added_at_ts; bv = b.added_at_ts; break;
         default: av = a.title || ''; bv = b.title || '';
       }
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
       return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' }) * dir;
     });
-  }, [tvBaseFiltered, selectedSlice, breakdownMode, sortKey, sortDir]);
+  }, [tvBaseFiltered, selectedSlice, breakdownMode, sortKey, sortDir, ignoreSpecials, tvQualityMode]);
 
   const filteredTvSeasons = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -627,14 +658,23 @@ export default function App() {
                 );
               },
             },
-            { key: 'folder', label: 'FOLDER', width: '26%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
-            { key: 'seasons', label: '#SEASONS', width: '8%', align: 'right', render: (s) => s.seasons },
-            { key: 'episodes', label: '#EPISODES', width: '9%', align: 'right', render: (s) => s.episodes.toLocaleString() },
-            { key: 'size_gb', label: 'SIZE (GB)', width: '10%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '11%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
-            { key: 'added_at', label: 'ADDED', width: '12%', render: (s) => s.added_at },
+            { key: 'folder', label: 'FOLDER', width: '24%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
+            { key: 'seasons', label: '#SEASONS', width: '7%', align: 'right', render: (s) => s.seasons },
+            { key: 'episodes', label: '#EPISODES', width: '8%', align: 'right', render: (s) => s.episodes.toLocaleString() },
+            { key: 'size_gb', label: 'SIZE (GB)', width: '9%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '10%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
+            {
+              key: 'resolution',
+              label: 'QUALITY',
+              width: '8%',
+              render: (s) => {
+                const q = getShowQuality(s);
+                return <span className={qualityBadgeClass(q)}>{q}</span>;
+              },
+            },
+            { key: 'added_at', label: 'ADDED', width: '10%', render: (s) => s.added_at },
           ],
-    [isMobile, ignoreSpecials]
+    [isMobile, ignoreSpecials, tvQualityMode]
   );
 
   const tvSeasonColumns: ColumnDef<TvSeasonRow>[] = useMemo(
@@ -895,7 +935,17 @@ export default function App() {
     );
   }
 
-  const activeItemsForCharts = page === 'movies' ? moviesBaseFiltered : tvBaseFiltered;
+  const activeItemsForCharts = useMemo(
+    () =>
+      page === 'movies'
+        ? moviesBaseFiltered
+        : tvBaseFiltered.map((s) => ({
+            resolution: getShowQuality(s),
+            video_codec: s.video_codec,
+            year: s.year,
+          })),
+    [page, moviesBaseFiltered, tvBaseFiltered, ignoreSpecials, tvQualityMode]
+  );
 
   const movieChipDefs: { key: MovieFilterKey; label: string; count: number }[] = [
     { key: 'wrong_video', label: '≠1 Video', count: movieCounts.wrong_video },
@@ -1012,6 +1062,8 @@ export default function App() {
             onThemeChange={setTheme}
             ignoreSpecials={ignoreSpecials}
             onIgnoreSpecialsChange={setIgnoreSpecials}
+            tvQualityMode={tvQualityMode}
+            onTvQualityModeChange={setTvQualityMode}
           />
         ) : page === 'optimizer' ? (
           <SpaceSaverView

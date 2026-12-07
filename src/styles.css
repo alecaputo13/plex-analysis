@@ -724,6 +724,16 @@ body,
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.badge-quality.q-mixed {
+  background: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+}
+
+[data-theme='light'] .badge-quality.q-mixed {
+  background: rgba(126, 34, 206, 0.14);
+  color: #7e22ce;
+}
+
 .issue-dot {
   display: inline-block;
   width: 7px;

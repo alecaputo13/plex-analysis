@@ -59,6 +59,10 @@ export interface TvShowRow {
   avg_ep_gb: number;
   duration_ms: number;
   resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  main_min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  main_max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
   added_at: string;
   added_at_ts: number;
@@ -91,6 +95,10 @@ export interface TvSeasonRow {
   avg_ep_gb: number;
   duration_ms: number;
   resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  main_min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  main_max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
   added_at: string;
   added_at_ts: number;
@@ -117,6 +125,10 @@ export interface EpisodeRow {
   size_gb: number;
   duration_ms: number;
   resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  main_min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
+  main_max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
   added_at: string;
   added_at_ts: number;
@@ -446,6 +458,12 @@ ep_base AS (
     it.video_codec,
     pa.file,
     CASE
+      WHEN it.width * it.height > 2073600 THEN 4
+      WHEN it.width * it.height > 921600 THEN 3
+      WHEN it.width * it.height > 518400 THEN 2
+      ELSE 1
+    END AS res_rank,
+    CASE
       WHEN it.width * it.height > 2073600 THEN '4K'
       WHEN it.width * it.height > 921600 THEN 'FHD'
       WHEN it.width * it.height > 518400 THEN 'HD'
@@ -551,7 +569,10 @@ ep_agg AS (
     round((sum(size) / 1073741824.0) / max(count(DISTINCT ep_id), 1), 2) AS avg_ep_gb,
     sum(duration_ms) AS duration_ms,
     max(added_at) AS latest_added_ts,
-    max(resolution) AS resolution,
+    min(res_rank) AS min_res_rank,
+    max(res_rank) AS max_res_rank,
+    min(CASE WHEN season_num <> 0 THEN res_rank END) AS main_min_res_rank,
+    max(CASE WHEN season_num <> 0 THEN res_rank END) AS main_max_res_rank,
     max(video_codec) AS video_codec,
     min(REPLACE(file, '/home/ale/Media/#TV Shows/', '')) AS sample_file
   FROM ep_base
@@ -580,7 +601,11 @@ SELECT
   coalesce(ea.size_gb, 0) AS size_gb,
   coalesce(ea.avg_ep_gb, 0) AS avg_ep_gb,
   coalesce(ea.duration_ms, 0) AS duration_ms,
-  coalesce(ea.resolution, 'SD') AS resolution,
+  CASE coalesce(ea.max_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS resolution,
+  CASE coalesce(ea.min_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS min_resolution,
+  CASE coalesce(ea.max_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS max_resolution,
+  CASE coalesce(ea.main_min_res_rank, ea.min_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS main_min_resolution,
+  CASE coalesce(ea.main_max_res_rank, ea.max_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS main_max_resolution,
   ea.video_codec,
   strftime('%d/%m/%Y', coalesce(ea.latest_added_ts, show.added_at), 'unixepoch') AS added_at,
   coalesce(ea.latest_added_ts, show.added_at) AS added_at_ts,
