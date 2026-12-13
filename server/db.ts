@@ -13,6 +13,7 @@ export interface DbMeta {
 export interface MovieRow {
   metadata_id: number;
   title: string;
+  original_title: string | null;
   year: number | null;
   collection: string | null;
   studio: string | null;
@@ -215,6 +216,7 @@ movies as (
   select
     mi.id as metadata_id,
     mi.title,
+    case when mi.original_title = '' then NULL else mi.original_title end as original_title,
     mi.year,
     co.collection as collection,
     mi.studio,

@@ -337,7 +337,7 @@ export default function App() {
       if (m.en_sub_only) c.en_sub_only++;
       if (m.no_subs) c.no_subs++;
       if (m.no_it_audio) c.no_it_audio++;
-      if (isMissingOriginalAudio(m.countries, m.audio_langs)) c.missing_orig_lang++;
+      if (isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)) c.missing_orig_lang++;
       if (m.check_missinglang === 'Missing lang') c.missing_lang++;
       if (m.has_unlabeled) c.unlabeled++;
       if (m.check_title === 'FALSE') c.wrong_title++;
@@ -388,7 +388,7 @@ export default function App() {
       if (movieFilters.has('en_sub_only') && !m.en_sub_only) return false;
       if (movieFilters.has('no_subs') && !m.no_subs) return false;
       if (movieFilters.has('no_it_audio') && !m.no_it_audio) return false;
-      if (movieFilters.has('missing_orig_lang') && !isMissingOriginalAudio(m.countries, m.audio_langs)) return false;
+      if (movieFilters.has('missing_orig_lang') && !isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)) return false;
       if (movieFilters.has('missing_lang') && m.check_missinglang !== 'Missing lang') return false;
       if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
       if (movieFilters.has('wrong_title') && m.check_title !== 'FALSE') return false;
@@ -765,7 +765,6 @@ export default function App() {
                 {m.countries &&
                   m.countries
                     .split(',')
-                    .slice(0, 3)
                     .map((rawCountry) => {
                       const country = rawCountry.trim();
                       const iso = getCountryIso(country);
@@ -799,11 +798,13 @@ export default function App() {
                   Video: {m.wrong_video ? '≠ 1 track' : '1 track'}
                 </span>
                 <span className={`check-chip ${m.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
-                  Tracks: {m.check_tracks === 'FALSE' ? 'OK' : 'Duplicate/Wrong'}
+                  {m.check_tracks === 'FALSE' ? 'No duplicate tracks' : 'Duplicate tracks'}
                 </span>
                 <span
                   className={`check-chip ${
-                    m.no_it_audio || m.check_missinglang === 'Missing lang' || isMissingOriginalAudio(m.countries, m.audio_langs)
+                    m.no_it_audio ||
+                    m.check_missinglang === 'Missing lang' ||
+                    isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)
                       ? 'warn'
                       : 'ok'
                   }`}
@@ -815,7 +816,7 @@ export default function App() {
                       : 'Italian'
                     : m.no_it_audio
                       ? 'Original only (no Italian)'
-                      : isMissingOriginalAudio(m.countries, m.audio_langs)
+                      : isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)
                         ? 'Missing original language'
                         : m.check_missinglang === 'Missing lang'
                           ? 'Italian only (missing original)'

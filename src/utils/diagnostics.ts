@@ -62,7 +62,12 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     }
   }
 
-  const missingOrig = isMissingOriginalAudio(movie.countries, movie.audio_langs);
+  const missingOrig = isMissingOriginalAudio(
+    movie.countries,
+    movie.audio_langs,
+    movie.title,
+    movie.original_title
+  );
 
   if (movie.no_it_audio) {
     items.push({
@@ -72,12 +77,13 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
   } else if (missingOrig) {
     const countryList = (movie.countries || '')
       .split(',')
-      .slice(0, 3)
       .map((c) => shortCountryName(c.trim()))
       .join(', ');
     items.push({
       severity: 'warn',
-      text: `Missing original language: audio tracks (${movie.audio_langs}) do not match origin countries (${countryList}).`,
+      text: `Missing original language: audio tracks (${movie.audio_langs}) do not match origin countries (${countryList})${
+        movie.original_title ? ` — original title "${movie.original_title}"` : ''
+      }.`,
     });
   } else if (movie.check_missinglang === 'Missing lang') {
     items.push({

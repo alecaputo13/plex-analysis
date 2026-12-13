@@ -13,6 +13,7 @@ export interface DbMeta {
 export interface MovieRow {
   metadata_id: number;
   title: string;
+  original_title?: string | null;
   year: number | null;
   collection: string | null;
   studio: string | null;

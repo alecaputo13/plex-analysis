@@ -166,14 +166,28 @@ const COUNTRY_LANGUAGES: Record<string, string[]> = {
   lithuania: ['lt', 'lit'],
 };
 
+const ENGLISH_ONLY_COUNTRIES = new Set([
+  'united states of america',
+  'united states',
+  'usa',
+  'united kingdom',
+  'uk',
+  'australia',
+  'new zealand',
+  'ireland',
+]);
+
 /**
  * Returns true if a movie has known origin countries and audio language tags,
  * yet NONE of its audio tracks match any language spoken in its origin countries.
- * Example: a Danish/Finnish/French movie with only (it, en) audio -> true.
+ * If original_title differs from title and non-English countries are listed,
+ * minor UK/USA co-production tags won't let English pass as the original language.
  */
 export function isMissingOriginalAudio(
   countriesStr: string | null | undefined,
-  audioLangsStr: string | null | undefined
+  audioLangsStr: string | null | undefined,
+  title?: string | null,
+  originalTitle?: string | null
 ): boolean {
   if (!countriesStr || !audioLangsStr) return false;
   const countries = countriesStr
@@ -186,8 +200,15 @@ export function isMissingOriginalAudio(
     .filter(Boolean);
   if (countries.length === 0 || audioLangs.length === 0) return false;
 
+  const hasNonEnglishOrigTitle =
+    Boolean(originalTitle && title) &&
+    originalTitle!.trim().toLowerCase() !== title!.trim().toLowerCase();
+  const nonEnglishCountries = countries.filter((c) => !ENGLISH_ONLY_COUNTRIES.has(c));
+  const effectiveCountries =
+    hasNonEnglishOrigTitle && nonEnglishCountries.length > 0 ? nonEnglishCountries : countries;
+
   const expected = new Set<string>();
-  for (const c of countries) {
+  for (const c of effectiveCountries) {
     const langs = COUNTRY_LANGUAGES[c];
     if (!langs) {
       // Unknown country — don't falsely flag
