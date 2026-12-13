@@ -93,7 +93,16 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
 
   function donutPath(start: number, end: number, rOut: number, rIn: number): string {
     if (end - start >= Math.PI * 2 - 0.0001) {
-      return `M ${cx} ${cy - rOut} A ${rOut} ${rOut} 0 1 1 ${cx - 0.01} ${cy - rOut} Z M ${cx} ${cy - rIn} A ${rIn} ${rIn} 0 1 0 ${cx - 0.01} ${cy - rIn} Z`;
+      return [
+        `M ${cx} ${cy - rOut}`,
+        `A ${rOut} ${rOut} 0 1 1 ${cx} ${cy + rOut}`,
+        `A ${rOut} ${rOut} 0 1 1 ${cx} ${cy - rOut}`,
+        'Z',
+        `M ${cx} ${cy - rIn}`,
+        `A ${rIn} ${rIn} 0 1 0 ${cx} ${cy + rIn}`,
+        `A ${rIn} ${rIn} 0 1 0 ${cx} ${cy - rIn}`,
+        'Z',
+      ].join(' ');
     }
     const x1 = cx + rOut * Math.cos(start);
     const y1 = cy + rOut * Math.sin(start);
@@ -143,6 +152,7 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
                 key={s.label}
                 d={donutPath(s.startAngle, s.endAngle, r, innerR)}
                 fill={s.color}
+                fillRule="evenodd"
                 stroke="var(--chart-donut-stroke)"
                 strokeWidth="1.5"
                 style={{ cursor: 'pointer', opacity: dimmed ? 0.3 : 1, transition: 'opacity 0.15s' }}
