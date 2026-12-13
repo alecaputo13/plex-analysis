@@ -19,6 +19,7 @@ interface VirtualTableProps<T> {
   onRowClick?: (row: T) => void;
   expandedRowKey?: string | number | null;
   renderExpandedRow?: (row: T) => React.ReactNode;
+  footerLegend?: React.ReactNode;
   emptyMessage?: string;
 }
 
@@ -35,6 +36,7 @@ export function VirtualTable<T>({
   onRowClick,
   expandedRowKey,
   renderExpandedRow,
+  footerLegend,
   emptyMessage = 'No items match the current filters.',
 }: VirtualTableProps<T>) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -152,8 +154,9 @@ export function VirtualTable<T>({
           </tbody>
         </table>
       </div>
-      <div className="table-footer">
+      <div className="table-footer" style={{ flexWrap: 'wrap', gap: 8 }}>
         <span>Showing {rows.length.toLocaleString()} items</span>
+        {footerLegend}
         <span>Click any row to inspect tracks &amp; details</span>
       </div>
     </div>

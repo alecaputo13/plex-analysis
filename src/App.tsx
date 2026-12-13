@@ -1264,6 +1264,18 @@ export default function App() {
                 onRowClick={handleMovieRowClick}
                 expandedRowKey={expandedRowKey}
                 renderExpandedRow={(m) => renderInlineTracksPanel(m, true)}
+                footerLegend={
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span className="issue-dot red" />
+                      Video / Duplicate track error
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span className="issue-dot amber" />
+                      Subtitle / Naming warning
+                    </span>
+                  </span>
+                }
               />
             ) : tvLevel === 'show' ? (
               <VirtualTable
@@ -1274,6 +1286,18 @@ export default function App() {
                 sortDir={sortDir}
                 onSort={handleSort}
                 onRowClick={(s) => setActiveShow(s)}
+                footerLegend={
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span className="issue-dot red" />
+                      Video / Duplicate track error
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span className="issue-dot amber" />
+                      Subtitle / Folder warning
+                    </span>
+                  </span>
+                }
               />
             ) : tvLevel === 'season' ? (
               <VirtualTable
