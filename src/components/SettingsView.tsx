@@ -12,6 +12,8 @@ const ACCENT_PRESETS: { id: AccentColor; label: string; darkSwatch: string; ligh
   { id: 'coral', label: 'Coral', darkSwatch: '#ffb596', lightSwatch: '#a93700' },
   { id: 'teal', label: 'Teal', darkSwatch: '#5eead4', lightSwatch: '#006a60' },
   { id: 'indigo', label: 'Indigo', darkSwatch: '#b8c4ff', lightSwatch: '#4556a3' },
+  { id: 'fuchsia', label: 'Fuchsia', darkSwatch: '#f0abfc', lightSwatch: '#a21caf' },
+  { id: 'mono', label: 'Monochrome', darkSwatch: '#f2f2f2', lightSwatch: '#1a1a1a' },
 ];
 
 interface SettingsViewProps {

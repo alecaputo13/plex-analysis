@@ -163,7 +163,18 @@ export default function App() {
   const [accent, setAccent] = useState<AccentColor>(() => {
     try {
       const saved = window.localStorage.getItem('plexAccent') as AccentColor | null;
-      const valid: AccentColor[] = ['amber', 'blue', 'emerald', 'violet', 'rose', 'coral', 'teal', 'indigo'];
+      const valid: AccentColor[] = [
+        'amber',
+        'blue',
+        'emerald',
+        'violet',
+        'rose',
+        'coral',
+        'teal',
+        'indigo',
+        'fuchsia',
+        'mono',
+      ];
       return saved && valid.includes(saved) ? saved : 'amber';
     } catch {
       return 'amber';

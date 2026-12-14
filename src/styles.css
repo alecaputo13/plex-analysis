@@ -163,6 +163,42 @@
   --md-sys-color-secondary-container: #424659;
   --md-sys-color-on-secondary-container: #dfe1f9;
 }
+[data-accent='fuchsia'] {
+  --md-sys-color-primary: #f0abfc;
+  --md-sys-color-primary-rgb: 240, 171, 252;
+  --md-sys-color-on-primary: #4a044e;
+  --md-sys-color-primary-container: #701a75;
+  --md-sys-color-on-primary-container: #fae8ff;
+  --md-sys-color-secondary: #dec0e3;
+  --md-sys-color-secondary-container: #563e5c;
+  --md-sys-color-on-secondary-container: #f5d8fa;
+}
+[data-accent='mono'] {
+  --md-sys-color-background: #111111;
+  --md-sys-color-surface: #111111;
+  --md-sys-color-surface-container-lowest: #0a0a0a;
+  --md-sys-color-surface-container-low: #181818;
+  --md-sys-color-surface-container: #1f1f1f;
+  --md-sys-color-surface-container-high: #282828;
+  --md-sys-color-surface-container-highest: #333333;
+  --md-sys-color-primary: #f2f2f2;
+  --md-sys-color-primary-rgb: 242, 242, 242;
+  --md-sys-color-on-primary: #111111;
+  --md-sys-color-primary-container: #333333;
+  --md-sys-color-on-primary-container: #ffffff;
+  --md-sys-color-secondary: #c8c8c8;
+  --md-sys-color-secondary-container: #3a3a3a;
+  --md-sys-color-on-secondary-container: #eaeaea;
+  --md-sys-color-on-surface: #ededed;
+  --md-sys-color-on-surface-variant: #b8b8b8;
+  --md-sys-color-outline: #7a7a7a;
+  --md-sys-color-outline-variant: #3a3a3a;
+  --chart-stroke-bg: #111111;
+  --chart-donut-stroke: #181818;
+  --season-note-bg: #181818;
+  --ep-row-bg: #111111;
+  --ep-detail-bg: #0a0a0a;
+}
 
 /* Accent Color Presets — Light Mode */
 [data-theme='light'][data-accent='blue'] {
@@ -234,6 +270,44 @@
   --md-sys-color-secondary: #5a5d72;
   --md-sys-color-secondary-container: #dfe1f9;
   --md-sys-color-on-secondary-container: #171a2c;
+}
+[data-theme='light'][data-accent='fuchsia'] {
+  --md-sys-color-primary: #a21caf;
+  --md-sys-color-primary-rgb: 162, 28, 175;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #fae8ff;
+  --md-sys-color-on-primary-container: #3b0764;
+  --md-sys-color-secondary: #6e5273;
+  --md-sys-color-secondary-container: #f5d8fa;
+  --md-sys-color-on-secondary-container: #27132b;
+}
+[data-theme='light'][data-accent='mono'] {
+  --md-sys-color-background: #fafafa;
+  --md-sys-color-surface: #fafafa;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f3f3f3;
+  --md-sys-color-surface-container: #ececec;
+  --md-sys-color-surface-container-high: #e4e4e4;
+  --md-sys-color-surface-container-highest: #dcdcdc;
+  --md-sys-color-primary: #1a1a1a;
+  --md-sys-color-primary-rgb: 26, 26, 26;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dedede;
+  --md-sys-color-on-primary-container: #111111;
+  --md-sys-color-secondary: #525252;
+  --md-sys-color-secondary-container: #e5e5e5;
+  --md-sys-color-on-secondary-container: #1a1a1a;
+  --md-sys-color-on-surface: #141414;
+  --md-sys-color-on-surface-variant: #525252;
+  --md-sys-color-outline: #767676;
+  --md-sys-color-outline-variant: #d0d0d0;
+  --chart-grid: rgba(0, 0, 0, 0.08);
+  --row-divider: rgba(0, 0, 0, 0.06);
+  --chart-stroke-bg: #fafafa;
+  --chart-donut-stroke: #f3f3f3;
+  --season-note-bg: #efefef;
+  --ep-row-bg: #f6f6f6;
+  --ep-detail-bg: #ffffff;
 }
 
 /* Accent Swatch Picker in Settings */

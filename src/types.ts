@@ -3,7 +3,17 @@ export type TvViewLevel = 'show' | 'season' | 'episode';
 export type TvQualityMode = 'mixed' | 'min' | 'max';
 export type BreakdownMode = 'resolution' | 'codec' | 'decade';
 export type ThemeMode = 'auto' | 'dark' | 'light';
-export type AccentColor = 'amber' | 'blue' | 'emerald' | 'violet' | 'rose' | 'coral' | 'teal' | 'indigo';
+export type AccentColor =
+  | 'amber'
+  | 'blue'
+  | 'emerald'
+  | 'violet'
+  | 'rose'
+  | 'coral'
+  | 'teal'
+  | 'indigo'
+  | 'fuchsia'
+  | 'mono';
 
 export interface DbMeta {
   dbPath: string;
