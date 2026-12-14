@@ -67,6 +67,7 @@ export interface TvShowRow {
   main_min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   main_max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
+  main_video_codec?: string | null;
   added_at: string;
   added_at_ts: number;
   folder: string | null;
@@ -105,6 +106,7 @@ export interface TvSeasonRow {
   main_min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   main_max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
+  main_video_codec?: string | null;
   added_at: string;
   added_at_ts: number;
 }
@@ -135,6 +137,7 @@ export interface EpisodeRow {
   main_min_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   main_max_resolution?: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
+  main_video_codec?: string | null;
   added_at: string;
   added_at_ts: number;
   check_tracks: 'Wrong tracks' | 'FALSE';

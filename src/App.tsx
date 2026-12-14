@@ -166,6 +166,10 @@ export default function App() {
     return minQ === maxQ ? maxQ : 'Mixed';
   }
 
+  function getShowCodec(s: TvShowRow): string {
+    return (ignoreSpecials ? s.main_video_codec : s.video_codec) || s.video_codec || '—';
+  }
+
   function getShowIssues(s: TvShowRow) {
     if (ignoreSpecials && s.main_wrong_video_eps !== undefined) {
       return {
@@ -457,7 +461,7 @@ export default function App() {
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
 
       if (q) {
-        const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${s.video_codec || ''} ${getShowQuality(s)}`.toLowerCase();
+        const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -471,7 +475,7 @@ export default function App() {
             breakdownMode === 'resolution'
               ? getShowQuality(s)
               : breakdownMode === 'codec'
-                ? s.video_codec || 'unknown'
+                ? getShowCodec(s)
                 : getDecadeLabel(s.year);
           return key === selectedSlice;
         })
@@ -488,6 +492,7 @@ export default function App() {
         case 'size_gb': av = a.size_gb; bv = b.size_gb; break;
         case 'avg_ep_gb': av = a.avg_ep_gb; bv = b.avg_ep_gb; break;
         case 'resolution': av = getShowQuality(a); bv = getShowQuality(b); break;
+        case 'video_codec': av = getShowCodec(a); bv = getShowCodec(b); break;
         case 'added_at': av = a.added_at_ts; bv = b.added_at_ts; break;
         default: av = a.title || ''; bv = b.title || '';
       }
@@ -664,21 +669,30 @@ export default function App() {
                 );
               },
             },
-            { key: 'folder', label: 'FOLDER', width: '24%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
+            { key: 'folder', label: 'FOLDER', width: '21%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
             { key: 'seasons', label: '#SEASONS', width: '7%', align: 'right', render: (s) => s.seasons },
             { key: 'episodes', label: '#EPISODES', width: '8%', align: 'right', render: (s) => s.episodes.toLocaleString() },
             { key: 'size_gb', label: 'SIZE (GB)', width: '9%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '10%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
+            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '9%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
             {
               key: 'resolution',
               label: 'QUALITY',
-              width: '8%',
+              width: '7%',
               render: (s) => {
                 const q = getShowQuality(s);
                 return <span className={qualityBadgeClass(q)}>{q}</span>;
               },
             },
-            { key: 'added_at', label: 'ADDED', width: '10%', render: (s) => s.added_at },
+            {
+              key: 'video_codec',
+              label: 'CODEC',
+              width: '7%',
+              render: (s) => {
+                const c = getShowCodec(s);
+                return c === 'Mixed' ? <span className="badge-quality q-mixed">Mixed</span> : c;
+              },
+            },
+            { key: 'added_at', label: 'ADDED', width: '8%', render: (s) => s.added_at },
           ],
     [isMobile, ignoreSpecials, tvQualityMode]
   );
@@ -931,7 +945,7 @@ export default function App() {
         ? moviesBaseFiltered
         : tvBaseFiltered.map((s) => ({
             resolution: getShowQuality(s),
-            video_codec: s.video_codec,
+            video_codec: getShowCodec(s),
             year: s.year,
           })),
     [page, moviesBaseFiltered, tvBaseFiltered, ignoreSpecials, tvQualityMode]

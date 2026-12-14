@@ -67,6 +67,7 @@ export interface TvShowRow {
   main_min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   main_max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
+  main_video_codec: string | null;
   added_at: string;
   added_at_ts: number;
   folder: string | null;
@@ -105,6 +106,7 @@ export interface TvSeasonRow {
   main_min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   main_max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
+  main_video_codec: string | null;
   added_at: string;
   added_at_ts: number;
 }
@@ -135,6 +137,7 @@ export interface EpisodeRow {
   main_min_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   main_max_resolution: '4K' | 'FHD' | 'HD' | 'SD';
   video_codec: string | null;
+  main_video_codec: string | null;
   added_at: string;
   added_at_ts: number;
   check_tracks: 'Wrong tracks' | 'FALSE';
@@ -600,7 +603,14 @@ ep_agg AS (
     max(res_rank) AS max_res_rank,
     min(CASE WHEN season_num <> 0 THEN res_rank END) AS main_min_res_rank,
     max(CASE WHEN season_num <> 0 THEN res_rank END) AS main_max_res_rank,
-    max(video_codec) AS video_codec,
+    CASE
+      WHEN count(DISTINCT lower(video_codec)) > 1 THEN 'Mixed'
+      ELSE max(lower(video_codec))
+    END AS video_codec,
+    CASE
+      WHEN count(DISTINCT CASE WHEN season_num <> 0 THEN lower(video_codec) END) > 1 THEN 'Mixed'
+      ELSE max(CASE WHEN season_num <> 0 THEN lower(video_codec) END)
+    END AS main_video_codec,
     min(REPLACE(file, '/home/ale/Media/#TV Shows/', '')) AS sample_file
   FROM ep_base
   GROUP BY show_id
@@ -634,6 +644,7 @@ SELECT
   CASE coalesce(ea.main_min_res_rank, ea.min_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS main_min_resolution,
   CASE coalesce(ea.main_max_res_rank, ea.max_res_rank, 1) WHEN 4 THEN '4K' WHEN 3 THEN 'FHD' WHEN 2 THEN 'HD' ELSE 'SD' END AS main_max_resolution,
   ea.video_codec,
+  coalesce(ea.main_video_codec, ea.video_codec) AS main_video_codec,
   strftime('%d/%m/%Y', coalesce(ea.latest_added_ts, show.added_at), 'unixepoch') AS added_at,
   coalesce(ea.latest_added_ts, show.added_at) AS added_at_ts,
   CASE
