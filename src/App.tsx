@@ -176,6 +176,7 @@ export default function App() {
         no_it_audio: s.main_no_it_audio_eps ?? s.no_it_audio_eps,
         missing_lang: s.main_missing_lang_eps ?? s.missing_lang_eps,
         unlabeled: s.main_unlabeled_eps ?? s.unlabeled_eps,
+        forced_audio: s.main_forced_audio_eps ?? s.forced_audio_eps ?? 0,
       };
     }
     return {
@@ -186,6 +187,7 @@ export default function App() {
       no_it_audio: s.no_it_audio_eps,
       missing_lang: s.missing_lang_eps,
       unlabeled: s.unlabeled_eps,
+      forced_audio: s.forced_audio_eps ?? 0,
     };
   }
 
@@ -318,6 +320,7 @@ export default function App() {
       missing_orig_lang: 0,
       missing_lang: 0,
       unlabeled: 0,
+      forced_audio: 0,
       wrong_title: 0,
       wrong_year: 0,
       wrong_collection: 0,
@@ -335,6 +338,7 @@ export default function App() {
       if (isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)) c.missing_orig_lang++;
       if (m.check_missinglang === 'Missing lang') c.missing_lang++;
       if (m.has_unlabeled) c.unlabeled++;
+      if (m.forced_audio) c.forced_audio++;
       if (m.check_title === 'FALSE') c.wrong_title++;
       if (m.check_year === 'FALSE') c.wrong_year++;
       if (m.check_collection === 'FALSE') c.wrong_collection++;
@@ -354,6 +358,7 @@ export default function App() {
       no_it_audio: 0,
       missing_lang: 0,
       unlabeled: 0,
+      forced_audio: 0,
       wrong_title: 0,
       '4k': 0,
       multi_season: 0,
@@ -367,6 +372,7 @@ export default function App() {
       if (iss.no_it_audio > 0) c.no_it_audio++;
       if (iss.missing_lang > 0) c.missing_lang++;
       if (iss.unlabeled > 0) c.unlabeled++;
+      if (iss.forced_audio > 0) c.forced_audio++;
       if (s.wrong_title) c.wrong_title++;
       if (getShowQuality(s) === '4K') c['4k']++;
       if (s.seasons > 1) c.multi_season++;
@@ -386,6 +392,7 @@ export default function App() {
       if (movieFilters.has('missing_orig_lang') && !isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)) return false;
       if (movieFilters.has('missing_lang') && m.check_missinglang !== 'Missing lang') return false;
       if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
+      if (movieFilters.has('forced_audio') && !m.forced_audio) return false;
       if (movieFilters.has('wrong_title') && m.check_title !== 'FALSE') return false;
       if (movieFilters.has('wrong_year') && m.check_year !== 'FALSE') return false;
       if (movieFilters.has('wrong_collection') && m.check_collection !== 'FALSE') return false;
@@ -444,6 +451,7 @@ export default function App() {
       if (tvFilters.has('no_it_audio') && iss.no_it_audio === 0) return false;
       if (tvFilters.has('missing_lang') && iss.missing_lang === 0) return false;
       if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
+      if (tvFilters.has('forced_audio') && iss.forced_audio === 0) return false;
       if (tvFilters.has('wrong_title') && !s.wrong_title) return false;
       if (tvFilters.has('4k') && getShowQuality(s) !== '4K') return false;
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
@@ -960,6 +968,7 @@ export default function App() {
     { key: 'missing_orig_lang', label: 'Missing Orig. Lang', count: movieCounts.missing_orig_lang },
     { key: 'missing_lang', label: '< 2 Audio', count: movieCounts.missing_lang },
     { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled },
+    { key: 'forced_audio', label: 'Forced Audio', count: movieCounts.forced_audio },
     { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title },
     { key: 'wrong_year', label: 'Wrong Year', count: movieCounts.wrong_year },
     { key: 'wrong_collection', label: 'Wrong Coll.', count: movieCounts.wrong_collection },
@@ -976,6 +985,7 @@ export default function App() {
     { key: 'no_it_audio', label: 'No IT Audio', count: tvCounts.no_it_audio },
     { key: 'missing_lang', label: '< 2 Audio', count: tvCounts.missing_lang },
     { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled },
+    { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio },
     { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title },
     { key: '4k', label: '4K', count: tvCounts['4k'] },
     { key: 'multi_season', label: 'Multi-Season', count: tvCounts.multi_season },

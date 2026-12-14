@@ -252,8 +252,10 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                                     st.forced === c.forced
                               )
                               .reduce((sum, st) => sum + st.count, 0);
+                            const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && totalCount > 0;
                             const mismatch =
                               totalCount > 0 &&
+                              !isForcedAudio &&
                               (c.track_type === 'video'
                                 ? totalCount !== s.episodes
                                 : c.forced === 0
@@ -263,10 +265,23 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                               <td
                                 key={c.key}
                                 style={{
-                                  color: totalCount === 0 ? 'var(--md-sys-color-outline-variant)' : mismatch ? 'var(--md-sys-color-error)' : 'var(--md-sys-color-on-surface)',
-                                  fontWeight: mismatch ? 700 : 400,
+                                  color:
+                                    totalCount === 0
+                                      ? 'var(--md-sys-color-outline-variant)'
+                                      : mismatch
+                                        ? 'var(--md-sys-color-error)'
+                                        : isForcedAudio
+                                          ? 'var(--md-sys-color-primary)'
+                                          : 'var(--md-sys-color-on-surface)',
+                                  fontWeight: mismatch || isForcedAudio ? 700 : 400,
                                 }}
-                                title={mismatch ? `${totalCount} tracks vs ${s.episodes} episodes` : undefined}
+                                title={
+                                  isForcedAudio
+                                    ? 'Audio track should not have the forced flag set'
+                                    : mismatch
+                                      ? `${totalCount} tracks vs ${s.episodes} episodes`
+                                      : undefined
+                                }
                               >
                                 {totalCount > 0 ? totalCount : '—'}
                               </td>

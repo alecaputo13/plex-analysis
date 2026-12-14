@@ -44,6 +44,7 @@ export interface MovieRow {
   en_sub_only: number;
   no_subs: number;
   has_unlabeled: number;
+  forced_audio?: number;
   is_italian: number;
   countries: string | null;
   audio_langs?: string | null;
@@ -77,6 +78,7 @@ export interface TvShowRow {
   missing_sub_eps: number;
   en_sub_only_eps: number;
   unlabeled_eps: number;
+  forced_audio_eps?: number;
   main_wrong_video_eps?: number;
   main_wrong_tracks_eps?: number;
   main_missing_lang_eps?: number;
@@ -84,6 +86,7 @@ export interface TvShowRow {
   main_missing_sub_eps?: number;
   main_en_sub_only_eps?: number;
   main_unlabeled_eps?: number;
+  main_forced_audio_eps?: number;
   tmdb_id: string | null;
 }
 
@@ -183,6 +186,7 @@ export type MovieFilterKey =
   | 'missing_orig_lang'
   | 'missing_lang'
   | 'unlabeled'
+  | 'forced_audio'
   | 'wrong_title'
   | 'wrong_year'
   | 'wrong_collection'
@@ -198,6 +202,7 @@ export type TvFilterKey =
   | 'no_it_audio'
   | 'missing_lang'
   | 'unlabeled'
+  | 'forced_audio'
   | 'wrong_title'
   | '4k'
   | 'multi_season';

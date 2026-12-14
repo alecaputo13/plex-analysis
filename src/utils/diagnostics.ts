@@ -22,6 +22,12 @@ function inspectStreamAnomalies(tracks: MediaStreamRow[]): DiagnosticItem[] {
   for (const t of tracks) {
     if (t.track_type === 'video') continue;
     if (!t.language) unlabeledCount++;
+    if (t.track_type === 'audio' && t.forced === 1) {
+      notes.push({
+        severity: 'warn',
+        text: `Forced audio track: audio #${t.index} ("${t.language || 'unknown'}") has the forced flag set (forced should only apply to subtitles).`,
+      });
+    }
     if (t.forced === 0) {
       const k = `${t.track_type}|${t.language || 'unknown'}`;
       counts.set(k, (counts.get(k) || 0) + 1);
@@ -59,6 +65,9 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     }
     if (movie.has_unlabeled) {
       items.push({ severity: 'warn', text: 'One or more audio/subtitle tracks are missing a language tag.' });
+    }
+    if (movie.forced_audio) {
+      items.push({ severity: 'warn', text: 'An audio track has the forced flag set (forced should only apply to subtitles).' });
     }
   }
 
@@ -177,6 +186,13 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${show.unlabeled_eps} episode${show.unlabeled_eps > 1 ? 's contain' : ' contains'} unlabeled (null language) audio/subtitle tracks.`,
     });
   }
+  if ((show.forced_audio_eps || 0) > 0) {
+    const cnt = show.forced_audio_eps || 0;
+    items.push({
+      severity: 'warn',
+      text: `${cnt} episode${cnt > 1 ? 's have' : ' has'} an audio track marked as forced (forced should only apply to subtitles).`,
+    });
+  }
   if (show.wrong_title) {
     items.push({
       severity: 'warn',
@@ -199,6 +215,11 @@ export function describeSeasonIssues(season: ShowSeasonAnalytics): string {
   for (const st of season.streams) {
     if (st.track_type === 'video') {
       totalVideos += st.count;
+      continue;
+    }
+    if (st.track_type === 'audio' && st.forced === 1) {
+      const lang = st.language || 'unlabeled';
+      issues.push(`audio "${lang}" is marked forced on ${st.count}/${season.episodes} eps (forced should only apply to subtitles)`);
       continue;
     }
     if (st.forced === 0 && st.count !== season.episodes) {

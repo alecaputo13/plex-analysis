@@ -44,6 +44,7 @@ export interface MovieRow {
   en_sub_only: number;
   no_subs: number;
   has_unlabeled: number;
+  forced_audio: number;
   is_italian: number;
   countries: string | null;
   audio_langs: string | null;
@@ -77,6 +78,7 @@ export interface TvShowRow {
   missing_sub_eps: number;
   en_sub_only_eps: number;
   unlabeled_eps: number;
+  forced_audio_eps: number;
   main_wrong_video_eps: number;
   main_wrong_tracks_eps: number;
   main_missing_lang_eps: number;
@@ -84,6 +86,7 @@ export interface TvShowRow {
   main_missing_sub_eps: number;
   main_en_sub_only_eps: number;
   main_unlabeled_eps: number;
+  main_forced_audio_eps: number;
   tmdb_id: string | null;
 }
 
@@ -325,6 +328,11 @@ unlabeled as (
   from tracks
   where track_type in ('audio', 'subtitle') and language is null
 ),
+forced_audio as (
+  select distinct metadata_id
+  from tracks
+  where track_type = 'audio' and forced = 1
+),
 one_language as (
   select m.metadata_id
   from movies3 as m join tracks t on m.metadata_id = t.metadata_id and t.track_type = 'audio'
@@ -422,6 +430,7 @@ movies4 as (
     case when se.metadata_id is not null and sia.metadata_id is null then 1 else 0 end as en_sub_only,
     case when hasub.metadata_id is null and fc.id is not null then 1 else 0 end as no_subs,
     case when ul.metadata_id is not null then 1 else 0 end as has_unlabeled,
+    case when fa2.metadata_id is not null then 1 else 0 end as forced_audio,
     case when itm.id is not null then 1 else 0 end as is_italian,
     mc.countries,
     mal.audio_langs,
@@ -440,6 +449,7 @@ movies4 as (
   left join subita_any sia on m.metadata_id = sia.metadata_id
   left join has_any_sub hasub on m.metadata_id = hasub.metadata_id
   left join unlabeled ul on m.metadata_id = ul.metadata_id
+  left join forced_audio fa2 on m.metadata_id = fa2.metadata_id
   left join tmdb_ids tm on m.metadata_id = tm.id
 )
 select * from movies4
@@ -522,6 +532,9 @@ ep_wrong_tracks AS (
 ep_unlabeled AS (
   SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type IN ('audio', 'subtitle') AND language IS NULL
 ),
+ep_forced_audio AS (
+  SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type = 'audio' AND forced = 1
+),
 ep_one_audio AS (
   SELECT ep_id FROM ep_tracks WHERE track_type = 'audio' GROUP BY ep_id HAVING count(*) < 2
 ),
@@ -553,13 +566,15 @@ show_flags AS (
     count(DISTINCT ms.ep_id) AS missing_sub_eps,
     count(DISTINCT CASE WHEN se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS en_sub_only_eps,
     count(DISTINCT ul.ep_id) AS unlabeled_eps,
+    count(DISTINCT fa2.ep_id) AS forced_audio_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wv.ep_id END) AS main_wrong_video_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wt.ep_id END) AS main_wrong_tracks_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 AND oa.ep_id IS NOT NULL AND sf.id IS NOT NULL THEN oa.ep_id END) AS main_missing_lang_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 AND ita.ep_id IS NULL THEN eb.ep_id END) AS main_no_it_audio_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ms.ep_id END) AS main_missing_sub_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS main_en_sub_only_eps,
-    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ul.ep_id END) AS main_unlabeled_eps
+    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ul.ep_id END) AS main_unlabeled_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 THEN fa2.ep_id END) AS main_forced_audio_eps
   FROM ep_base eb
   LEFT JOIN ep_wrong_video wv ON eb.ep_id = wv.ep_id
   LEFT JOIN ep_wrong_tracks wt ON eb.ep_id = wt.ep_id
@@ -570,6 +585,7 @@ show_flags AS (
   LEFT JOIN ep_sub_en se ON eb.ep_id = se.ep_id
   LEFT JOIN ep_sub_ita_any sia ON eb.ep_id = sia.ep_id
   LEFT JOIN ep_unlabeled ul ON eb.ep_id = ul.ep_id
+  LEFT JOIN ep_forced_audio fa2 ON eb.ep_id = fa2.ep_id
   GROUP BY eb.show_id
 ),
 ep_agg AS (
@@ -638,6 +654,7 @@ SELECT
   coalesce(sf2.missing_sub_eps, 0) AS missing_sub_eps,
   coalesce(sf2.en_sub_only_eps, 0) AS en_sub_only_eps,
   coalesce(sf2.unlabeled_eps, 0) AS unlabeled_eps,
+  coalesce(sf2.forced_audio_eps, 0) AS forced_audio_eps,
   coalesce(sf2.main_wrong_video_eps, 0) AS main_wrong_video_eps,
   coalesce(sf2.main_wrong_tracks_eps, 0) AS main_wrong_tracks_eps,
   coalesce(sf2.main_missing_lang_eps, 0) AS main_missing_lang_eps,
@@ -645,6 +662,7 @@ SELECT
   coalesce(sf2.main_missing_sub_eps, 0) AS main_missing_sub_eps,
   coalesce(sf2.main_en_sub_only_eps, 0) AS main_en_sub_only_eps,
   coalesce(sf2.main_unlabeled_eps, 0) AS main_unlabeled_eps,
+  coalesce(sf2.main_forced_audio_eps, 0) AS main_forced_audio_eps,
   stm.tmdb_id
 FROM metadata_items show
 LEFT JOIN season_counts sc ON show.id = sc.show_id
