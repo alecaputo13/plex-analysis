@@ -144,14 +144,6 @@ export default function App() {
   const resolvedTheme: 'dark' | 'light' = themeMode === 'auto' ? systemTheme : themeMode;
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', resolvedTheme);
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', resolvedTheme === 'light' ? '#fcf8f3' : '#141310');
-    }
-  }, [resolvedTheme]);
-
-  useEffect(() => {
     try {
       window.localStorage.setItem('plexTheme', themeMode);
     } catch {
@@ -182,7 +174,16 @@ export default function App() {
   });
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
     document.documentElement.setAttribute('data-accent', accent);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-background').trim();
+      metaTheme.setAttribute('content', bg || (resolvedTheme === 'light' ? '#fcf8f3' : '#141310'));
+    }
+  }, [resolvedTheme, accent]);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem('plexAccent', accent);
     } catch {
