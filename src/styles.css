@@ -745,6 +745,69 @@ body,
   color: #7e22ce;
 }
 
+/* Distinct Codec Badge Palette (Teal / Sky / Indigo / Rose / Orange / Fuchsia) */
+.badge-codec {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-codec.c-hevc {
+  background: rgba(45, 212, 191, 0.16);
+  color: #2dd4bf;
+}
+[data-theme='light'] .badge-codec.c-hevc {
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+}
+
+.badge-codec.c-h264 {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+[data-theme='light'] .badge-codec.c-h264 {
+  background: rgba(2, 132, 199, 0.14);
+  color: #0369a1;
+}
+
+.badge-codec.c-vp9 {
+  background: rgba(129, 140, 248, 0.18);
+  color: #a5b4fc;
+}
+[data-theme='light'] .badge-codec.c-vp9 {
+  background: rgba(67, 56, 202, 0.13);
+  color: #4338ca;
+}
+
+.badge-codec.c-av1 {
+  background: rgba(251, 113, 133, 0.18);
+  color: #fda4af;
+}
+[data-theme='light'] .badge-codec.c-av1 {
+  background: rgba(190, 18, 60, 0.12);
+  color: #be123c;
+}
+
+.badge-codec.c-mixed {
+  background: rgba(232, 121, 249, 0.18);
+  color: #f0abfc;
+}
+[data-theme='light'] .badge-codec.c-mixed {
+  background: rgba(162, 28, 175, 0.13);
+  color: #a21caf;
+}
+
+.badge-codec.c-other {
+  background: rgba(251, 146, 60, 0.16);
+  color: #fdba74;
+}
+[data-theme='light'] .badge-codec.c-other {
+  background: rgba(194, 65, 12, 0.13);
+  color: #c2410c;
+}
+
 .issue-dot {
   display: inline-block;
   width: 7px;

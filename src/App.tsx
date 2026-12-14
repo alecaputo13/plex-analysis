@@ -61,6 +61,24 @@ function qualityBadgeClass(res: string): string {
   }
 }
 
+function codecBadgeClass(codec: string | null | undefined): string {
+  switch ((codec || '').toLowerCase()) {
+    case 'hevc':
+    case 'h265':
+      return 'badge-codec c-hevc';
+    case 'h264':
+      return 'badge-codec c-h264';
+    case 'vp9':
+      return 'badge-codec c-vp9';
+    case 'av1':
+      return 'badge-codec c-av1';
+    case 'mixed':
+      return 'badge-codec c-mixed';
+    default:
+      return 'badge-codec c-other';
+  }
+}
+
 function formatIsoDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -619,7 +637,13 @@ export default function App() {
             { key: 'file', label: 'FILENAME', width: '31%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
             { key: 'size_gb', label: 'SIZE (GB)', width: '8%', align: 'right', render: (m) => m.size_gb.toFixed(2) },
             { key: 'resolution', label: 'QUALITY', width: '6%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
-            { key: 'video_codec', label: 'CODEC', width: '6%', render: (m) => m.video_codec || '—' },
+            {
+              key: 'video_codec',
+              label: 'CODEC',
+              width: '6%',
+              render: (m) =>
+                m.video_codec ? <span className={codecBadgeClass(m.video_codec)}>{m.video_codec}</span> : '—',
+            },
             { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
           ],
     [isMobile]
@@ -689,7 +713,7 @@ export default function App() {
               width: '7%',
               render: (s) => {
                 const c = getShowCodec(s);
-                return c === 'Mixed' ? <span className="badge-quality q-mixed">Mixed</span> : c;
+                return c !== '—' ? <span className={codecBadgeClass(c)}>{c}</span> : '—';
               },
             },
             { key: 'added_at', label: 'ADDED', width: '8%', render: (s) => s.added_at },
@@ -712,7 +736,13 @@ export default function App() {
             { key: 'size_gb', label: 'SIZE (GB)', width: '12%', align: 'right', render: (s) => s.size_gb.toFixed(2) },
             { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '12%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
             { key: 'resolution', label: 'QUALITY', width: '9%', render: (s) => <span className={qualityBadgeClass(s.resolution)}>{s.resolution}</span> },
-            { key: 'video_codec', label: 'CODEC', width: '9%', render: (s) => s.video_codec || '—' },
+            {
+              key: 'video_codec',
+              label: 'CODEC',
+              width: '9%',
+              render: (s) =>
+                s.video_codec ? <span className={codecBadgeClass(s.video_codec)}>{s.video_codec}</span> : '—',
+            },
             { key: 'added_at', label: 'ADDED', width: '10%', render: (s) => s.added_at },
           ],
     [isMobile]
@@ -726,7 +756,13 @@ export default function App() {
       { key: 'file', label: 'FILENAME', width: '24%', render: (e) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{e.file}</span> },
       { key: 'size_gb', label: 'SIZE (GB)', width: '7%', align: 'right', render: (e) => e.size_gb.toFixed(2) },
       { key: 'resolution', label: 'QUALITY', width: '6%', render: (e) => <span className={qualityBadgeClass(e.resolution)}>{e.resolution}</span> },
-      { key: 'video_codec', label: 'CODEC', width: '5%', render: (e) => e.video_codec || '—' },
+      {
+        key: 'video_codec',
+        label: 'CODEC',
+        width: '5%',
+        render: (e) =>
+          e.video_codec ? <span className={codecBadgeClass(e.video_codec)}>{e.video_codec}</span> : '—',
+      },
       { key: 'added_at', label: 'ADDED', width: '8%', render: (e) => e.added_at },
     ],
     []
