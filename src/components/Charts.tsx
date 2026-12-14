@@ -220,16 +220,6 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
   const [boxWidth, setBoxWidth] = useState(520);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const measure = () => setBoxWidth(Math.max(300, Math.floor(el.clientWidth)));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const series = useMemo(() => {
     const valid = items
       .filter((i) => i.added_at_ts > 0 && i.size_gb > 0)
@@ -259,6 +249,22 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
       return { label, ts: val.ts, totalGb: Math.round(running) };
     });
   }, [items]);
+
+  const hasData = series.length > 0;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.clientWidth > 0) {
+        setBoxWidth(Math.max(300, Math.floor(el.clientWidth)));
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasData]);
 
   const width = boxWidth;
   const height = 148;
