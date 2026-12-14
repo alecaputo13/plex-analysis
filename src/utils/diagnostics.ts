@@ -209,7 +209,7 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   return items;
 }
 
-export function describeSeasonIssues(season: ShowSeasonAnalytics): string {
+export function describeSeasonIssues(season: ShowSeasonAnalytics): { ok: boolean; text: string } {
   const issues: string[] = [];
   let totalVideos = 0;
   for (const st of season.streams) {
@@ -219,7 +219,7 @@ export function describeSeasonIssues(season: ShowSeasonAnalytics): string {
     }
     if (st.track_type === 'audio' && st.forced === 1) {
       const lang = st.language || 'unlabeled';
-      issues.push(`audio "${lang}" is marked forced on ${st.count}/${season.episodes} eps (forced should only apply to subtitles)`);
+      issues.push(`audio "${lang}" is marked forced on ${st.count}/${season.episodes} eps`);
       continue;
     }
     if (st.forced === 0 && st.count !== season.episodes) {
@@ -235,30 +235,49 @@ export function describeSeasonIssues(season: ShowSeasonAnalytics): string {
     issues.unshift(`${totalVideos} video streams across ${season.episodes} eps (expected 1 per ep)`);
   }
   if (issues.length === 0) {
-    return `Season ${season.season_num}: All ${season.episodes} episodes have consistent non-forced audio & subtitle track counts.`;
+    return {
+      ok: true,
+      text: `Season ${season.season_num}: All ${season.episodes} episodes passed track checks.`,
+    };
   }
-  return `Season ${season.season_num} notes: ${issues.join(' · ')}.`;
+  return {
+    ok: false,
+    text: `Season ${season.season_num} issues: ${issues.join(' · ')}.`,
+  };
 }
 
 export function describeEpisodeIssues(ep: EpisodeRow, tracks?: MediaStreamRow[]): DiagnosticItem[] {
   const items: DiagnosticItem[] = [];
-  if (tracks && tracks.length > 0) {
-    items.push(...inspectStreamAnomalies(tracks));
+  const list = tracks && tracks.length > 0 ? tracks : ep.tracks || [];
+  if (list.length > 0) {
+    items.push(...inspectStreamAnomalies(list));
   } else {
     if (ep.wrong_video) items.push({ severity: 'error', text: 'Video stream count is not 1.' });
     if (ep.check_tracks === 'Wrong tracks') {
       items.push({ severity: 'error', text: 'Duplicate non-forced audio or subtitle tracks.' });
     }
   }
-  if (ep.no_it_audio) items.push({ severity: 'warn', text: 'No Italian audio track.' });
-  if (ep.en_sub_only) {
-    items.push({ severity: 'warn', text: 'English subtitle only (no Italian subtitle).' });
+
+  if (ep.no_it_audio) {
+    items.push({ severity: 'warn', text: 'No Italian audio track found (only original/foreign audio present).' });
+  } else if (ep.check_missinglang === 'Missing lang') {
+    items.push({ severity: 'warn', text: 'Foreign episode has Italian audio only (missing original language track).' });
+  }
+
+  const hasAnySub = list.some((t) => t.track_type === 'subtitle');
+  if (list.length > 0 && !hasAnySub) {
+    items.push({ severity: 'warn', text: 'No subtitle tracks present at all.' });
+  } else if (ep.en_sub_only) {
+    items.push({ severity: 'warn', text: 'English subtitles are present, but no Italian subtitle track was found.' });
   } else if (ep.check_missingsub === 'Missing sub') {
-    items.push({ severity: 'error', text: 'Missing non-forced Italian subtitle.' });
+    items.push({ severity: 'error', text: 'Has foreign audio but no non-forced Italian subtitle track.' });
   }
 
   if (items.length === 0) {
-    items.push({ severity: 'ok', text: 'Episode tracks look clean (1 video, valid audio & Italian subtitles).' });
+    items.push({
+      severity: 'ok',
+      text: 'All checks passed — 1 video stream, valid audio & Italian subtitles.',
+    });
   }
   return items;
 }

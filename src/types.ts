@@ -146,6 +146,7 @@ export interface EpisodeRow {
   wrong_video: number;
   no_it_audio: number;
   en_sub_only: number;
+  tracks?: MediaStreamRow[];
 }
 
 export interface ShowSeasonAnalytics {

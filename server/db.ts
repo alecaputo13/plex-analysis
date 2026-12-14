@@ -146,6 +146,7 @@ export interface EpisodeRow {
   wrong_video: number;
   no_it_audio: number;
   en_sub_only: number;
+  tracks?: MediaStreamRow[];
 }
 
 export interface ShowSeasonAnalytics {
@@ -1026,6 +1027,50 @@ export function getShowAnalytics(showId: number): {
 } {
   const db = getDb();
   const episodes = getShowEpisodes(showId);
+
+  // Attach individual stream tracks to each episode in one fast query
+  const epStreamRows = db
+    .prepare(
+      `SELECT
+         ep.id AS ep_id,
+         ms.[index],
+         CASE
+           WHEN ms.stream_type_id = 1 THEN 'video'
+           WHEN ms.stream_type_id = 2 THEN 'audio'
+           ELSE 'subtitle'
+         END AS track_type,
+         ms.codec,
+         CASE WHEN ms.language = '' THEN NULL ELSE lower(ms.language) END AS language,
+         ms.forced
+       FROM media_streams ms
+       JOIN media_items it ON ms.media_item_id = it.id
+       JOIN metadata_items ep ON it.metadata_item_id = ep.id AND ep.metadata_type = 4
+       JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
+       WHERE season.parent_id = ?
+       ORDER BY ep.id ASC, ms.[index] ASC`
+    )
+    .all(showId) as unknown as (MediaStreamRow & { ep_id: number })[];
+
+  const tracksByEp = new Map<number, MediaStreamRow[]>();
+  for (const r of epStreamRows) {
+    let arr = tracksByEp.get(r.ep_id);
+    if (!arr) {
+      arr = [];
+      tracksByEp.set(r.ep_id, arr);
+    }
+    arr.push({
+      index: r.index,
+      track_type: r.track_type,
+      codec: r.codec,
+      language: r.language,
+      forced: r.forced,
+      channels: null,
+      bitrate: null,
+    });
+  }
+  for (const ep of episodes) {
+    ep.tracks = tracksByEp.get(ep.metadata_id) || [];
+  }
 
   const codecRows = db
     .prepare(
