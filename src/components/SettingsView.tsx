@@ -1,6 +1,7 @@
-import React from 'react';
-import { Check, Moon, Sun } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Link2, Moon, Sun, Unlink } from 'lucide-react';
 import { TvQualityMode } from '../types';
+import { extractServerId } from '../utils/plex';
 
 interface SettingsViewProps {
   theme: 'dark' | 'light';
@@ -9,6 +10,8 @@ interface SettingsViewProps {
   onIgnoreSpecialsChange: (value: boolean) => void;
   tvQualityMode: TvQualityMode;
   onTvQualityModeChange: (mode: TvQualityMode) => void;
+  plexServerId: string;
+  onSavePlexServer: (serverId: string) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -18,10 +21,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onIgnoreSpecialsChange,
   tvQualityMode,
   onTvQualityModeChange,
+  plexServerId,
+  onSavePlexServer,
 }) => {
+  const [plexInput, setPlexInput] = useState(plexServerId);
+  const [savedFeedback, setSavedFeedback] = useState(false);
+
+  useEffect(() => {
+    setPlexInput(plexServerId);
+  }, [plexServerId]);
+
+  function handleSave() {
+    const id = extractServerId(plexInput);
+    onSavePlexServer(id);
+    setPlexInput(id);
+    setSavedFeedback(true);
+    setTimeout(() => setSavedFeedback(false), 2000);
+  }
+
+  function handleUnlink() {
+    onSavePlexServer('');
+    setPlexInput('');
+    setSavedFeedback(false);
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 720, width: '100%' }}>
-      <header className="m3-top-bar">
+      <header className="m3-top-bar" style={{ display: 'flex' }}>
         <div>
           <h1 className="m3-page-title">Settings</h1>
           <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 4 }}>
@@ -188,6 +214,57 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section
+        className="m3-card"
+        style={{
+          height: 'auto',
+          padding: '20px 22px',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+          <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Link2 size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+            <span>Plex Server Link (app.plex.tv)</span>
+          </div>
+          {plexServerId && <span className="check-chip ok">Linked</span>}
+        </div>
+
+        <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+          Paste any URL from your Plex Web library (e.g.{' '}
+          <code style={{ color: 'var(--md-sys-color-primary)', wordBreak: 'break-all' }}>
+            app.plex.tv/desktop/#!/server/abc123.../details?...
+          </code>
+          ) or your Server Machine Identifier. Once linked, &ldquo;Open in Plex&rdquo; buttons appear on movies, shows,
+          and episodes.
+        </div>
+
+        <input
+          type="text"
+          className="m3-text-field"
+          placeholder="Paste app.plex.tv URL or Server ID"
+          value={plexInput}
+          onChange={(e) => setPlexInput(e.target.value)}
+        />
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+          {savedFeedback && (
+            <span style={{ fontSize: 12.5, color: 'var(--md-sys-color-tertiary)', marginRight: 'auto' }}>
+              ✓ Saved
+            </span>
+          )}
+          {plexServerId && (
+            <button type="button" className="m3-text-btn" onClick={handleUnlink}>
+              <Unlink size={14} />
+              Unlink
+            </button>
+          )}
+          <button type="button" className="m3-tonal-btn" onClick={handleSave}>
+            Save Server Link
+          </button>
         </div>
       </section>
     </div>

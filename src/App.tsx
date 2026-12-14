@@ -6,7 +6,6 @@ import {
   Film,
   HardDrive,
   HeartPulse,
-  Link2,
   Search,
   Settings,
   Sparkles,
@@ -35,7 +34,7 @@ import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
 import { SettingsView } from './components/SettingsView';
-import { buildPlexUrl, extractServerId, formatDurationCompact, formatDurationHours } from './utils/plex';
+import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
 import { describeEpisodeIssues, describeMovieIssues } from './utils/diagnostics';
 import {
   fetchInitialData,
@@ -193,10 +192,8 @@ export default function App() {
   // Full Show Analytics view
   const [activeShow, setActiveShow] = useState<TvShowRow | null>(null);
 
-  // Plex Server ID persisted server-side (works even if Chrome blocks localStorage)
+  // Plex Server ID persisted via dataClient (configured in Settings)
   const [plexServerId, setPlexServerId] = useState<string>('');
-  const [plexDialogOpen, setPlexDialogOpen] = useState(false);
-  const [plexInput, setPlexInput] = useState('');
 
   useEffect(() => {
     setLoading(true);
@@ -230,11 +227,9 @@ export default function App() {
     };
   }, [page, tvLevel, search]);
 
-  function savePlexServer() {
-    const id = extractServerId(plexInput);
+  function handleSavePlexServer(id: string) {
     setPlexServerId(id);
     savePlexServerId(id);
-    setPlexDialogOpen(false);
   }
 
   function switchPage(next: PageType) {
@@ -1046,21 +1041,6 @@ export default function App() {
           </span>
           <span className="m3-rail-label">Settings</span>
         </button>
-
-        <button
-          type="button"
-          className={`m3-rail-btn ${plexServerId ? 'active' : ''}`}
-          onClick={() => {
-            setPlexInput(plexServerId);
-            setPlexDialogOpen(true);
-          }}
-          title={plexServerId ? `Linked Plex Server: ${plexServerId}` : 'Link your app.plex.tv Server ID'}
-        >
-          <span className="m3-rail-indicator">
-            <Link2 size={19} />
-          </span>
-          <span className="m3-rail-label">Plex Link</span>
-        </button>
       </aside>
 
       {/* Main Workspace */}
@@ -1073,6 +1053,8 @@ export default function App() {
             onIgnoreSpecialsChange={setIgnoreSpecials}
             tvQualityMode={tvQualityMode}
             onTvQualityModeChange={setTvQualityMode}
+            plexServerId={plexServerId}
+            onSavePlexServer={handleSavePlexServer}
           />
         ) : page === 'optimizer' ? (
           <SpaceSaverView
@@ -1329,40 +1311,6 @@ export default function App() {
           </>
         )}
       </main>
-
-      {/* M3 Dialog: Link app.plex.tv Server ID */}
-      {plexDialogOpen && (
-        <div className="m3-dialog-backdrop" onClick={() => setPlexDialogOpen(false)}>
-          <div className="m3-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 700 }}>
-              Link your Plex Server (app.plex.tv)
-            </h2>
-            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
-              Paste any URL from your Plex Web library (e.g.{' '}
-              <code style={{ color: 'var(--md-sys-color-primary)', wordBreak: 'break-all' }}>
-                app.plex.tv/desktop/#!/server/abc123.../details?...
-              </code>
-              ) or your Server Machine Identifier. Once linked, &ldquo;Open in Plex&rdquo; buttons will appear on every
-              movie, show, and episode and jump straight to it.
-            </p>
-            <input
-              type="text"
-              className="m3-text-field"
-              placeholder="Paste app.plex.tv URL or Server ID"
-              value={plexInput}
-              onChange={(e) => setPlexInput(e.target.value)}
-            />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button type="button" className="m3-text-btn" onClick={() => setPlexDialogOpen(false)}>
-                Cancel
-              </button>
-              <button type="button" className="m3-tonal-btn" onClick={savePlexServer}>
-                Save Server Link
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
