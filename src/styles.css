@@ -313,7 +313,7 @@
 /* Accent Swatch Picker in Settings */
 .m3-accent-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
   gap: 8px;
 }
 
@@ -321,7 +321,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: var(--md-shape-sm);
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container);
@@ -329,6 +329,9 @@
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -1365,7 +1368,7 @@ body,
   .data-table {
     min-width: 760px;
   }
-  .m3-card {
+  .m3-charts-row .m3-card {
     height: auto;
     min-height: 195px;
   }
