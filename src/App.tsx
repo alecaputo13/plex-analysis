@@ -23,6 +23,7 @@ import {
   MovieRow,
   PageType,
   SortDirection,
+  ThemeMode,
   TvFilterKey,
   TvQualityMode,
   TvShowRow,
@@ -113,23 +114,50 @@ export default function App() {
   const [inlineTracks, setInlineTracks] = useState<MediaStreamRow[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
 
-  // Theme (dark / light) persisted safely
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  // Theme (auto / dark / light) persisted safely
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     try {
-      return window.localStorage.getItem('plexTheme') === 'light' ? 'light' : 'dark';
+      const saved = window.localStorage.getItem('plexTheme');
+      if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
+      return 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     } catch {
       return 'dark';
     }
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'light' : 'dark');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const resolvedTheme: 'dark' | 'light' = themeMode === 'auto' ? systemTheme : themeMode;
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', resolvedTheme === 'light' ? '#fcf8f3' : '#141310');
+    }
+  }, [resolvedTheme]);
+
+  useEffect(() => {
     try {
-      window.localStorage.setItem('plexTheme', theme);
+      window.localStorage.setItem('plexTheme', themeMode);
     } catch {
       // Ignore if localStorage is blocked
     }
-  }, [theme]);
+  }, [themeMode]);
 
   // Accent color persisted safely
   const [accent, setAccent] = useState<AccentColor>(() => {
@@ -1006,8 +1034,9 @@ export default function App() {
       <main className="m3-main">
         {page === 'settings' ? (
           <SettingsView
-            theme={theme}
-            onThemeChange={setTheme}
+            theme={themeMode}
+            resolvedTheme={resolvedTheme}
+            onThemeChange={setThemeMode}
             accent={accent}
             onAccentChange={setAccent}
             ignoreSpecials={ignoreSpecials}

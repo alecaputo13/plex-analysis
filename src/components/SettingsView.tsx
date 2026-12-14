@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Droplet, EyeOff, Link2, Monitor, Moon, Palette, Sun, Unlink } from 'lucide-react';
-import { AccentColor, TvQualityMode } from '../types';
+import { Check, Droplet, EyeOff, Link2, Monitor, Moon, Palette, Sun, SunMoon, Unlink } from 'lucide-react';
+import { AccentColor, ThemeMode, TvQualityMode } from '../types';
 import { extractServerId } from '../utils/plex';
 
 const ACCENT_PRESETS: { id: AccentColor; label: string; darkSwatch: string; lightSwatch: string }[] = [
@@ -15,8 +15,9 @@ const ACCENT_PRESETS: { id: AccentColor; label: string; darkSwatch: string; ligh
 ];
 
 interface SettingsViewProps {
-  theme: 'dark' | 'light';
-  onThemeChange: (theme: 'dark' | 'light') => void;
+  theme: ThemeMode;
+  resolvedTheme: 'dark' | 'light';
+  onThemeChange: (theme: ThemeMode) => void;
   accent: AccentColor;
   onAccentChange: (accent: AccentColor) => void;
   ignoreSpecials: boolean;
@@ -29,6 +30,7 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   theme,
+  resolvedTheme,
   onThemeChange,
   accent,
   onAccentChange,
@@ -101,6 +103,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="m3-segmented" role="group" aria-label="Theme selection">
             <button
               type="button"
+              className={`m3-seg-btn ${theme === 'auto' ? 'active' : ''}`}
+              onClick={() => onThemeChange('auto')}
+            >
+              {theme === 'auto' ? <Check size={14} /> : <SunMoon size={14} />}
+              <span>Auto</span>
+            </button>
+            <button
+              type="button"
               className={`m3-seg-btn ${theme === 'dark' ? 'active' : ''}`}
               onClick={() => onThemeChange('dark')}
             >
@@ -140,7 +150,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="m3-accent-grid" role="radiogroup" aria-label="Accent color">
           {ACCENT_PRESETS.map((preset) => {
             const isActive = accent === preset.id;
-            const swatch = theme === 'light' ? preset.lightSwatch : preset.darkSwatch;
+            const swatch = resolvedTheme === 'light' ? preset.lightSwatch : preset.darkSwatch;
             return (
               <button
                 key={preset.id}
@@ -155,7 +165,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <Check
                       size={12}
                       strokeWidth={3}
-                      style={{ color: theme === 'light' ? '#ffffff' : '#141310' }}
+                      style={{ color: resolvedTheme === 'light' ? '#ffffff' : '#141310' }}
                     />
                   )}
                 </span>
