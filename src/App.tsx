@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AccentColor,
   BreakdownMode,
   DbMeta,
   H264TvCandidate,
@@ -129,6 +130,26 @@ export default function App() {
       // Ignore if localStorage is blocked
     }
   }, [theme]);
+
+  // Accent color persisted safely
+  const [accent, setAccent] = useState<AccentColor>(() => {
+    try {
+      const saved = window.localStorage.getItem('plexAccent') as AccentColor | null;
+      const valid: AccentColor[] = ['amber', 'blue', 'emerald', 'violet', 'rose', 'coral', 'teal', 'indigo'];
+      return saved && valid.includes(saved) ? saved : 'amber';
+    } catch {
+      return 'amber';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accent);
+    try {
+      window.localStorage.setItem('plexAccent', accent);
+    } catch {
+      // Ignore if localStorage is blocked
+    }
+  }, [accent]);
 
   // Ignore Specials (Season 0) for TV Show list-level issue flags (default: true)
   const [ignoreSpecials, setIgnoreSpecials] = useState<boolean>(() => {
@@ -925,7 +946,7 @@ export default function App() {
       <aside className="m3-nav-rail">
         <div className="m3-rail-brand" title="Plex Analytics">
           <img
-            src={`${import.meta.env.BASE_URL}favicon.svg`}
+            src={`${import.meta.env.BASE_URL}favicon.svg?v=${__BUILD_ID__}`}
             alt="Plex Analytics"
             width={34}
             height={34}
@@ -987,6 +1008,8 @@ export default function App() {
           <SettingsView
             theme={theme}
             onThemeChange={setTheme}
+            accent={accent}
+            onAccentChange={setAccent}
             ignoreSpecials={ignoreSpecials}
             onIgnoreSpecialsChange={setIgnoreSpecials}
             tvQualityMode={tvQualityMode}

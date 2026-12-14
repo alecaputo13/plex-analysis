@@ -1,11 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Check, EyeOff, Link2, Monitor, Moon, Palette, Sun, Unlink } from 'lucide-react';
-import { TvQualityMode } from '../types';
+import { Check, Droplet, EyeOff, Link2, Monitor, Moon, Palette, Sun, Unlink } from 'lucide-react';
+import { AccentColor, TvQualityMode } from '../types';
 import { extractServerId } from '../utils/plex';
+
+const ACCENT_PRESETS: { id: AccentColor; label: string; darkSwatch: string; lightSwatch: string }[] = [
+  { id: 'amber', label: 'Plex Amber', darkSwatch: '#f6bd41', lightSwatch: '#c48a00' },
+  { id: 'blue', label: 'Ocean', darkSwatch: '#82cfff', lightSwatch: '#006399' },
+  { id: 'emerald', label: 'Emerald', darkSwatch: '#6ee7b7', lightSwatch: '#046c4e' },
+  { id: 'violet', label: 'Lavender', darkSwatch: '#d0bcff', lightSwatch: '#6750a4' },
+  { id: 'rose', label: 'Rose', darkSwatch: '#fda4af', lightSwatch: '#b52148' },
+  { id: 'coral', label: 'Coral', darkSwatch: '#ffb596', lightSwatch: '#a93700' },
+  { id: 'teal', label: 'Teal', darkSwatch: '#5eead4', lightSwatch: '#006a60' },
+  { id: 'indigo', label: 'Indigo', darkSwatch: '#b8c4ff', lightSwatch: '#4556a3' },
+];
 
 interface SettingsViewProps {
   theme: 'dark' | 'light';
   onThemeChange: (theme: 'dark' | 'light') => void;
+  accent: AccentColor;
+  onAccentChange: (accent: AccentColor) => void;
   ignoreSpecials: boolean;
   onIgnoreSpecialsChange: (value: boolean) => void;
   tvQualityMode: TvQualityMode;
@@ -17,6 +30,8 @@ interface SettingsViewProps {
 export const SettingsView: React.FC<SettingsViewProps> = ({
   theme,
   onThemeChange,
+  accent,
+  onAccentChange,
   ignoreSpecials,
   onIgnoreSpecialsChange,
   tvQualityMode,
@@ -101,6 +116,53 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span>Light</span>
             </button>
           </div>
+        </div>
+      </section>
+
+      <section
+        className="m3-card"
+        style={{
+          height: 'auto',
+          padding: '20px 22px',
+          gap: 14,
+        }}
+      >
+        <div>
+          <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Droplet size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+            <span>Accent Color</span>
+          </div>
+          <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
+            Choose a color palette that automatically adapts to dark and light themes
+          </div>
+        </div>
+
+        <div className="m3-accent-grid" role="radiogroup" aria-label="Accent color">
+          {ACCENT_PRESETS.map((preset) => {
+            const isActive = accent === preset.id;
+            const swatch = theme === 'light' ? preset.lightSwatch : preset.darkSwatch;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="radio"
+                aria-checked={isActive}
+                className={`m3-accent-option ${isActive ? 'active' : ''}`}
+                onClick={() => onAccentChange(preset.id)}
+              >
+                <span className="m3-accent-dot" style={{ background: swatch }}>
+                  {isActive && (
+                    <Check
+                      size={12}
+                      strokeWidth={3}
+                      style={{ color: theme === 'light' ? '#ffffff' : '#141310' }}
+                    />
+                  )}
+                </span>
+                <span>{preset.label}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

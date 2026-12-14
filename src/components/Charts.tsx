@@ -325,8 +325,8 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
         >
           <defs>
             <linearGradient id="plexM3AmberGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f6bd41" stopOpacity="0.42" />
-              <stop offset="100%" stopColor="#f6bd41" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="var(--md-sys-color-primary)" stopOpacity="0.42" />
+              <stop offset="100%" stopColor="var(--md-sys-color-primary)" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 

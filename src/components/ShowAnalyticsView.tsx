@@ -237,7 +237,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                     return (
                       <React.Fragment key={s.season_num}>
                         <tr
-                          style={{ cursor: 'pointer', background: isOpen ? 'rgba(246, 189, 65, 0.12)' : undefined }}
+                          style={{ cursor: 'pointer', background: isOpen ? 'rgba(var(--md-sys-color-primary-rgb), 0.12)' : undefined }}
                           onClick={() => setExpandedSeason(isOpen ? null : s.season_num)}
                         >
                           <td>
@@ -545,7 +545,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                   ) : (
                     <>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                        <span className="legend-dot" style={{ background: '#f6bd41' }} />
+                        <span className="legend-dot" style={{ background: 'var(--md-sys-color-primary)' }} />
                         Total GB
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -598,7 +598,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                           width={barW}
                           height={h}
                           rx="3"
-                          fill="rgba(246, 189, 65, 0.72)"
+                          fill="rgba(var(--md-sys-color-primary-rgb), 0.72)"
                         >
                           <title>{`Season ${s.season_num}: ${s.size_gb.toFixed(1)} GB total · ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
                         </rect>

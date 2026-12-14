@@ -9,6 +9,7 @@
   --md-sys-color-surface-container-highest: #37342d;
 
   --md-sys-color-primary: #f6bd41;
+  --md-sys-color-primary-rgb: 246, 189, 65;
   --md-sys-color-on-primary: #402d00;
   --md-sys-color-primary-container: #5c4100;
   --md-sys-color-on-primary-container: #ffdf9e;
@@ -60,6 +61,7 @@
   --md-sys-color-surface-container-highest: #e4dacd;
 
   --md-sys-color-primary: #8c6200;
+  --md-sys-color-primary-rgb: 140, 98, 0;
   --md-sys-color-on-primary: #ffffff;
   --md-sys-color-primary-container: #ffdf9e;
   --md-sys-color-on-primary-container: #2c1d00;
@@ -88,6 +90,195 @@
   --season-note-bg: #f3eadc;
   --ep-row-bg: #faf5ee;
   --ep-detail-bg: #ffffff;
+}
+
+/* Accent Color Presets — Dark Mode */
+[data-accent='blue'] {
+  --md-sys-color-primary: #82cfff;
+  --md-sys-color-primary-rgb: 130, 207, 255;
+  --md-sys-color-on-primary: #00344f;
+  --md-sys-color-primary-container: #004c71;
+  --md-sys-color-on-primary-container: #c7e7ff;
+  --md-sys-color-secondary: #b6c9d9;
+  --md-sys-color-secondary-container: #374957;
+  --md-sys-color-on-secondary-container: #d2e5f5;
+}
+[data-accent='emerald'] {
+  --md-sys-color-primary: #6ee7b7;
+  --md-sys-color-primary-rgb: 110, 231, 183;
+  --md-sys-color-on-primary: #003826;
+  --md-sys-color-primary-container: #005138;
+  --md-sys-color-on-primary-container: #a7f3d0;
+  --md-sys-color-secondary: #b3ccc0;
+  --md-sys-color-secondary-container: #354b41;
+  --md-sys-color-on-secondary-container: #cee9dc;
+}
+[data-accent='violet'] {
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-primary-rgb: 208, 188, 255;
+  --md-sys-color-on-primary: #381e72;
+  --md-sys-color-primary-container: #4f378b;
+  --md-sys-color-on-primary-container: #eaddff;
+  --md-sys-color-secondary: #ccc2dc;
+  --md-sys-color-secondary-container: #4a4458;
+  --md-sys-color-on-secondary-container: #e8def8;
+}
+[data-accent='rose'] {
+  --md-sys-color-primary: #fda4af;
+  --md-sys-color-primary-rgb: 253, 164, 175;
+  --md-sys-color-on-primary: #5f0f26;
+  --md-sys-color-primary-container: #7d1d38;
+  --md-sys-color-on-primary-container: #ffd9de;
+  --md-sys-color-secondary: #e2bdc3;
+  --md-sys-color-secondary-container: #5b3f44;
+  --md-sys-color-on-secondary-container: #ffd9df;
+}
+[data-accent='coral'] {
+  --md-sys-color-primary: #ffb596;
+  --md-sys-color-primary-rgb: 255, 181, 150;
+  --md-sys-color-on-primary: #571f00;
+  --md-sys-color-primary-container: #7c2e00;
+  --md-sys-color-on-primary-container: #ffdbcd;
+  --md-sys-color-secondary: #e6beae;
+  --md-sys-color-secondary-container: #5c4034;
+  --md-sys-color-on-secondary-container: #ffdbcd;
+}
+[data-accent='teal'] {
+  --md-sys-color-primary: #5eead4;
+  --md-sys-color-primary-rgb: 94, 234, 212;
+  --md-sys-color-on-primary: #003731;
+  --md-sys-color-primary-container: #005048;
+  --md-sys-color-on-primary-container: #99f6e4;
+  --md-sys-color-secondary: #b0ccc7;
+  --md-sys-color-secondary-container: #324b47;
+  --md-sys-color-on-secondary-container: #cce8e3;
+}
+[data-accent='indigo'] {
+  --md-sys-color-primary: #b8c4ff;
+  --md-sys-color-primary-rgb: 184, 196, 255;
+  --md-sys-color-on-primary: #1b2a73;
+  --md-sys-color-primary-container: #33428c;
+  --md-sys-color-on-primary-container: #dde1ff;
+  --md-sys-color-secondary: #c3c5dd;
+  --md-sys-color-secondary-container: #424659;
+  --md-sys-color-on-secondary-container: #dfe1f9;
+}
+
+/* Accent Color Presets — Light Mode */
+[data-theme='light'][data-accent='blue'] {
+  --md-sys-color-primary: #006399;
+  --md-sys-color-primary-rgb: 0, 99, 153;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #c7e7ff;
+  --md-sys-color-on-primary-container: #001e32;
+  --md-sys-color-secondary: #4e6170;
+  --md-sys-color-secondary-container: #d2e5f5;
+  --md-sys-color-on-secondary-container: #0b1d2a;
+}
+[data-theme='light'][data-accent='emerald'] {
+  --md-sys-color-primary: #046c4e;
+  --md-sys-color-primary-rgb: 4, 108, 78;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #a7f3d0;
+  --md-sys-color-on-primary-container: #002116;
+  --md-sys-color-secondary: #4c6358;
+  --md-sys-color-secondary-container: #cee9dc;
+  --md-sys-color-on-secondary-container: #092017;
+}
+[data-theme='light'][data-accent='violet'] {
+  --md-sys-color-primary: #6750a4;
+  --md-sys-color-primary-rgb: 103, 80, 164;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #eaddff;
+  --md-sys-color-on-primary-container: #21005d;
+  --md-sys-color-secondary: #625b71;
+  --md-sys-color-secondary-container: #e8def8;
+  --md-sys-color-on-secondary-container: #1d192b;
+}
+[data-theme='light'][data-accent='rose'] {
+  --md-sys-color-primary: #b52148;
+  --md-sys-color-primary-rgb: 181, 33, 72;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffd9de;
+  --md-sys-color-on-primary-container: #3f0016;
+  --md-sys-color-secondary: #75565c;
+  --md-sys-color-secondary-container: #ffd9df;
+  --md-sys-color-on-secondary-container: #2b151a;
+}
+[data-theme='light'][data-accent='coral'] {
+  --md-sys-color-primary: #a93700;
+  --md-sys-color-primary-rgb: 169, 55, 0;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffdbcd;
+  --md-sys-color-on-primary-container: #380e00;
+  --md-sys-color-secondary: #77574a;
+  --md-sys-color-secondary-container: #ffdbcd;
+  --md-sys-color-on-secondary-container: #2c160c;
+}
+[data-theme='light'][data-accent='teal'] {
+  --md-sys-color-primary: #006a60;
+  --md-sys-color-primary-rgb: 0, 106, 96;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #99f6e4;
+  --md-sys-color-on-primary-container: #00201c;
+  --md-sys-color-secondary: #4a635e;
+  --md-sys-color-secondary-container: #cce8e3;
+  --md-sys-color-on-secondary-container: #06201c;
+}
+[data-theme='light'][data-accent='indigo'] {
+  --md-sys-color-primary: #4556a3;
+  --md-sys-color-primary-rgb: 69, 86, 163;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dde1ff;
+  --md-sys-color-on-primary-container: #001257;
+  --md-sys-color-secondary: #5a5d72;
+  --md-sys-color-secondary-container: #dfe1f9;
+  --md-sys-color-on-secondary-container: #171a2c;
+}
+
+/* Accent Swatch Picker in Settings */
+.m3-accent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.m3-accent-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-radius: var(--md-shape-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.m3-accent-option:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-accent-option.active {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.m3-accent-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 
 * {
@@ -190,7 +381,7 @@ body,
 }
 
 .m3-rail-btn:hover .m3-rail-indicator {
-  background: rgba(246, 189, 65, 0.12);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.12);
 }
 
 .m3-rail-btn.active .m3-rail-indicator {
@@ -438,7 +629,7 @@ body,
 }
 
 .m3-seg-btn:hover:not(.active) {
-  background: rgba(246, 189, 65, 0.08);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.08);
 }
 
 .m3-seg-btn.active {
@@ -531,7 +722,7 @@ body,
 }
 
 .m3-chip:hover {
-  background: rgba(246, 189, 65, 0.08);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.08);
   color: var(--md-sys-color-on-surface);
 }
 
@@ -607,7 +798,7 @@ body,
 }
 
 .m3-text-btn:hover {
-  background: rgba(246, 189, 65, 0.1);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.1);
 }
 
 /* M3 Data Table Container — tall enough to inspect at full screen when scrolled */
@@ -692,11 +883,11 @@ body,
 }
 
 .data-row:hover {
-  background: rgba(246, 189, 65, 0.08);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.08);
 }
 
 .data-row.expanded {
-  background: rgba(246, 189, 65, 0.14);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.14);
 }
 
 .inline-tracks-row td {
