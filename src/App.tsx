@@ -16,7 +16,6 @@ import {
 import {
   BreakdownMode,
   DbMeta,
-  EpisodeRow,
   H264TvCandidate,
   MediaStreamRow,
   MovieFilterKey,
@@ -25,9 +24,7 @@ import {
   SortDirection,
   TvFilterKey,
   TvQualityMode,
-  TvSeasonRow,
   TvShowRow,
-  TvViewLevel,
 } from './types';
 import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel } from './components/Charts';
 import { ColumnDef, VirtualTable } from './components/VirtualTable';
@@ -35,12 +32,10 @@ import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
 import { SettingsView } from './components/SettingsView';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
-import { describeEpisodeIssues, describeMovieIssues } from './utils/diagnostics';
+import { describeMovieIssues } from './utils/diagnostics';
 import {
   fetchInitialData,
   fetchMediaTracks,
-  fetchTvEpisodesSearch,
-  isStaticMode,
   savePlexServerId,
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
@@ -95,14 +90,10 @@ function formatIsoDateTime(iso: string | null | undefined): string {
 export default function App() {
   const isMobile = useIsMobile();
   const [page, setPage] = useState<PageType>('movies');
-  const [tvLevel, setTvLevel] = useState<TvViewLevel>('show');
   const [meta, setMeta] = useState<DbMeta | null>(null);
   const [movies, setMovies] = useState<MovieRow[]>([]);
   const [tvShows, setTvShows] = useState<TvShowRow[]>([]);
-  const [tvSeasons, setTvSeasons] = useState<TvSeasonRow[]>([]);
   const [h264TvCandidates, setH264TvCandidates] = useState<H264TvCandidate[]>([]);
-  const [tvEpisodes, setTvEpisodes] = useState<EpisodeRow[]>([]);
-  const [tvEpisodesTotal, setTvEpisodesTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -226,30 +217,12 @@ export default function App() {
         setMeta(res.meta);
         setMovies(res.movies);
         setTvShows(res.tvShows);
-        setTvSeasons(res.tvSeasons);
         setH264TvCandidates(res.h264TvCandidates);
         setPlexServerId(res.plexServerId);
       })
       .catch((err) => setError(String(err)))
       .finally(() => setLoading(false));
   }, []);
-
-  useEffect(() => {
-    if (page !== 'tv' || tvLevel !== 'episode') return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      fetchTvEpisodesSearch(search, controller.signal)
-        .then((res) => {
-          setTvEpisodes(res.data || []);
-          setTvEpisodesTotal(res.total || 0);
-        })
-        .catch(() => {});
-    }, 150);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [page, tvLevel, search]);
 
   function handleSavePlexServer(id: string) {
     setPlexServerId(id);
@@ -313,20 +286,6 @@ export default function App() {
     setInlineTracks([]);
     setLoadingTracks(true);
     fetchMediaTracks(m.metadata_id)
-      .then((tracks) => setInlineTracks(tracks))
-      .finally(() => setLoadingTracks(false));
-  }
-
-  function handleEpisodeRowClick(ep: EpisodeRow) {
-    const key = `ep-${ep.metadata_id}`;
-    if (expandedRowKey === key) {
-      setExpandedRowKey(null);
-      return;
-    }
-    setExpandedRowKey(key);
-    setInlineTracks([]);
-    setLoadingTracks(true);
-    fetchMediaTracks(ep.metadata_id)
       .then((tracks) => setInlineTracks(tracks))
       .finally(() => setLoadingTracks(false));
   }
@@ -519,33 +478,6 @@ export default function App() {
     });
   }, [tvBaseFiltered, selectedSlice, breakdownMode, sortKey, sortDir, ignoreSpecials, tvQualityMode]);
 
-  const filteredTvSeasons = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = tvSeasons.filter((s) => {
-      if (selectedSlice && breakdownMode !== 'decade') {
-        const key = breakdownMode === 'resolution' ? s.resolution : s.video_codec || 'unknown';
-        if (key !== selectedSlice) return false;
-      }
-      if (q) {
-        const hay = `${s.show_title} season ${s.season_num} ${s.video_codec || ''} ${s.resolution}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-    const dir = sortDir === 'asc' ? 1 : -1;
-    return list.slice().sort((a, b) => {
-      let av: string | number = a.show_title;
-      let bv: string | number = b.show_title;
-      if (sortKey === 'season_num') { av = a.season_num; bv = b.season_num; }
-      else if (sortKey === 'episodes') { av = a.episodes; bv = b.episodes; }
-      else if (sortKey === 'size_gb') { av = a.size_gb; bv = b.size_gb; }
-      else if (sortKey === 'avg_ep_gb') { av = a.avg_ep_gb; bv = b.avg_ep_gb; }
-      else if (sortKey === 'added_at') { av = a.added_at_ts; bv = b.added_at_ts; }
-      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
-      return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' }) * dir;
-    });
-  }, [tvSeasons, search, selectedSlice, breakdownMode, sortKey, sortDir]);
-
   // Dynamic Stats
   const stats = useMemo(() => {
     if (page === 'movies') {
@@ -721,68 +653,14 @@ export default function App() {
     [isMobile, ignoreSpecials, tvQualityMode]
   );
 
-  const tvSeasonColumns: ColumnDef<TvSeasonRow>[] = useMemo(
-    () =>
-      isMobile
-        ? [
-            { key: 'show_title', label: 'SHOW', width: '54%', render: (s) => s.show_title },
-            { key: 'season_num', label: 'SEASON', width: '22%', align: 'right', render: (s) => `S${s.season_num}` },
-            { key: 'size_gb', label: 'SIZE', width: '24%', align: 'right', render: (s) => `${s.size_gb.toFixed(1)} GB` },
-          ]
-        : [
-            { key: 'show_title', label: 'SHOW', width: '28%', render: (s) => s.show_title },
-            { key: 'season_num', label: 'SEASON', width: '10%', align: 'right', render: (s) => `Season ${s.season_num}` },
-            { key: 'episodes', label: '#EPISODES', width: '10%', align: 'right', render: (s) => s.episodes },
-            { key: 'size_gb', label: 'SIZE (GB)', width: '12%', align: 'right', render: (s) => s.size_gb.toFixed(2) },
-            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '12%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
-            { key: 'resolution', label: 'QUALITY', width: '9%', render: (s) => <span className={qualityBadgeClass(s.resolution)}>{s.resolution}</span> },
-            {
-              key: 'video_codec',
-              label: 'CODEC',
-              width: '9%',
-              render: (s) =>
-                s.video_codec ? <span className={codecBadgeClass(s.video_codec)}>{s.video_codec}</span> : '—',
-            },
-            { key: 'added_at', label: 'ADDED', width: '10%', render: (s) => s.added_at },
-          ],
-    [isMobile]
-  );
-
-  const tvEpisodeColumns: ColumnDef<EpisodeRow>[] = useMemo(
-    () => [
-      { key: 'show_title', label: 'SHOW', width: '20%', render: (e) => e.show_title || '—' },
-      { key: 'season_num', label: 'EP', width: '8%', render: (e) => `S${String(e.season_num).padStart(2, '0')}E${String(e.ep_num).padStart(2, '0')}` },
-      { key: 'title', label: 'TITLE', width: '22%', render: (e) => e.title },
-      { key: 'file', label: 'FILENAME', width: '24%', render: (e) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{e.file}</span> },
-      { key: 'size_gb', label: 'SIZE (GB)', width: '7%', align: 'right', render: (e) => e.size_gb.toFixed(2) },
-      { key: 'resolution', label: 'QUALITY', width: '6%', render: (e) => <span className={qualityBadgeClass(e.resolution)}>{e.resolution}</span> },
-      {
-        key: 'video_codec',
-        label: 'CODEC',
-        width: '5%',
-        render: (e) =>
-          e.video_codec ? <span className={codecBadgeClass(e.video_codec)}>{e.video_codec}</span> : '—',
-      },
-      { key: 'added_at', label: 'ADDED', width: '8%', render: (e) => e.added_at },
-    ],
-    []
-  );
-
   const hasActiveFilters =
     search.trim().length > 0 ||
     selectedSlice !== null ||
     (page === 'movies' ? movieFilters.size > 0 : tvFilters.size > 0);
 
-  function renderInlineTracksPanel(item: MovieRow | EpisodeRow, isMovie: boolean) {
-    const m = isMovie ? (item as MovieRow) : null;
-    const ep = !isMovie ? (item as EpisodeRow) : null;
+  function renderInlineTracksPanel(m: MovieRow) {
     const visibleTracks = inlineTracks;
-
-    const diagnostics = m
-      ? describeMovieIssues(m, loadingTracks ? undefined : inlineTracks)
-      : ep
-        ? describeEpisodeIssues(ep, loadingTracks ? undefined : inlineTracks)
-        : [];
+    const diagnostics = describeMovieIssues(m, loadingTracks ? undefined : inlineTracks);
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -924,7 +802,7 @@ export default function App() {
             )}
             {plexServerId && (
               <a
-                href={buildPlexUrl(item.metadata_id, m ? m.title : `${ep?.show_title || ''} ${ep?.title || ''}`, plexServerId)}
+                href={buildPlexUrl(m.metadata_id, m.title, plexServerId)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="m3-tonal-btn"
@@ -1223,27 +1101,6 @@ export default function App() {
 
             {/* M3 Filter Chips Row */}
             <section className="m3-chips-bar">
-              {page === 'tv' && (
-                <div className="m3-segmented" style={{ marginRight: 6 }}>
-                  {((isStaticMode ? ['show', 'season'] : ['show', 'season', 'episode']) as TvViewLevel[]).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      className={`m3-seg-btn ${tvLevel === lvl ? 'active' : ''}`}
-                      onClick={() => {
-                        setTvLevel(lvl);
-                        setExpandedRowKey(null);
-                        setSortKey(lvl === 'show' ? 'size_gb' : 'show_title');
-                        setSortDir(lvl === 'show' ? 'desc' : 'asc');
-                      }}
-                    >
-                      {tvLevel === lvl && <Check size={13} />}
-                      <span style={{ textTransform: 'capitalize' }}>{lvl}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
               {page === 'movies'
                 ? movieChipDefs.map((chip) => {
                     const active = movieFilters.has(chip.key);
@@ -1269,8 +1126,7 @@ export default function App() {
                       </button>
                     );
                   })
-                : tvLevel === 'show' &&
-                  tvChipDefs.map((chip) => {
+                : tvChipDefs.map((chip) => {
                     const active = tvFilters.has(chip.key);
                     return (
                       <button
@@ -1305,7 +1161,7 @@ export default function App() {
                 onSort={handleSort}
                 onRowClick={handleMovieRowClick}
                 expandedRowKey={expandedRowKey}
-                renderExpandedRow={(m) => renderInlineTracksPanel(m, true)}
+                renderExpandedRow={(m) => renderInlineTracksPanel(m)}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -1319,7 +1175,7 @@ export default function App() {
                   </span>
                 }
               />
-            ) : tvLevel === 'show' ? (
+            ) : (
               <VirtualTable
                 rows={filteredTvShows}
                 columns={tvShowColumns}
@@ -1340,32 +1196,6 @@ export default function App() {
                     </span>
                   </span>
                 }
-              />
-            ) : tvLevel === 'season' ? (
-              <VirtualTable
-                rows={filteredTvSeasons}
-                columns={tvSeasonColumns}
-                rowKey={(s) => s.season_id}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-                onRowClick={(s) => {
-                  const found = tvShows.find((sh) => sh.metadata_id === s.show_id);
-                  if (found) setActiveShow(found);
-                }}
-              />
-            ) : (
-              <VirtualTable
-                rows={tvEpisodes}
-                columns={tvEpisodeColumns}
-                rowKey={(e) => `ep-${e.metadata_id}`}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-                onRowClick={handleEpisodeRowClick}
-                expandedRowKey={expandedRowKey}
-                renderExpandedRow={(e) => renderInlineTracksPanel(e, false)}
-                emptyMessage={`Showing top 300 of ${tvEpisodesTotal.toLocaleString()} episodes. Use Search to narrow down.`}
               />
             )}
           </>

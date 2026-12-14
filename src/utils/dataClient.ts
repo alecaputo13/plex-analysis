@@ -5,7 +5,6 @@ import {
   MediaStreamRow,
   MovieRow,
   ShowSeasonAnalytics,
-  TvSeasonRow,
   TvShowRow,
 } from '../types';
 
@@ -27,16 +26,14 @@ export async function fetchInitialData(): Promise<{
   meta: DbMeta;
   movies: MovieRow[];
   tvShows: TvShowRow[];
-  tvSeasons: TvSeasonRow[];
   h264TvCandidates: H264TvCandidate[];
   plexServerId: string;
 }> {
   if (IS_STATIC) {
-    const [meta, mRes, tRes, sRes, hRes] = await Promise.all([
+    const [meta, mRes, tRes, hRes] = await Promise.all([
       fetch(dataUrl('meta.json')).then((r) => r.json()),
       fetch(dataUrl('movies.json')).then((r) => r.json()),
       fetch(dataUrl('tv-shows.json')).then((r) => r.json()),
-      fetch(dataUrl('tv-seasons.json')).then((r) => r.json()),
       fetch(dataUrl('h264-candidates.json')).then((r) => r.json()),
     ]);
     let savedId = '';
@@ -49,17 +46,15 @@ export async function fetchInitialData(): Promise<{
       meta,
       movies: mRes.data || [],
       tvShows: tRes.data || [],
-      tvSeasons: sRes.data || [],
       h264TvCandidates: hRes.data || [],
       plexServerId: savedId,
     };
   }
 
-  const [meta, mRes, tRes, sRes, hRes, pRes] = await Promise.all([
+  const [meta, mRes, tRes, hRes, pRes] = await Promise.all([
     fetch('/api/meta').then((r) => r.json()),
     fetch('/api/movies').then((r) => r.json()),
     fetch('/api/tv-shows').then((r) => r.json()),
-    fetch('/api/tv-seasons').then((r) => r.json()),
     fetch('/api/h264-candidates').then((r) => r.json()),
     fetch('/api/plex-link').then((r) => r.json()),
   ]);
@@ -68,7 +63,6 @@ export async function fetchInitialData(): Promise<{
     meta,
     movies: mRes.data || [],
     tvShows: tRes.data || [],
-    tvSeasons: sRes.data || [],
     h264TvCandidates: hRes.data || [],
     plexServerId: pRes?.serverId || '',
   };
