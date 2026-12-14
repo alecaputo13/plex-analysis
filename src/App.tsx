@@ -522,7 +522,7 @@ export default function App() {
       const totalMs = filteredMovies.reduce((s, m) => s + (m.length_ms || 0), 0);
       const avgGb = filteredMovies.length ? (totalGb / filteredMovies.length).toFixed(2) : '0.00';
       const clean = filteredMovies.filter(
-        (m) => !m.wrong_video && m.check_tracks === 'FALSE' && m.check_missingsub === 'FALSE' && !m.has_unlabeled
+        (m) => !m.wrong_video && m.check_tracks === 'FALSE'
       ).length;
       const healthPct = filteredMovies.length ? ((clean / filteredMovies.length) * 100).toFixed(1) : '100.0';
       return {
@@ -539,7 +539,7 @@ export default function App() {
       const totalEps = filteredTvShows.reduce((s, sh) => s + sh.episodes, 0);
       const clean = filteredTvShows.filter((sh) => {
         const iss = getShowIssues(sh);
-        return iss.wrong_video === 0 && iss.wrong_tracks === 0 && iss.missing_sub === 0 && iss.unlabeled === 0;
+        return iss.wrong_video === 0 && iss.wrong_tracks === 0;
       }).length;
       const healthPct = filteredTvShows.length ? ((clean / filteredTvShows.length) * 100).toFixed(1) : '100.0';
       return {
@@ -1145,7 +1145,7 @@ export default function App() {
                   <HeartPulse size={14} /> Library Health
                 </div>
                 <div className="m3-kpi-value">{stats.healthPct}%</div>
-                <div className="m3-kpi-sub">{stats.flaggedCount.toLocaleString()} with track/sub flags</div>
+                <div className="m3-kpi-sub">{stats.flaggedCount.toLocaleString()} with video/track errors</div>
               </div>
             </section>
 
