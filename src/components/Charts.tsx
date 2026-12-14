@@ -33,6 +33,28 @@ export function getDecadeLabel(year: number | null): string {
   return 'Classic';
 }
 
+export function getBreakdownKey(
+  item: { resolution: string; video_codec: string | null; year: number | null },
+  mode: BreakdownMode
+): string {
+  if (mode === 'resolution') return item.resolution || 'Unknown';
+  if (mode === 'codec') return item.video_codec || 'unknown';
+  return getDecadeLabel(item.year);
+}
+
+export function getTopBreakdownKeys(
+  items: { resolution: string; video_codec: string | null; year: number | null }[],
+  mode: BreakdownMode
+): Set<string> {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const key = getBreakdownKey(item, mode);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  return new Set(sorted.slice(0, 5).map(([k]) => k));
+}
+
 interface BreakdownPieProps {
   items: { resolution: string; video_codec: string | null; year: number | null }[];
   mode: BreakdownMode;
@@ -53,12 +75,7 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
   const slices = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of items) {
-      const key =
-        mode === 'resolution'
-          ? item.resolution || 'Unknown'
-          : mode === 'codec'
-            ? item.video_codec || 'unknown'
-            : getDecadeLabel(item.year);
+      const key = getBreakdownKey(item, mode);
       counts.set(key, (counts.get(key) || 0) + 1);
     }
     const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);

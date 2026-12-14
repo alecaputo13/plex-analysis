@@ -28,7 +28,7 @@ import {
   TvQualityMode,
   TvShowRow,
 } from './types';
-import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel } from './components/Charts';
+import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel, getTopBreakdownKeys } from './components/Charts';
 import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
@@ -449,6 +449,11 @@ export default function App() {
     });
   }, [movies, movieFilters, search]);
 
+  const movieTopSliceKeys = useMemo(
+    () => getTopBreakdownKeys(moviesBaseFiltered, breakdownMode),
+    [moviesBaseFiltered, breakdownMode]
+  );
+
   const filteredMovies = useMemo(() => {
     const list = selectedSlice
       ? moviesBaseFiltered.filter((m) => {
@@ -458,7 +463,7 @@ export default function App() {
               : breakdownMode === 'codec'
                 ? m.video_codec || 'unknown'
                 : getDecadeLabel(m.year);
-          return key === selectedSlice;
+          return selectedSlice === 'other' ? !movieTopSliceKeys.has(key) : key === selectedSlice;
         })
       : moviesBaseFiltered;
 
@@ -479,7 +484,7 @@ export default function App() {
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
       return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' }) * dir;
     });
-  }, [moviesBaseFiltered, selectedSlice, breakdownMode, sortKey, sortDir]);
+  }, [moviesBaseFiltered, selectedSlice, breakdownMode, movieTopSliceKeys, sortKey, sortDir]);
 
   const tvBaseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -505,6 +510,19 @@ export default function App() {
     });
   }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode]);
 
+  const tvTopSliceKeys = useMemo(
+    () =>
+      getTopBreakdownKeys(
+        tvBaseFiltered.map((s) => ({
+          resolution: getShowQuality(s),
+          video_codec: getShowCodec(s),
+          year: s.year,
+        })),
+        breakdownMode
+      ),
+    [tvBaseFiltered, breakdownMode, ignoreSpecials, tvQualityMode]
+  );
+
   const filteredTvShows = useMemo(() => {
     const list = selectedSlice
       ? tvBaseFiltered.filter((s) => {
@@ -514,7 +532,7 @@ export default function App() {
               : breakdownMode === 'codec'
                 ? getShowCodec(s)
                 : getDecadeLabel(s.year);
-          return key === selectedSlice;
+          return selectedSlice === 'other' ? !tvTopSliceKeys.has(key) : key === selectedSlice;
         })
       : tvBaseFiltered;
 
@@ -536,7 +554,7 @@ export default function App() {
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
       return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' }) * dir;
     });
-  }, [tvBaseFiltered, selectedSlice, breakdownMode, sortKey, sortDir, ignoreSpecials, tvQualityMode]);
+  }, [tvBaseFiltered, selectedSlice, breakdownMode, tvTopSliceKeys, sortKey, sortDir, ignoreSpecials, tvQualityMode]);
 
   // Dynamic Stats
   const stats = useMemo(() => {
