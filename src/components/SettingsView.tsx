@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Link2, Moon, Sun, Unlink } from 'lucide-react';
+import { Check, EyeOff, Link2, Monitor, Moon, Palette, Sun, Unlink } from 'lucide-react';
 import { TvQualityMode } from '../types';
 import { extractServerId } from '../utils/plex';
 
@@ -74,8 +74,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           }}
         >
           <div>
-            <div className="m3-card-title" style={{ fontSize: 15 }}>
-              Appearance
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Palette size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Appearance</span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
               Switch between dark and light Material Design 3 themes
@@ -120,8 +121,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           }}
         >
           <div>
-            <div className="m3-card-title" style={{ fontSize: 15 }}>
-              Ignore Specials (Season 0)
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <EyeOff size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Ignore Specials (Season 0)</span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
               Exclude Season 0 episodes from TV show issues, filters, and quality calculations. Specials remain visible
@@ -187,8 +189,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           }}
         >
           <div>
-            <div className="m3-card-title" style={{ fontSize: 15 }}>
-              TV Show Quality Display
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Monitor size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>TV Show Quality Display</span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
               Choose how a TV show&apos;s quality is derived from its episodes.
