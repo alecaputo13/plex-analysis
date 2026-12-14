@@ -221,14 +221,21 @@ body,
   overflow-x: hidden;
 }
 
-/* M3 Top App Bar */
+/* M3 Top App Bar — 3-column grid locks Search Bar to exact center across tabs */
 .m3-top-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr minmax(260px, 500px) 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
   flex-shrink: 0;
+}
+
+.m3-top-bar > :first-child {
+  justify-self: start;
+}
+
+.m3-top-bar > :last-child:not(:first-child) {
+  justify-self: end;
 }
 
 .m3-page-title {
@@ -242,9 +249,10 @@ body,
 }
 
 .m3-search-bar {
-  flex: 1;
+  width: 100%;
   max-width: 500px;
   min-width: 240px;
+  justify-self: center;
   height: 44px;
   border-radius: var(--md-shape-full);
   background: var(--md-sys-color-surface-container-high);
@@ -1105,6 +1113,10 @@ body,
   }
 
   .m3-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
   }
 
