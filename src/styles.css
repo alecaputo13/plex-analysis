@@ -615,6 +615,13 @@ body,
   overflow: hidden;
 }
 
+.table-header-wrap {
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
 .table-scroll {
   flex: 1;
   overflow: auto;
@@ -629,11 +636,7 @@ body,
 }
 
 .data-table thead {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   background: var(--md-sys-color-surface-container);
-  box-shadow: 0 1px 0 var(--md-sys-color-outline-variant);
 }
 
 .data-table th {

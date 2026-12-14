@@ -23,7 +23,7 @@ interface VirtualTableProps<T> {
   emptyMessage?: string;
 }
 
-const ROW_HEIGHT = 34;
+const ROW_HEIGHT = 36;
 const OVERSCAN = 15;
 
 export function VirtualTable<T>({
@@ -39,19 +39,24 @@ export function VirtualTable<T>({
   footerLegend,
   emptyMessage = 'No items match the current filters.',
 }: VirtualTableProps<T>) {
+  const headerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportH, setViewportH] = useState(600);
+  const [scrollbarW, setScrollbarW] = useState(0);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const updateHeight = () => setViewportH(el.clientHeight || 600);
-    updateHeight();
-    const ro = new ResizeObserver(updateHeight);
+    const measure = () => {
+      setViewportH(el.clientHeight || 600);
+      setScrollbarW(Math.max(0, el.offsetWidth - el.clientWidth));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [rows.length]);
 
   useEffect(() => {
     if (scrollRef.current && scrollRef.current.scrollTop > rows.length * ROW_HEIGHT) {
@@ -70,10 +75,11 @@ export function VirtualTable<T>({
 
   return (
     <div className="table-container">
+      {/* Full-width fixed header bar above the scroll area */}
       <div
-        className="table-scroll"
-        ref={scrollRef}
-        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+        className="table-header-wrap"
+        ref={headerRef}
+        style={{ paddingRight: scrollbarW }}
       >
         <table className="data-table">
           <colgroup>
@@ -104,6 +110,26 @@ export function VirtualTable<T>({
               })}
             </tr>
           </thead>
+        </table>
+      </div>
+
+      {/* Scrollable body — scrollbar starts right below the header */}
+      <div
+        className="table-scroll"
+        ref={scrollRef}
+        onScroll={(e) => {
+          setScrollTop(e.currentTarget.scrollTop);
+          if (headerRef.current) {
+            headerRef.current.scrollLeft = e.currentTarget.scrollLeft;
+          }
+        }}
+      >
+        <table className="data-table">
+          <colgroup>
+            {columns.map((col) => (
+              <col key={col.key} style={{ width: col.width }} />
+            ))}
+          </colgroup>
           <tbody>
             {rows.length === 0 ? (
               <tr>
