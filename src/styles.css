@@ -369,7 +369,7 @@ body,
 /* Charts Row */
 .m3-charts-row {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
   flex-shrink: 0;
 }
