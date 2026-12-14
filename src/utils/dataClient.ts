@@ -20,7 +20,7 @@ const showBucketCache = new Map<
 
 function dataUrl(rel: string): string {
   const prefix = BASE.endsWith('/') ? BASE : `${BASE}/`;
-  return `${prefix}data/${rel}`;
+  return `${prefix}data/${rel}?v=${__BUILD_ID__}`;
 }
 
 export async function fetchInitialData(): Promise<{
