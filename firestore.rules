@@ -24,6 +24,18 @@ rules_version = '2';
 //   - createdAt:   timestamp (immutable, == request.time on create)
 //   - updatedAt:   timestamp (== request.time on create and update)
 //
+// Collection: user_settings
+// Document ID: {uid} (Firebase Auth UID)
+// Access: Strictly owner-only (get, create, update, delete where request.auth.uid == uid);
+//         list denied.
+// Fields (all required, no extraneous fields allowed):
+//   - themeMode:      string    (enum: 'auto' | 'dark' | 'light')
+//   - accent:         string    (enum: 'amber' | 'blue' | 'emerald' | 'violet' | 'rose' | 'coral' | 'teal' | 'indigo' | 'fuchsia' | 'mono')
+//   - ignoreSpecials: bool
+//   - tvQualityMode:  string    (enum: 'mixed' | 'min' | 'max')
+//   - plexServerId:   string    (<= 128 chars)
+//   - updatedAt:      timestamp (== request.time on create and update)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -35,6 +47,10 @@ service cloud.firestore {
 
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
     }
 
     function hasVerifiedEmail() {
@@ -120,6 +136,41 @@ service cloud.firestore {
              data.updatedAt is timestamp;
     }
 
+    function isValidUserSettings(data) {
+      let settingsFields = [
+        'themeMode',
+        'accent',
+        'ignoreSpecials',
+        'tvQualityMode',
+        'plexServerId',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(settingsFields) &&
+             hasRequiredFields(settingsFields) &&
+             data.themeMode is string &&
+             data.themeMode in ['auto', 'dark', 'light'] &&
+             data.accent is string &&
+             data.accent in [
+               'amber',
+               'blue',
+               'emerald',
+               'violet',
+               'rose',
+               'coral',
+               'teal',
+               'indigo',
+               'fuchsia',
+               'mono'
+             ] &&
+             data.ignoreSpecials is bool &&
+             data.tvQualityMode is string &&
+             data.tvQualityMode in ['mixed', 'min', 'max'] &&
+             data.plexServerId is string &&
+             data.plexServerId.size() <= 128 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -154,6 +205,14 @@ service cloud.firestore {
 
       allow delete: if isAllowedUser() &&
                        (isNoteOwner() || isAdmin());
+    }
+
+    match /user_settings/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) &&
+                               isValidUserSettings(request.resource.data);
+      allow delete: if isOwner(uid);
     }
 
     // Default deny all other paths

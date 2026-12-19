@@ -38,8 +38,10 @@ import { NotesSection } from './components/NotesSection';
 import {
   AuthUser,
   checkUserAllowed,
+  loadUserSettings,
   MediaNote,
   observeAuth,
+  saveUserSettings,
   signInWithGoogle,
   signOutUser,
   subscribeToAllNotes,
@@ -130,6 +132,7 @@ export default function App() {
   const [canWriteNotes, setCanWriteNotes] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [allNotes, setAllNotes] = useState<MediaNote[]>([]);
+  const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubAuth = observeAuth((u) => {
@@ -137,8 +140,22 @@ export default function App() {
       setAuthError(null);
       if (u) {
         checkUserAllowed(u).then(setCanWriteNotes);
+        loadUserSettings(u.uid).then((saved) => {
+          if (saved) {
+            if (saved.themeMode) setThemeMode(saved.themeMode);
+            if (saved.accent) setAccent(saved.accent);
+            if (typeof saved.ignoreSpecials === 'boolean') setIgnoreSpecials(saved.ignoreSpecials);
+            if (saved.tvQualityMode) setTvQualityMode(saved.tvQualityMode);
+            if (typeof saved.plexServerId === 'string') {
+              setPlexServerId(saved.plexServerId);
+              savePlexServerId(saved.plexServerId).catch(() => {});
+            }
+          }
+          setProfileSyncedUid(u.uid);
+        });
       } else {
         setCanWriteNotes(false);
+        setProfileSyncedUid(null);
       }
     });
     const unsubNotes = subscribeToAllNotes((notes) => setAllNotes(notes));
@@ -369,6 +386,17 @@ export default function App() {
 
   // Plex Server ID persisted via dataClient (configured in Settings)
   const [plexServerId, setPlexServerId] = useState<string>('');
+
+  useEffect(() => {
+    if (!user || profileSyncedUid !== user.uid) return;
+    saveUserSettings(user.uid, {
+      themeMode,
+      accent,
+      ignoreSpecials,
+      tvQualityMode,
+      plexServerId,
+    });
+  }, [user, profileSyncedUid, themeMode, accent, ignoreSpecials, tvQualityMode, plexServerId]);
 
   useEffect(() => {
     setLoading(true);
@@ -1181,10 +1209,32 @@ export default function App() {
           type="button"
           className={`m3-rail-btn ${page === 'settings' ? 'active' : ''}`}
           onClick={() => switchPage('settings')}
-          title="Settings"
+          title={user ? `Settings (${user.displayName || user.email})` : 'Settings'}
         >
           <span className="m3-rail-indicator">
-            <Settings size={19} />
+            {user ? (
+              user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || 'Profile'}
+                  width={22}
+                  height={22}
+                  referrerPolicy="no-referrer"
+                  style={{
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    display: 'block',
+                    boxShadow: page === 'settings' ? '0 0 0 1.5px var(--md-sys-color-primary)' : undefined,
+                  }}
+                />
+              ) : (
+                <span className="note-avatar-fallback" style={{ width: 22, height: 22, fontSize: 11 }}>
+                  {(user.displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
+                </span>
+              )
+            ) : (
+              <Settings size={19} />
+            )}
           </span>
           <span className="m3-rail-label">Settings</span>
         </button>

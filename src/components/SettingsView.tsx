@@ -110,10 +110,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
               {user
-                ? canWriteNotes
-                  ? 'Signed in — you can add, edit, and delete notes on movies and TV shows'
-                  : 'Signed in — this account is not on the invited write list (view only)'
-                : 'Sign in with an invited Google account to leave notes on movies and TV shows'}
+                ? 'Signed in — your settings are synced with your profile'
+                : 'Sign in with Google to sync your settings and unlock profile features'}
             </div>
           </div>
 

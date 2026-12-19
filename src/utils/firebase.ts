@@ -18,9 +18,11 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
 } from 'firebase/firestore';
+import { AccentColor, ThemeMode, TvQualityMode } from '../types';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyArdMzW9Q8ci1vfFR1nfj6k-l1RWQIcP4w',
@@ -162,4 +164,57 @@ export async function updateMediaNote(noteId: string, text: string, user: User):
 
 export async function deleteMediaNote(noteId: string): Promise<void> {
   await deleteDoc(doc(db, 'notes', noteId));
+}
+
+export interface UserProfileSettings {
+  themeMode: ThemeMode;
+  accent: AccentColor;
+  ignoreSpecials: boolean;
+  tvQualityMode: TvQualityMode;
+  plexServerId: string;
+}
+
+export async function loadUserSettings(uid: string): Promise<Partial<UserProfileSettings> | null> {
+  try {
+    const snap = await getDoc(doc(db, 'user_settings', uid));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    const out: Partial<UserProfileSettings> = {};
+    if (d.themeMode === 'auto' || d.themeMode === 'dark' || d.themeMode === 'light') {
+      out.themeMode = d.themeMode;
+    }
+    const validAccents: AccentColor[] = [
+      'amber', 'blue', 'emerald', 'violet', 'rose', 'coral', 'teal', 'indigo', 'fuchsia', 'mono',
+    ];
+    if (typeof d.accent === 'string' && validAccents.includes(d.accent as AccentColor)) {
+      out.accent = d.accent as AccentColor;
+    }
+    if (typeof d.ignoreSpecials === 'boolean') {
+      out.ignoreSpecials = d.ignoreSpecials;
+    }
+    if (d.tvQualityMode === 'mixed' || d.tvQualityMode === 'min' || d.tvQualityMode === 'max') {
+      out.tvQualityMode = d.tvQualityMode;
+    }
+    if (typeof d.plexServerId === 'string') {
+      out.plexServerId = d.plexServerId.slice(0, 128);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveUserSettings(uid: string, settings: UserProfileSettings): Promise<void> {
+  try {
+    await setDoc(doc(db, 'user_settings', uid), {
+      themeMode: settings.themeMode,
+      accent: settings.accent,
+      ignoreSpecials: settings.ignoreSpecials,
+      tvQualityMode: settings.tvQualityMode,
+      plexServerId: (settings.plexServerId || '').slice(0, 128),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Ignore sync errors gracefully
+  }
 }
