@@ -135,9 +135,27 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
             Back
           </button>
           <div>
-            <h1 className="m3-page-title" style={{ fontSize: 24 }}>
-              {show.title} {show.year ? `(${show.year})` : ''}
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h1 className="m3-page-title" style={{ fontSize: 24 }}>
+                {show.title}
+              </h1>
+              {show.year && (
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: 'var(--md-sys-color-on-surface-variant)',
+                    background: 'var(--md-sys-color-surface-container-high)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    borderRadius: 999,
+                    padding: '2px 10px',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {show.year}
+                </span>
+              )}
+            </div>
             <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 2 }}>
               {show.folder || 'No folder'} · Added {show.added_at}
             </div>
