@@ -148,6 +148,18 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
   return items;
 }
 
+export function isTvShowWrongTitle(show: Pick<TvShowRow, 'title' | 'folder' | 'wrong_title'>): boolean {
+  if (!show.wrong_title || !show.folder) return false;
+  const sanitized = show.title
+    .replace(/[:?*]/g, '')
+    .replace(/\//g, ' ')
+    .replace(/\s*\(\d{4}\)/g, '')
+    .trim();
+  if (!sanitized) return false;
+  const folderNoYear = show.folder.replace(/\s*\(\d{4}\)/g, '');
+  return !folderNoYear.includes(sanitized);
+}
+
 export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   const items: DiagnosticItem[] = [];
   if (show.wrong_video_eps > 0) {
@@ -193,7 +205,7 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${cnt} episode${cnt > 1 ? 's have' : ' has'} an audio track marked as forced (forced should only apply to subtitles).`,
     });
   }
-  if (show.wrong_title) {
+  if (isTvShowWrongTitle(show)) {
     items.push({
       severity: 'warn',
       text: `Folder name "${show.folder || '—'}" does not contain the show title "${show.title}".`,

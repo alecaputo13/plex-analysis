@@ -34,7 +34,7 @@ import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
 import { SettingsView } from './components/SettingsView';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
-import { describeMovieIssues } from './utils/diagnostics';
+import { describeMovieIssues, isTvShowWrongTitle } from './utils/diagnostics';
 import {
   fetchInitialData,
   fetchMediaTracks,
@@ -415,7 +415,7 @@ export default function App() {
       if (iss.missing_lang > 0) c.missing_lang++;
       if (iss.unlabeled > 0) c.unlabeled++;
       if (iss.forced_audio > 0) c.forced_audio++;
-      if (s.wrong_title) c.wrong_title++;
+      if (isTvShowWrongTitle(s)) c.wrong_title++;
       if (getShowQuality(s) === '4K') c['4k']++;
       if (s.seasons > 1) c.multi_season++;
     }
@@ -499,7 +499,7 @@ export default function App() {
       if (tvFilters.has('missing_lang') && iss.missing_lang === 0) return false;
       if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('forced_audio') && iss.forced_audio === 0) return false;
-      if (tvFilters.has('wrong_title') && !s.wrong_title) return false;
+      if (tvFilters.has('wrong_title') && !isTvShowWrongTitle(s)) return false;
       if (tvFilters.has('4k') && getShowQuality(s) !== '4K') return false;
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
 
@@ -673,7 +673,7 @@ export default function App() {
                 return (
                   <span title={s.title}>
                     {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && <span className="issue-dot red" />}
-                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (s.wrong_title || iss.missing_sub > 0) && (
+                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (isTvShowWrongTitle(s) || iss.missing_sub > 0) && (
                       <span className="issue-dot amber" />
                     )}
                     {s.title}
@@ -696,7 +696,7 @@ export default function App() {
                     {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && (
                       <span className="issue-dot red" title="Episodes with video/track issues" />
                     )}
-                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (s.wrong_title || iss.missing_sub > 0) && (
+                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (isTvShowWrongTitle(s) || iss.missing_sub > 0) && (
                       <span className="issue-dot amber" title="Title or subtitle issue" />
                     )}
                     {s.title}

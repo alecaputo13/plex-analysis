@@ -726,7 +726,21 @@ export function getMovies(): MovieRow[] {
 export function getTvShows(): TvShowRow[] {
   if (!cachedTvShows) {
     const db = getDb();
-    cachedTvShows = db.prepare(TV_SHOWS_SQL).all() as unknown as TvShowRow[];
+    const rows = db.prepare(TV_SHOWS_SQL).all() as unknown as TvShowRow[];
+    for (const s of rows) {
+      if (s.wrong_title && s.folder) {
+        const sanitized = s.title
+          .replace(/[:?*]/g, '')
+          .replace(/\//g, ' ')
+          .replace(/\s*\(\d{4}\)/g, '')
+          .trim();
+        const folderNoYear = s.folder.replace(/\s*\(\d{4}\)/g, '');
+        if (!sanitized || folderNoYear.includes(sanitized)) {
+          s.wrong_title = 0;
+        }
+      }
+    }
+    cachedTvShows = rows;
   }
   return cachedTvShows;
 }
