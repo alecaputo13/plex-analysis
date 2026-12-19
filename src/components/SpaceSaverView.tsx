@@ -238,8 +238,8 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                     href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="m3-text-btn"
-                    style={{ height: 26, padding: '0 8px' }}
+                    className="m3-plex-btn"
+                    style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <ExternalLink size={12} />
@@ -446,7 +446,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                     href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="m3-tonal-btn"
+                    className="m3-plex-btn"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <ExternalLink size={14} />

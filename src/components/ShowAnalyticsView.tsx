@@ -179,7 +179,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
               href={buildPlexUrl(show.metadata_id, show.title, plexServerId)}
               target="_blank"
               rel="noopener noreferrer"
-              className="m3-tonal-btn"
+              className="m3-plex-btn"
             >
               <ExternalLink size={14} />
               Open in Plex
@@ -429,7 +429,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
                                               href={buildPlexUrl(ep.metadata_id, `${show.title} ${ep.title}`, plexServerId)}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="m3-tonal-btn"
+                                              className="m3-plex-btn"
                                               onClick={(e) => e.stopPropagation()}
                                             >
                                               <ExternalLink size={14} />

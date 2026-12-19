@@ -918,7 +918,7 @@ export default function App() {
                 href={buildPlexUrl(m.metadata_id, m.title, plexServerId)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="m3-tonal-btn"
+                className="m3-plex-btn"
                 onClick={(e) => e.stopPropagation()}
               >
                 <ExternalLink size={14} />
