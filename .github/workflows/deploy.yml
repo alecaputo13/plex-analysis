@@ -3,20 +3,29 @@ name: Deploy Plex Analytics to GitHub Pages
 on:
   push:
     branches: ['main']
+  schedule:
+    # 01:00 UTC = 02:00 AM CET (Italy winter time) / 03:00 AM CEST (summer time)
+    - cron: '0 1 * * *'
   workflow_dispatch:
+    inputs:
+      refresh_db:
+        description: 'Download fresh Plex database and regenerate analytics data'
+        type: boolean
+        default: true
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,11 +33,84 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: 'npm'
 
       - name: Install dependencies
         run: npm install
+
+      - name: Download Plex DB & export static analytics
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_db == true)
+        env:
+          PLEX_TOKEN: ${{ secrets.PLEX_TOKEN }}
+          PLEX_FALLBACK_URL: ${{ secrets.PLEX_FALLBACK_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          SERVER_URL="$(node scripts/resolve-plex-url.mjs)"
+          echo "::add-mask::$SERVER_URL"
+          echo "Resolved Plex server endpoint. Downloading diagnostics database archive..."
+
+          curl -fSL \
+            --retry 2 \
+            --retry-delay 10 \
+            --connect-timeout 30 \
+            --max-time 1200 \
+            -o /tmp/plex-db.zip \
+            "${SERVER_URL}/diagnostics/databases?X-Plex-Token=${PLEX_TOKEN}"
+
+          ls -lh /tmp/plex-db.zip
+
+          mkdir -p /tmp/plex-extract
+          unzip -o /tmp/plex-db.zip -d /tmp/plex-extract
+          echo "Extracted archive contents:"
+          ls -lh /tmp/plex-extract
+
+          DB_FILE="$(find /tmp/plex-extract -type f -name 'com.plexapp.plugins.library.db' | head -n 1 || true)"
+          if [ -z "$DB_FILE" ]; then
+            DB_FILE="$(find /tmp/plex-extract -type f -name '*.db' ! -name '*blobs*' -printf '%s %p\n' | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
+          fi
+          if [ -z "$DB_FILE" ]; then
+            DB_FILE="$(find /tmp/plex-extract -type f -printf '%s %p\n' | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
+          fi
+          if [ -z "$DB_FILE" ] || [ ! -f "$DB_FILE" ]; then
+            echo "ERROR: Could not find a Plex database file inside the downloaded zip."
+            exit 1
+          fi
+
+          echo "Using extracted DB: $(basename "$DB_FILE") ($(du -h "$DB_FILE" | cut -f1))"
+          mv "$DB_FILE" /tmp/plex.db
+          rm -rf /tmp/plex-db.zip /tmp/plex-extract
+
+          PLEX_DB_PATH=/tmp/plex.db npm run export-static
+          rm -f /tmp/plex.db
+
+          tar -czf /tmp/plex-data.tar.gz -C public data
+          ls -lh /tmp/plex-data.tar.gz
+
+          if gh release view latest-data >/dev/null 2>&1; then
+            gh release upload latest-data /tmp/plex-data.tar.gz --clobber
+          else
+            gh release create latest-data /tmp/plex-data.tar.gz \
+              --title "Latest Plex Analytics Data" \
+              --notes "Auto-generated daily Plex analytics JSON bundle." \
+              --prerelease
+          fi
+
+      - name: Restore latest exported data bundle (on UI-only deploys)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.refresh_db != true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download latest-data -p plex-data.tar.gz -D /tmp --clobber 2>/dev/null; then
+            rm -rf public/data
+            mkdir -p public/data
+            tar -xzf /tmp/plex-data.tar.gz -C public
+            echo "Restored latest-data release bundle."
+          else
+            echo "No latest-data release found yet; using committed public/data."
+          fi
 
       - name: Build static site
         env:
