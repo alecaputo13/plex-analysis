@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, MovieRow, TvShowRow } from '../types';
+import { isMovieWrongTitle } from '../utils/diagnostics';
 
 interface MovieDrawerProps {
   movie: MovieRow;
@@ -31,7 +32,7 @@ export const MovieDetailDrawer: React.FC<MovieDrawerProps> = ({ movie, onClose }
     { label: 'Tracks', ok: movie.check_tracks === 'FALSE', badText: 'Wrong tracks' },
     { label: 'Language', ok: movie.check_missinglang === 'FALSE', badText: 'Missing lang' },
     { label: 'Italian Sub', ok: movie.check_missingsub === 'FALSE', badText: 'Missing sub' },
-    { label: 'Filename Title', ok: movie.check_title === 'TRUE', badText: `Mismatch (${movie.file_title ?? '—'})` },
+    { label: 'Filename Title', ok: !isMovieWrongTitle(movie), badText: `Mismatch (${movie.file_title ?? '—'})` },
     { label: 'Filename Year', ok: movie.check_year === 'TRUE', badText: `Mismatch (${movie.file_year ?? '—'})` },
     {
       label: 'Collection Folder',

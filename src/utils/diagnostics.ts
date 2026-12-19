@@ -51,6 +51,17 @@ function inspectStreamAnomalies(tracks: MediaStreamRow[]): DiagnosticItem[] {
   return notes;
 }
 
+export function isMovieWrongTitle(movie: Pick<MovieRow, 'title' | 'file_title' | 'check_title'>): boolean {
+  if (movie.check_title !== 'FALSE') return false;
+  const cleanPlex = movie.title
+    .replace(/[:?*]/g, '')
+    .replace(/\//g, ' ')
+    .replace(/^[.\u2026]+\s*/, '')
+    .trim();
+  const cleanFile = (movie.file_title || '').replace(/^[.\u2026]+\s*/, '').trim();
+  return cleanFile !== cleanPlex;
+}
+
 export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]): DiagnosticItem[] {
   const items: DiagnosticItem[] = [];
 
@@ -117,7 +128,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     }
   }
 
-  if (movie.check_title === 'FALSE') {
+  if (isMovieWrongTitle(movie)) {
     items.push({
       severity: 'warn',
       text: `Filename title "${movie.file_title || '—'}" does not match Plex title "${movie.title}".`,

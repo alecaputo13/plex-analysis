@@ -718,7 +718,21 @@ ORDER BY show.title ASC, season.[index] ASC
 export function getMovies(): MovieRow[] {
   if (!cachedMovies) {
     const db = getDb();
-    cachedMovies = db.prepare(MOVIES_SQL).all() as unknown as MovieRow[];
+    const rows = db.prepare(MOVIES_SQL).all() as unknown as MovieRow[];
+    for (const m of rows) {
+      if (m.check_title === 'FALSE') {
+        const cleanPlex = m.title
+          .replace(/[:?*]/g, '')
+          .replace(/\//g, ' ')
+          .replace(/^[.\u2026]+\s*/, '')
+          .trim();
+        const cleanFile = (m.file_title || '').replace(/^[.\u2026]+\s*/, '').trim();
+        if (cleanFile === cleanPlex) {
+          m.check_title = 'TRUE';
+        }
+      }
+    }
+    cachedMovies = rows;
   }
   return cachedMovies;
 }

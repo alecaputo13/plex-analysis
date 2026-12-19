@@ -34,7 +34,7 @@ import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
 import { SettingsView } from './components/SettingsView';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
-import { describeMovieIssues, isTvShowWrongTitle } from './utils/diagnostics';
+import { describeMovieIssues, isMovieWrongTitle, isTvShowWrongTitle } from './utils/diagnostics';
 import {
   fetchInitialData,
   fetchMediaTracks,
@@ -381,7 +381,7 @@ export default function App() {
       if (m.check_missinglang === 'Missing lang') c.missing_lang++;
       if (m.has_unlabeled) c.unlabeled++;
       if (m.forced_audio) c.forced_audio++;
-      if (m.check_title === 'FALSE') c.wrong_title++;
+      if (isMovieWrongTitle(m)) c.wrong_title++;
       if (m.check_year === 'FALSE') c.wrong_year++;
       if (m.check_collection === 'FALSE') c.wrong_collection++;
       if (m.is_italian) c.italian++;
@@ -435,7 +435,7 @@ export default function App() {
       if (movieFilters.has('missing_lang') && m.check_missinglang !== 'Missing lang') return false;
       if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
       if (movieFilters.has('forced_audio') && !m.forced_audio) return false;
-      if (movieFilters.has('wrong_title') && m.check_title !== 'FALSE') return false;
+      if (movieFilters.has('wrong_title') && !isMovieWrongTitle(m)) return false;
       if (movieFilters.has('wrong_year') && m.check_year !== 'FALSE') return false;
       if (movieFilters.has('wrong_collection') && m.check_collection !== 'FALSE') return false;
       if (movieFilters.has('italian') && !m.is_italian) return false;
@@ -606,7 +606,7 @@ export default function App() {
               render: (m) => {
                 const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
                 const hasSoftIssue =
-                  m.check_title === 'FALSE' || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                  isMovieWrongTitle(m) || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
                 return (
                   <span title={m.title}>
                     {hasHardIssue && <span className="issue-dot red" />}
@@ -634,7 +634,7 @@ export default function App() {
               render: (m) => {
                 const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
                 const hasSoftIssue =
-                  m.check_title === 'FALSE' || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                  isMovieWrongTitle(m) || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
                 return (
                   <span title={m.title}>
                     {hasHardIssue && <span className="issue-dot red" title="Video/Track issue" />}
@@ -859,7 +859,7 @@ export default function App() {
                           : 'Missing Italian subtitle'}
                 </span>
                 {m.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
-                {m.check_title === 'FALSE' && <span className="check-chip warn">Title mismatch</span>}
+                {isMovieWrongTitle(m) && <span className="check-chip warn">Title mismatch</span>}
                 {m.check_year === 'FALSE' && <span className="check-chip warn">Year mismatch</span>}
                 {m.check_collection === 'FALSE' && <span className="check-chip warn">Collection mismatch</span>}
               </>
