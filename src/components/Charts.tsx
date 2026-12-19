@@ -223,8 +223,7 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
   const series = useMemo(() => {
     const valid = items
       .filter((i) => i.added_at_ts > 0 && i.size_gb > 0)
-      .slice()
-      .sort((a, b) => a.added_at_ts - b.added_at_ts);
+      .toSorted((a, b) => a.added_at_ts - b.added_at_ts);
 
     if (valid.length === 0) return [];
 

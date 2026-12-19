@@ -144,12 +144,46 @@ export default function App() {
   const resolvedTheme: 'dark' | 'light' = themeMode === 'auto' ? systemTheme : themeMode;
 
   useEffect(() => {
+    const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (metaColorScheme) {
+      metaColorScheme.content = themeMode === 'auto' ? 'light dark' : themeMode;
+    }
     try {
-      window.localStorage.setItem('plexTheme', themeMode);
+      if (themeMode === 'auto') {
+        window.localStorage.removeItem('plexTheme');
+      } else {
+        window.localStorage.setItem('plexTheme', themeMode);
+      }
     } catch {
       // Ignore if localStorage is blocked
     }
   }, [themeMode]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'plexTheme') {
+        setThemeMode(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'auto');
+      } else if (e.key === 'plexAccent') {
+        const valid: AccentColor[] = [
+          'amber',
+          'blue',
+          'emerald',
+          'violet',
+          'rose',
+          'coral',
+          'teal',
+          'indigo',
+          'fuchsia',
+          'mono',
+        ];
+        if (e.newValue && valid.includes(e.newValue as AccentColor)) {
+          setAccent(e.newValue as AccentColor);
+        }
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Accent color persisted safely
   const [accent, setAccent] = useState<AccentColor>(() => {
@@ -469,7 +503,7 @@ export default function App() {
       : moviesBaseFiltered;
 
     const dir = sortDir === 'asc' ? 1 : -1;
-    return list.slice().sort((a, b) => {
+    return list.toSorted((a, b) => {
       let av: string | number = '';
       let bv: string | number = '';
       switch (sortKey) {
@@ -538,7 +572,7 @@ export default function App() {
       : tvBaseFiltered;
 
     const dir = sortDir === 'asc' ? 1 : -1;
-    return list.slice().sort((a, b) => {
+    return list.toSorted((a, b) => {
       let av: string | number = '';
       let bv: string | number = '';
       switch (sortKey) {

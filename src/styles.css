@@ -1,5 +1,6 @@
 /* Material Design 3 Expressive (M3E) — Warm Dark Palette seeded from Plex Amber (#E5A00D) */
 :root {
+  color-scheme: light dark;
   --md-sys-color-background: #141310;
   --md-sys-color-surface: #141310;
   --md-sys-color-surface-container-lowest: #0f0e0b;
@@ -50,6 +51,14 @@
   --ep-detail-bg: #0f0e0b;
   --status-dot-amber: #f6bd41;
   --status-dot-red: #ffb4ab;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 /* Material Design 3 Expressive — Warm Light Palette seeded from Plex Amber (#E5A00D) */

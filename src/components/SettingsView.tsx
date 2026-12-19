@@ -98,7 +98,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span>Appearance</span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
-              Switch between dark and light Material Design 3 themes
+              {theme === 'auto'
+                ? `Following system preference (currently ${resolvedTheme})`
+                : 'Switch between auto, dark, and light Material Design 3 themes'}
             </div>
           </div>
 

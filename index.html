@@ -3,6 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem('plexTheme');
+        var scheme = t === 'light' || t === 'dark' ? t : 'light dark';
+        var m = document.querySelector('meta[name="color-scheme"]');
+        if (m) m.content = scheme;
+        var resolved =
+          scheme === 'light dark'
+            ? window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'light'
+              : 'dark'
+            : scheme;
+        document.documentElement.setAttribute('data-theme', resolved);
+        var a = localStorage.getItem('plexAccent');
+        if (a) document.documentElement.setAttribute('data-accent', a);
+      } catch (e) {}
+    </script>
     <meta name="theme-color" content="#141310" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
     <title>Plex Analytics</title>
