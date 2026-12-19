@@ -4,11 +4,17 @@ import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../t
 import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
+import { AuthUser, MediaNote } from '../utils/firebase';
+import { NotesSection } from './NotesSection';
 
 interface ShowAnalyticsViewProps {
   show: TvShowRow;
   plexServerId: string;
   onBack: () => void;
+  notes: MediaNote[];
+  user: AuthUser | null;
+  canWriteNotes: boolean;
+  onRequestSignIn: () => void;
 }
 
 const CODEC_COLORS: Record<string, string> = {
@@ -34,7 +40,15 @@ function makeNiceTicks(maxVal: number, count = 4): { ticks: number[]; niceMax: n
   return { ticks, niceMax };
 }
 
-export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plexServerId, onBack }) => {
+export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
+  show,
+  plexServerId,
+  onBack,
+  notes,
+  user,
+  canWriteNotes,
+  onRequestSignIn,
+}) => {
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
@@ -223,6 +237,16 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({ show, plex
           </div>
         ))}
       </div>
+
+      {/* Show Notes */}
+      <NotesSection
+        itemType="show"
+        itemId={show.metadata_id}
+        notes={notes}
+        user={user}
+        canWrite={canWriteNotes}
+        onRequestSignIn={onRequestSignIn}
+      />
 
       {loading ? (
         <div style={{ padding: 40, textAlign: 'center', color: 'var(--md-sys-color-on-surface-variant)' }}>Loading show track matrix...</div>

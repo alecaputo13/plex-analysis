@@ -1,0 +1,19 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "eur3"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Plex Analytics",
+        "supportEmail": "alecaputo97@hotmail.it",
+        "authorizedRedirectUris": [
+          "https://plex-analytics-ale.firebaseapp.com/__/auth/handler",
+          "https://alecaputo13.github.io"
+        ]
+      }
+    }
+  }
+}

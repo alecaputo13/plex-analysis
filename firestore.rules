@@ -1,0 +1,164 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: allowed_users
+// Document ID: {email} (lowercase email address)
+// Access: Client read-only for own document (get only); list and writes denied.
+//         Managed exclusively via Firebase Console / Admin SDK.
+//
+// Collection: notes
+// Document ID: {noteId} (auto-generated)
+// Access: Publicly readable (movie and TV show notes visible to all visitors).
+//         Create/update/delete restricted to verified allowlisted users.
+// Fields (all required, no extraneous fields allowed):
+//   - itemType:    string    (immutable, enum: 'movie' | 'show')
+//   - itemId:      int       (immutable, > 0)
+//   - text:        string    (1..1000 chars)
+//   - authorUid:   string    (immutable, == request.auth.uid)
+//   - authorName:  string    (1..100 chars)
+//   - authorEmail: string    (immutable, <= 320 chars, lowercase == auth token email)
+//   - authorPhoto: string    (0..500 chars, empty string or valid http/https URL)
+//   - createdAt:   timestamp (immutable, == request.time on create)
+//   - updatedAt:   timestamp (== request.time on create and update)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isAuthenticated() &&
+             request.auth.token.email is string &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAllowedUser() {
+      return hasVerifiedEmail() && (
+        request.auth.token.email.lower() in [
+          'alecaputo97@hotmail.it',
+          'lucadebernardi97@gmail.com'
+        ] ||
+        exists(/databases/$(database)/documents/allowed_users/$(request.auth.token.email.lower()))
+      );
+    }
+
+    function isAdmin() {
+      return isAllowedUser() &&
+             request.auth.token.email.lower() == 'alecaputo97@hotmail.it';
+    }
+
+    function isNoteOwner() {
+      return isAuthenticated() &&
+             resource.data.authorUid == request.auth.uid;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidNote(data) {
+      let noteFields = [
+        'itemType',
+        'itemId',
+        'text',
+        'authorUid',
+        'authorName',
+        'authorEmail',
+        'authorPhoto',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(noteFields) &&
+             hasRequiredFields(noteFields) &&
+             data.itemType is string &&
+             data.itemType in ['movie', 'show'] &&
+             data.itemId is int &&
+             data.itemId > 0 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 1000 &&
+             data.authorUid is string &&
+             data.authorUid == request.auth.uid &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 100 &&
+             data.authorEmail is string &&
+             data.authorEmail.size() <= 320 &&
+             data.authorEmail.lower() == request.auth.token.email.lower() &&
+             data.authorPhoto is string &&
+             data.authorPhoto.size() <= 500 &&
+             (data.authorPhoto == '' || isValidUrl(data.authorPhoto)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /allowed_users/{email} {
+      allow get: if isAuthenticated() &&
+                    request.auth.token.email is string &&
+                    request.auth.token.email.lower() == email;
+      allow list, write: if false;
+    }
+
+    match /notes/{noteId} {
+      // Explicitly requested public read access for movie/show notes
+      allow read: if true;
+
+      allow create: if isAllowedUser() &&
+                       isValidNote(request.resource.data) &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow update: if isAllowedUser() &&
+                       isNoteOwner() &&
+                       isValidNote(request.resource.data) &&
+                       areImmutableFieldsUnchanged([
+                         'itemType',
+                         'itemId',
+                         'authorUid',
+                         'authorEmail',
+                         'createdAt'
+                       ]) &&
+                       request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAllowedUser() &&
+                       (isNoteOwner() || isAdmin());
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

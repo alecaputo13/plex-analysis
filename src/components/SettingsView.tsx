@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Droplet, EyeOff, Link2, Monitor, Moon, Palette, Sun, SunMoon, Unlink } from 'lucide-react';
+import { Check, Droplet, EyeOff, Link2, LogIn, LogOut, Monitor, Moon, Palette, Sun, SunMoon, Unlink, UserCheck } from 'lucide-react';
 import { AccentColor, ThemeMode, TvQualityMode } from '../types';
+import { AuthUser } from '../utils/firebase';
 import { extractServerId } from '../utils/plex';
 
 const ACCENT_PRESETS: { id: AccentColor; label: string; darkSwatch: string; lightSwatch: string }[] = [
@@ -28,6 +29,11 @@ interface SettingsViewProps {
   onTvQualityModeChange: (mode: TvQualityMode) => void;
   plexServerId: string;
   onSavePlexServer: (serverId: string) => void;
+  user: AuthUser | null;
+  canWriteNotes: boolean;
+  authError: string | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -42,6 +48,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onTvQualityModeChange,
   plexServerId,
   onSavePlexServer,
+  user,
+  canWriteNotes,
+  authError,
+  onSignIn,
+  onSignOut,
 }) => {
   const [plexInput, setPlexInput] = useState(plexServerId);
   const [savedFeedback, setSavedFeedback] = useState(false);
@@ -74,6 +85,86 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       </header>
+
+      <section
+        className="m3-card"
+        style={{
+          height: 'auto',
+          padding: '20px 22px',
+          gap: 14,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <UserCheck size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Account</span>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
+              {user
+                ? canWriteNotes
+                  ? 'Signed in — you can add, edit, and delete notes on movies and TV shows'
+                  : 'Signed in — this account is not on the invited write list (view only)'
+                : 'Sign in with an invited Google account to leave notes on movies and TV shows'}
+            </div>
+          </div>
+
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    width={28}
+                    height={28}
+                    referrerPolicy="no-referrer"
+                    style={{ borderRadius: '50%' }}
+                  />
+                ) : (
+                  <span className="note-avatar-fallback" style={{ width: 28, height: 28, fontSize: 12 }}>
+                    {(user.displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
+                  </span>
+                )}
+                <div style={{ lineHeight: 1.25 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
+                    {user.displayName || user.email}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                    {user.email}
+                  </div>
+                </div>
+              </div>
+              <span className={`check-chip ${canWriteNotes ? 'ok' : 'warn'}`}>
+                {canWriteNotes ? 'Allowed' : 'View only'}
+              </span>
+              <button type="button" className="m3-text-btn" onClick={onSignOut}>
+                <LogOut size={14} />
+                <span>Sign out</span>
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="m3-google-btn" onClick={onSignIn}>
+              <LogIn size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Sign in with Google</span>
+            </button>
+          )}
+        </div>
+
+        {authError && (
+          <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-error)' }}>
+            {authError}
+          </div>
+        )}
+      </section>
 
       <section
         className="m3-card"

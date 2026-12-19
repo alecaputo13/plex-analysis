@@ -6,6 +6,7 @@ import {
   Film,
   HardDrive,
   HeartPulse,
+  MessageSquare,
   Search,
   Settings,
   Sparkles,
@@ -33,6 +34,16 @@ import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
 import { SettingsView } from './components/SettingsView';
+import { NotesSection } from './components/NotesSection';
+import {
+  AuthUser,
+  checkUserAllowed,
+  MediaNote,
+  observeAuth,
+  signInWithGoogle,
+  signOutUser,
+  subscribeToAllNotes,
+} from './utils/firebase';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
 import { describeMovieIssues, isMovieWrongTitle, isTvShowWrongTitle } from './utils/diagnostics';
 import {
@@ -113,6 +124,60 @@ export default function App() {
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
   const [inlineTracks, setInlineTracks] = useState<MediaStreamRow[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
+
+  // Firebase Auth & Notes
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [canWriteNotes, setCanWriteNotes] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [allNotes, setAllNotes] = useState<MediaNote[]>([]);
+
+  useEffect(() => {
+    const unsubAuth = observeAuth((u) => {
+      setUser(u);
+      setAuthError(null);
+      if (u) {
+        checkUserAllowed(u).then(setCanWriteNotes);
+      } else {
+        setCanWriteNotes(false);
+      }
+    });
+    const unsubNotes = subscribeToAllNotes((notes) => setAllNotes(notes));
+    return () => {
+      unsubAuth();
+      unsubNotes();
+    };
+  }, []);
+
+  const notesByKey = useMemo(() => {
+    const map = new Map<string, MediaNote[]>();
+    for (const n of allNotes) {
+      const k = `${n.itemType}:${n.itemId}`;
+      const arr = map.get(k);
+      if (arr) arr.push(n);
+      else map.set(k, [n]);
+    }
+    return map;
+  }, [allNotes]);
+
+  async function handleSignIn() {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      if (code === 'auth/unauthorized-domain') {
+        setAuthError('This domain is not yet in Firebase Authorized Domains (Authentication → Settings → Authorized domains).');
+      } else {
+        setAuthError(err instanceof Error ? err.message : 'Sign-in failed');
+      }
+    }
+  }
+
+  async function handleSignOut() {
+    setAuthError(null);
+    await signOutUser();
+  }
 
   // Theme (auto / dark / light) persisted safely
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
@@ -403,6 +468,7 @@ export default function App() {
       italian: 0,
       '4k': 0,
       large: 0,
+      has_notes: 0,
     };
     for (const m of movies) {
       if (m.wrong_video) c.wrong_video++;
@@ -421,9 +487,10 @@ export default function App() {
       if (m.is_italian) c.italian++;
       if (m.resolution === '4K') c['4k']++;
       if (m.size_gb >= 15) c.large++;
+      if (notesByKey.has(`movie:${m.metadata_id}`)) c.has_notes++;
     }
     return c;
-  }, [movies]);
+  }, [movies, notesByKey]);
 
   const tvCounts = useMemo(() => {
     const c = {
@@ -438,6 +505,7 @@ export default function App() {
       wrong_title: 0,
       '4k': 0,
       multi_season: 0,
+      has_notes: 0,
     };
     for (const s of tvShows) {
       const iss = getShowIssues(s);
@@ -452,9 +520,10 @@ export default function App() {
       if (isTvShowWrongTitle(s)) c.wrong_title++;
       if (getShowQuality(s) === '4K') c['4k']++;
       if (s.seasons > 1) c.multi_season++;
+      if (notesByKey.has(`show:${s.metadata_id}`)) c.has_notes++;
     }
     return c;
-  }, [tvShows, ignoreSpecials, tvQualityMode]);
+  }, [tvShows, ignoreSpecials, tvQualityMode, notesByKey]);
 
   const moviesBaseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -475,6 +544,7 @@ export default function App() {
       if (movieFilters.has('italian') && !m.is_italian) return false;
       if (movieFilters.has('4k') && m.resolution !== '4K') return false;
       if (movieFilters.has('large') && m.size_gb < 15) return false;
+      if (movieFilters.has('has_notes') && !notesByKey.has(`movie:${m.metadata_id}`)) return false;
 
       if (q) {
         const hay = `${m.title} ${m.collection || ''} ${m.file} ${m.year || ''} ${m.video_codec || ''} ${m.resolution}`.toLowerCase();
@@ -482,7 +552,7 @@ export default function App() {
       }
       return true;
     });
-  }, [movies, movieFilters, search]);
+  }, [movies, movieFilters, search, notesByKey]);
 
   const movieTopSliceKeys = useMemo(
     () => getTopBreakdownKeys(moviesBaseFiltered, breakdownMode),
@@ -536,6 +606,7 @@ export default function App() {
       if (tvFilters.has('wrong_title') && !isTvShowWrongTitle(s)) return false;
       if (tvFilters.has('4k') && getShowQuality(s) !== '4K') return false;
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
+      if (tvFilters.has('has_notes') && !notesByKey.has(`show:${s.metadata_id}`)) return false;
 
       if (q) {
         const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)}`.toLowerCase();
@@ -543,7 +614,7 @@ export default function App() {
       }
       return true;
     });
-  }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode]);
+  }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode, notesByKey]);
 
   const tvTopSliceKeys = useMemo(
     () =>
@@ -669,11 +740,18 @@ export default function App() {
                 const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
                 const hasSoftIssue =
                   isMovieWrongTitle(m) || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                const noteCnt = notesByKey.get(`movie:${m.metadata_id}`)?.length || 0;
                 return (
                   <span title={m.title}>
                     {hasHardIssue && <span className="issue-dot red" title="Video/Track issue" />}
                     {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" title="Subtitle or naming issue" />}
                     {m.title}
+                    {noteCnt > 0 && (
+                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                        <MessageSquare size={10} />
+                        {noteCnt}
+                      </span>
+                    )}
                   </span>
                 );
               },
@@ -691,7 +769,7 @@ export default function App() {
             },
             { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
           ],
-    [isMobile]
+    [isMobile, notesByKey]
   );
 
   const tvShowColumns: ColumnDef<TvShowRow>[] = useMemo(
@@ -725,6 +803,7 @@ export default function App() {
               width: '24%',
               render: (s) => {
                 const iss = getShowIssues(s);
+                const noteCnt = notesByKey.get(`show:${s.metadata_id}`)?.length || 0;
                 return (
                   <span title={s.title}>
                     {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && (
@@ -734,6 +813,12 @@ export default function App() {
                       <span className="issue-dot amber" title="Title or subtitle issue" />
                     )}
                     {s.title}
+                    {noteCnt > 0 && (
+                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                        <MessageSquare size={10} />
+                        {noteCnt}
+                      </span>
+                    )}
                   </span>
                 );
               },
@@ -763,7 +848,7 @@ export default function App() {
             },
             { key: 'added_at', label: 'ADDED', width: '8%', render: (s) => s.added_at },
           ],
-    [isMobile, ignoreSpecials, tvQualityMode]
+    [isMobile, ignoreSpecials, tvQualityMode, notesByKey]
   );
 
   const hasActiveFilters =
@@ -962,6 +1047,15 @@ export default function App() {
             </table>
           </div>
         )}
+
+        <NotesSection
+          itemType="movie"
+          itemId={m.metadata_id}
+          notes={notesByKey.get(`movie:${m.metadata_id}`) || []}
+          user={user}
+          canWrite={canWriteNotes}
+          onRequestSignIn={handleSignIn}
+        />
       </div>
     );
   }
@@ -1016,6 +1110,7 @@ export default function App() {
     { key: 'italian', label: 'Italian', count: movieCounts.italian },
     { key: '4k', label: '4K', count: movieCounts['4k'] },
     { key: 'large', label: '>15 GB', count: movieCounts.large },
+    { key: 'has_notes', label: 'Has Notes', count: movieCounts.has_notes },
   ];
 
   const tvChipDefs: { key: TvFilterKey; label: string; count: number }[] = [
@@ -1030,6 +1125,7 @@ export default function App() {
     { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title },
     { key: '4k', label: '4K', count: tvCounts['4k'] },
     { key: 'multi_season', label: 'Multi-Season', count: tvCounts.multi_season },
+    { key: 'has_notes', label: 'Has Notes', count: tvCounts.has_notes },
   ];
 
   return (
@@ -1109,6 +1205,11 @@ export default function App() {
             onTvQualityModeChange={setTvQualityMode}
             plexServerId={plexServerId}
             onSavePlexServer={handleSavePlexServer}
+            user={user}
+            canWriteNotes={canWriteNotes}
+            authError={authError}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
           />
         ) : page === 'optimizer' ? (
           <SpaceSaverView
@@ -1126,6 +1227,10 @@ export default function App() {
             show={activeShow}
             plexServerId={plexServerId}
             onBack={() => setActiveShow(null)}
+            notes={notesByKey.get(`show:${activeShow.metadata_id}`) || []}
+            user={user}
+            canWriteNotes={canWriteNotes}
+            onRequestSignIn={handleSignIn}
           />
         ) : (
           <>

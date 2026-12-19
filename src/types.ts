@@ -208,7 +208,8 @@ export type MovieFilterKey =
   | 'wrong_collection'
   | 'italian'
   | '4k'
-  | 'large';
+  | 'large'
+  | 'has_notes';
 
 export type TvFilterKey =
   | 'wrong_video'
@@ -221,4 +222,5 @@ export type TvFilterKey =
   | 'forced_audio'
   | 'wrong_title'
   | '4k'
-  | 'multi_season';
+  | 'multi_season'
+  | 'has_notes';
