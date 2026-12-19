@@ -29,6 +29,32 @@ function formatNoteDate(d: Date | null): string {
   });
 }
 
+function renderNoteText(text: string): React.ReactNode[] {
+  const urlRegex = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/gi;
+  const parts = text.split(urlRegex);
+  return parts.map((part, idx) => {
+    if (idx % 2 === 1) {
+      const trimmed = part.replace(/[.,!?;:)]+$/, '');
+      const trailing = part.slice(trimmed.length);
+      return (
+        <React.Fragment key={idx}>
+          <a
+            href={trimmed}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: 'var(--md-sys-color-primary)', textDecoration: 'underline', wordBreak: 'break-all' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {trimmed}
+          </a>
+          {trailing}
+        </React.Fragment>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export const NotesSection: React.FC<NotesSectionProps> = ({
   itemType,
   itemId,
@@ -203,7 +229,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="note-text">{n.text}</div>
+                  <div className="note-text">{renderNoteText(n.text)}</div>
                 )}
               </div>
             );
