@@ -1,10 +1,24 @@
 const token = process.env.PLEX_TOKEN || '';
 const fallbackUrl = (process.env.PLEX_FALLBACK_URL || '').replace(/\/+$/, '');
 
+async function isReachable(baseUrl) {
+  try {
+    const res = await fetch(`${baseUrl}/identity`, {
+      headers: { 'X-Plex-Token': token },
+      signal: AbortSignal.timeout(8_000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function resolvePlexUrl() {
   if (!token) {
     throw new Error('PLEX_TOKEN environment variable is required');
   }
+
+  const candidates = [];
 
   try {
     const res = await fetch(
@@ -32,15 +46,21 @@ async function resolvePlexUrl() {
 
         for (const srv of servers) {
           const conns = Array.isArray(srv.connections) ? srv.connections : [];
-          // Prefer remote (non-local, non-relay) HTTPS plex.direct connection
-          const best =
-            conns.find((c) => !c.local && !c.relay && c.protocol === 'https' && c.uri) ||
-            conns.find((c) => !c.local && c.protocol === 'https' && c.uri) ||
-            conns.find((c) => c.protocol === 'https' && c.uri);
+          // Sort remote non-relay HTTPS IPv4 connections first
+          const ranked = conns
+            .filter((c) => !c.local && c.protocol === 'https' && c.uri)
+            .sort((a, b) => {
+              const aRelay = a.relay ? 1 : 0;
+              const bRelay = b.relay ? 1 : 0;
+              if (aRelay !== bRelay) return aRelay - bRelay;
+              const aV6 = a.IPv6 ? 1 : 0;
+              const bV6 = b.IPv6 ? 1 : 0;
+              return aV6 - bV6;
+            });
 
-          if (best?.uri) {
-            process.stdout.write(best.uri.replace(/\/+$/, ''));
-            return;
+          for (const c of ranked) {
+            const uri = c.uri.replace(/\/+$/, '');
+            if (!candidates.includes(uri)) candidates.push(uri);
           }
         }
       }
@@ -49,8 +69,20 @@ async function resolvePlexUrl() {
     console.error('Plex resource discovery failed, using fallback URL:', err?.message || err);
   }
 
-  if (fallbackUrl) {
-    process.stdout.write(fallbackUrl);
+  if (fallbackUrl && !candidates.includes(fallbackUrl)) {
+    candidates.push(fallbackUrl);
+  }
+
+  for (const uri of candidates) {
+    if (await isReachable(uri)) {
+      process.stdout.write(uri);
+      return;
+    }
+  }
+
+  // If none responded to /identity, still output first candidate so curl reports the exact error
+  if (candidates.length > 0) {
+    process.stdout.write(candidates[0]);
     return;
   }
 

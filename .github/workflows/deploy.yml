@@ -4,8 +4,8 @@ on:
   push:
     branches: ['main']
   schedule:
-    # 01:00 UTC = 02:00 AM CET (Italy winter time) / 03:00 AM CEST (summer time)
-    - cron: '0 1 * * *'
+    # 22:37 UTC = 23:37 CET / 00:37 CEST (off-peak minute + >4h buffer before 04:00 server shutdown)
+    - cron: '37 22 * * *'
   workflow_dispatch:
     inputs:
       refresh_db:
