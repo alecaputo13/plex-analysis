@@ -1297,6 +1297,11 @@ body,
   vertical-align: middle;
 }
 
+.note-badge-icon.unread {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
 .m3-text-btn {
   height: 32px;
   padding: 0 12px;

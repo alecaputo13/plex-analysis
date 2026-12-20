@@ -36,6 +36,14 @@ rules_version = '2';
 //   - plexServerId:   string    (<= 128 chars)
 //   - updatedAt:      timestamp (== request.time on create and update)
 //
+// Collection: user_note_reads
+// Document ID: {uid} (Firebase Auth UID)
+// Access: Strictly owner-only (get, create, update, delete where request.auth.uid == uid);
+//         list denied.
+// Fields (all required, no extraneous fields allowed):
+//   - readAt:         map       (<= 5000 entries)
+//   - updatedAt:      timestamp (== request.time on create and update)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -171,6 +179,16 @@ service cloud.firestore {
              data.updatedAt == request.time;
     }
 
+    function isValidUserNoteReads(data) {
+      let readFields = ['readAt', 'updatedAt'];
+      return hasOnlyAllowedFields(readFields) &&
+             hasRequiredFields(readFields) &&
+             data.readAt is map &&
+             data.readAt.size() <= 5000 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -212,6 +230,14 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if isOwner(uid) &&
                                isValidUserSettings(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    match /user_note_reads/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update: if isOwner(uid) &&
+                               isValidUserNoteReads(request.resource.data);
       allow delete: if isOwner(uid);
     }
 

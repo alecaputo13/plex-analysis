@@ -218,3 +218,52 @@ export async function saveUserSettings(uid: string, settings: UserProfileSetting
     // Ignore sync errors gracefully
   }
 }
+
+export function subscribeToUserNoteReads(
+  uid: string,
+  onData: (readAt: Record<string, number>) => void
+): () => void {
+  return onSnapshot(
+    doc(db, 'user_note_reads', uid),
+    (snap) => {
+      if (!snap.exists()) {
+        onData({});
+        return;
+      }
+      const raw = snap.data()?.readAt;
+      if (raw && typeof raw === 'object') {
+        const clean: Record<string, number> = {};
+        for (const [k, v] of Object.entries(raw)) {
+          if (typeof v === 'number' && Number.isFinite(v)) {
+            clean[k] = v;
+          }
+        }
+        onData(clean);
+      } else {
+        onData({});
+      }
+    },
+    () => {
+      onData({});
+    }
+  );
+}
+
+export async function markItemNotesRead(
+  uid: string,
+  currentReadAt: Record<string, number>,
+  itemKey: string,
+  timestampMs: number
+): Promise<void> {
+  try {
+    await setDoc(doc(db, 'user_note_reads', uid), {
+      readAt: {
+        ...currentReadAt,
+        [itemKey]: timestampMs,
+      },
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Ignore sync errors gracefully
+  }
+}

@@ -39,12 +39,14 @@ import {
   AuthUser,
   checkUserAllowed,
   loadUserSettings,
+  markItemNotesRead,
   MediaNote,
   observeAuth,
   saveUserSettings,
   signInWithGoogle,
   signOutUser,
   subscribeToAllNotes,
+  subscribeToUserNoteReads,
 } from './utils/firebase';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
 import { describeMovieIssues, isMovieWrongTitle, isTvShowWrongTitle } from './utils/diagnostics';
@@ -140,6 +142,7 @@ export default function App() {
   const [canWriteNotes, setCanWriteNotes] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [allNotes, setAllNotes] = useState<MediaNote[]>([]);
+  const [noteReadAt, setNoteReadAt] = useState<Record<string, number>>({});
   const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
 
   useEffect(() => {
@@ -183,6 +186,50 @@ export default function App() {
     }
     return map;
   }, [allNotes]);
+
+  useEffect(() => {
+    if (!user) {
+      setNoteReadAt({});
+      setMovieFilters((prev) => {
+        if (!prev.has('unread_notes')) return prev;
+        const next = new Set(prev);
+        next.delete('unread_notes');
+        return next;
+      });
+      setTvFilters((prev) => {
+        if (!prev.has('unread_notes')) return prev;
+        const next = new Set(prev);
+        next.delete('unread_notes');
+        return next;
+      });
+      return;
+    }
+    return subscribeToUserNoteReads(user.uid, setNoteReadAt);
+  }, [user]);
+
+  function hasUnreadNotes(itemKey: string): boolean {
+    if (!user) return false;
+    const notes = notesByKey.get(itemKey);
+    if (!notes || notes.length === 0) return false;
+    const lastRead = noteReadAt[itemKey] || 0;
+    return notes.some((n) => {
+      if (n.authorUid === user.uid) return false;
+      const ts = (n.updatedAt || n.createdAt)?.getTime() || Date.now();
+      return ts > lastRead;
+    });
+  }
+
+  function markItemRead(itemKey: string) {
+    if (!user || !hasUnreadNotes(itemKey)) return;
+    const notes = notesByKey.get(itemKey) || [];
+    let maxTs = Date.now();
+    for (const n of notes) {
+      const ts = (n.updatedAt || n.createdAt)?.getTime() || 0;
+      if (ts > maxTs) maxTs = ts;
+    }
+    setNoteReadAt((prev) => ({ ...prev, [itemKey]: maxTs }));
+    markItemNotesRead(user.uid, noteReadAt, itemKey, maxTs);
+  }
 
   async function handleSignIn() {
     setAuthError(null);
@@ -392,6 +439,12 @@ export default function App() {
   // Full Show Analytics view
   const [activeShow, setActiveShow] = useState<TvShowRow | null>(null);
 
+  useEffect(() => {
+    if (activeShow) {
+      markItemRead(`show:${activeShow.metadata_id}`);
+    }
+  }, [activeShow, user, notesByKey, noteReadAt]);
+
   // Plex Server ID persisted via dataClient (configured in Settings)
   const [plexServerId, setPlexServerId] = useState<string>('');
 
@@ -479,6 +532,7 @@ export default function App() {
       return;
     }
     setExpandedRowKey(key);
+    markItemRead(`movie:${m.metadata_id}`);
     setInlineTracks([]);
     setLoadingTracks(true);
     fetchMediaTracks(m.metadata_id)
@@ -505,6 +559,7 @@ export default function App() {
       '4k': 0,
       large: 0,
       has_notes: 0,
+      unread_notes: 0,
     };
     for (const m of movies) {
       if (m.wrong_video) c.wrong_video++;
@@ -524,9 +579,10 @@ export default function App() {
       if (m.resolution === '4K') c['4k']++;
       if (m.size_gb >= 15) c.large++;
       if (notesByKey.has(`movie:${m.metadata_id}`)) c.has_notes++;
+      if (hasUnreadNotes(`movie:${m.metadata_id}`)) c.unread_notes++;
     }
     return c;
-  }, [movies, notesByKey]);
+  }, [movies, notesByKey, user, noteReadAt]);
 
   const tvCounts = useMemo(() => {
     const c = {
@@ -542,6 +598,7 @@ export default function App() {
       '4k': 0,
       multi_season: 0,
       has_notes: 0,
+      unread_notes: 0,
     };
     for (const s of tvShows) {
       const iss = getShowIssues(s);
@@ -557,9 +614,10 @@ export default function App() {
       if (getShowQuality(s) === '4K') c['4k']++;
       if (s.seasons > 1) c.multi_season++;
       if (notesByKey.has(`show:${s.metadata_id}`)) c.has_notes++;
+      if (hasUnreadNotes(`show:${s.metadata_id}`)) c.unread_notes++;
     }
     return c;
-  }, [tvShows, ignoreSpecials, tvQualityMode, notesByKey]);
+  }, [tvShows, ignoreSpecials, tvQualityMode, notesByKey, user, noteReadAt]);
 
   const moviesBaseFiltered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -581,6 +639,10 @@ export default function App() {
       if (movieFilters.has('4k') && m.resolution !== '4K') return false;
       if (movieFilters.has('large') && m.size_gb < 15) return false;
       if (movieFilters.has('has_notes') && !notesByKey.has(`movie:${m.metadata_id}`)) return false;
+      if (movieFilters.has('unread_notes')) {
+        const rowKey = `${m.metadata_id}-${m.file}`;
+        if (rowKey !== expandedRowKey && !hasUnreadNotes(`movie:${m.metadata_id}`)) return false;
+      }
 
       if (q) {
         const tmdbFromUrl = extractTmdbIdFromQuery(q);
@@ -593,7 +655,7 @@ export default function App() {
       }
       return true;
     });
-  }, [movies, movieFilters, search, notesByKey]);
+  }, [movies, movieFilters, search, notesByKey, user, noteReadAt, expandedRowKey]);
 
   const movieTopSliceKeys = useMemo(
     () => getTopBreakdownKeys(moviesBaseFiltered, breakdownMode),
@@ -648,6 +710,7 @@ export default function App() {
       if (tvFilters.has('4k') && getShowQuality(s) !== '4K') return false;
       if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
       if (tvFilters.has('has_notes') && !notesByKey.has(`show:${s.metadata_id}`)) return false;
+      if (tvFilters.has('unread_notes') && !hasUnreadNotes(`show:${s.metadata_id}`)) return false;
 
       if (q) {
         const tmdbFromUrl = extractTmdbIdFromQuery(q);
@@ -660,7 +723,7 @@ export default function App() {
       }
       return true;
     });
-  }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode, notesByKey]);
+  }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode, notesByKey, user, noteReadAt]);
 
   const tvTopSliceKeys = useMemo(
     () =>
@@ -787,13 +850,17 @@ export default function App() {
                 const hasSoftIssue =
                   isMovieWrongTitle(m) || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
                 const noteCnt = notesByKey.get(`movie:${m.metadata_id}`)?.length || 0;
+                const isUnread = hasUnreadNotes(`movie:${m.metadata_id}`);
                 return (
                   <span title={m.title}>
                     {hasHardIssue && <span className="issue-dot red" title="Video/Track issue" />}
                     {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" title="Subtitle or naming issue" />}
                     {m.title}
                     {noteCnt > 0 && (
-                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                      <span
+                        className={`note-badge-icon ${isUnread ? 'unread' : ''}`}
+                        title={isUnread ? `${noteCnt} note${noteCnt > 1 ? 's' : ''} (unread)` : `${noteCnt} note${noteCnt > 1 ? 's' : ''}`}
+                      >
                         <MessageSquare size={10} />
                         {noteCnt}
                       </span>
@@ -815,7 +882,7 @@ export default function App() {
             },
             { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
           ],
-    [isMobile, notesByKey]
+    [isMobile, notesByKey, user, noteReadAt]
   );
 
   const tvShowColumns: ColumnDef<TvShowRow>[] = useMemo(
@@ -850,6 +917,7 @@ export default function App() {
               render: (s) => {
                 const iss = getShowIssues(s);
                 const noteCnt = notesByKey.get(`show:${s.metadata_id}`)?.length || 0;
+                const isUnread = hasUnreadNotes(`show:${s.metadata_id}`);
                 return (
                   <span title={s.title}>
                     {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && (
@@ -860,7 +928,10 @@ export default function App() {
                     )}
                     {s.title}
                     {noteCnt > 0 && (
-                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                      <span
+                        className={`note-badge-icon ${isUnread ? 'unread' : ''}`}
+                        title={isUnread ? `${noteCnt} note${noteCnt > 1 ? 's' : ''} (unread)` : `${noteCnt} note${noteCnt > 1 ? 's' : ''}`}
+                      >
                         <MessageSquare size={10} />
                         {noteCnt}
                       </span>
@@ -894,7 +965,7 @@ export default function App() {
             },
             { key: 'added_at', label: 'ADDED', width: '8%', render: (s) => s.added_at },
           ],
-    [isMobile, ignoreSpecials, tvQualityMode, notesByKey]
+    [isMobile, ignoreSpecials, tvQualityMode, notesByKey, user, noteReadAt]
   );
 
   const hasActiveFilters =
@@ -1157,6 +1228,7 @@ export default function App() {
     { key: '4k', label: '4K', count: movieCounts['4k'] },
     { key: 'large', label: '>15 GB', count: movieCounts.large },
     { key: 'has_notes', label: 'Has Notes', count: movieCounts.has_notes },
+    ...(user ? [{ key: 'unread_notes' as MovieFilterKey, label: 'Unread Notes', count: movieCounts.unread_notes }] : []),
   ];
 
   const tvChipDefs: { key: TvFilterKey; label: string; count: number }[] = [
@@ -1172,6 +1244,7 @@ export default function App() {
     { key: '4k', label: '4K', count: tvCounts['4k'] },
     { key: 'multi_season', label: 'Multi-Season', count: tvCounts.multi_season },
     { key: 'has_notes', label: 'Has Notes', count: tvCounts.has_notes },
+    ...(user ? [{ key: 'unread_notes' as TvFilterKey, label: 'Unread Notes', count: tvCounts.unread_notes }] : []),
   ];
 
   return (
