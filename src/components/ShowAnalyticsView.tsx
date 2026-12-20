@@ -547,7 +547,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
             <div className="m3-card" style={{ height: 'auto', minHeight: 245 }}>
               <div className="m3-card-header" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <span className="m3-card-title">
-                  Episodes per Season by {barMode === 'codec' ? 'Codec' : 'Quality'}
+                  Episodes per Season by {barMode === 'codec' ? 'Codec' : 'Resolution'}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', gap: 10, fontSize: 11.5 }}>
@@ -581,7 +581,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                       onClick={() => setBarMode('quality')}
                     >
                       {barMode === 'quality' && <Check size={13} />}
-                      <span>Quality</span>
+                      <span>Resolution</span>
                     </button>
                   </div>
                 </div>
