@@ -229,7 +229,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
             },
             {
               key: 'reason',
-              label: plexServerId ? 'PLEX' : 'QUALITY',
+              label: plexServerId ? 'PLEX' : 'RESOLUTION',
               width: '13%',
               align: plexServerId ? 'right' : 'left',
               render: (c) =>
@@ -258,12 +258,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   return (
     <>
       <header className="m3-top-bar">
-        <div>
-          <h1 className="m3-page-title">H.264 → H.265 Space Saver</h1>
-          <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 2 }}>
-            Best candidates to transcode to HEVC based on size, episode volume, and bitrate
-          </div>
-        </div>
+        <h1 className="m3-page-title">H.264 → H.265 Space Saver</h1>
 
         <div className="m3-search-bar">
           <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
