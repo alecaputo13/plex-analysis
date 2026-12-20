@@ -54,6 +54,7 @@ export interface MovieRow {
 export interface TvShowRow {
   metadata_id: number;
   title: string;
+  original_title: string | null;
   year: number | null;
   studio: string | null;
   seasons: number;
@@ -632,6 +633,7 @@ show_tmdb AS (
 SELECT
   show.id AS metadata_id,
   show.title,
+  show.original_title,
   show.year,
   show.studio,
   coalesce(sc.seasons, 0) AS seasons,

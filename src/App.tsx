@@ -654,7 +654,7 @@ export default function App() {
         if (tmdbFromUrl) {
           if (s.tmdb_id !== tmdbFromUrl) return false;
         } else {
-          const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)} ${s.tmdb_id || ''}`.toLowerCase();
+          const hay = `${s.title} ${s.original_title || ''} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)} ${s.tmdb_id || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
       }
