@@ -216,8 +216,8 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                 </span>
               ),
             },
-            { key: 'title', label: 'MOVIE', width: '23%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
-            { key: 'file', label: 'FILENAME', width: '25%', render: (c) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{c.movie.file}</span> },
+            { key: 'title', label: 'MOVIE', width: '24%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
+            { key: 'file', label: 'FILENAME', width: '28%', render: (c) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{c.movie.file}</span> },
             { key: 'bitrate_mbps', label: 'BITRATE', width: '9%', align: 'right', render: (c) => `${c.bitrate_mbps.toFixed(1)} Mbps` },
             { key: 'size_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
             {
@@ -228,31 +228,23 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               render: (c) => <strong style={{ color: 'var(--md-sys-color-primary)' }}>~{c.est_savings_gb.toFixed(2)} GB</strong>,
             },
             {
-              key: 'reason',
-              label: plexServerId ? 'PLEX' : 'RESOLUTION',
-              width: '13%',
-              align: plexServerId ? 'right' : 'left',
-              render: (c) =>
-                plexServerId ? (
-                  <a
-                    href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="m3-plex-btn"
-                    style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ExternalLink size={12} />
-                    Open in Plex
-                  </a>
-                ) : (
-                  <span title={c.reason} style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12 }}>
-                    {c.movie.resolution}
-                  </span>
-                ),
+              key: 'resolution',
+              label: 'RESOLUTION',
+              width: '9%',
+              render: (c) => {
+                const cls =
+                  c.movie.resolution === '4K'
+                    ? 'badge-quality q-4k'
+                    : c.movie.resolution === 'FHD'
+                      ? 'badge-quality q-fhd'
+                      : c.movie.resolution === 'HD'
+                        ? 'badge-quality q-hd'
+                        : 'badge-quality q-sd';
+                return <span className={cls}>{c.movie.resolution}</span>;
+              },
             },
           ],
-    [plexServerId, isMobile]
+    [isMobile]
   );
 
   return (
