@@ -89,6 +89,14 @@ function codecBadgeClass(codec: string | null | undefined): string {
   }
 }
 
+function extractTmdbIdFromQuery(q: string): string | null {
+  const urlMatch = q.match(/themoviedb\.org\/(?:movie|tv)\/(\d+)/i);
+  if (urlMatch) return urlMatch[1];
+  const prefixMatch = q.match(/^tmdb[:\s]+(\d+)$/i);
+  if (prefixMatch) return prefixMatch[1];
+  return null;
+}
+
 function formatIsoDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -575,8 +583,13 @@ export default function App() {
       if (movieFilters.has('has_notes') && !notesByKey.has(`movie:${m.metadata_id}`)) return false;
 
       if (q) {
-        const hay = `${m.title} ${m.collection || ''} ${m.file} ${m.year || ''} ${m.video_codec || ''} ${m.resolution}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const tmdbFromUrl = extractTmdbIdFromQuery(q);
+        if (tmdbFromUrl) {
+          if (m.tmdb_id !== tmdbFromUrl) return false;
+        } else {
+          const hay = `${m.title} ${m.original_title || ''} ${m.collection || ''} ${m.file} ${m.year || ''} ${m.video_codec || ''} ${m.resolution} ${m.tmdb_id || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
       }
       return true;
     });
@@ -637,8 +650,13 @@ export default function App() {
       if (tvFilters.has('has_notes') && !notesByKey.has(`show:${s.metadata_id}`)) return false;
 
       if (q) {
-        const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const tmdbFromUrl = extractTmdbIdFromQuery(q);
+        if (tmdbFromUrl) {
+          if (s.tmdb_id !== tmdbFromUrl) return false;
+        } else {
+          const hay = `${s.title} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)} ${s.tmdb_id || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
       }
       return true;
     });
