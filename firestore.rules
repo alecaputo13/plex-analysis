@@ -36,13 +36,36 @@ rules_version = '2';
 //   - plexServerId:   string    (<= 128 chars)
 //   - updatedAt:      timestamp (== request.time on create and update)
 //
-// Collection: user_note_reads
-// Document ID: {uid} (Firebase Auth UID)
-// Access: Strictly owner-only (get, create, update, delete where request.auth.uid == uid);
-//         list denied.
+// Collection: user_profiles
+// Document ID: {email} (lowercase email address)
+// Access: Readable by verified allowlisted users (small member directory for @mentions).
+//         Create/update restricted to verified allowlisted owner (email == auth token email).
+//         Delete denied.
 // Fields (all required, no extraneous fields allowed):
-//   - readAt:         map       (<= 5000 entries)
-//   - updatedAt:      timestamp (== request.time on create and update)
+//   - email:       string    (<= 320 chars, lowercase == auth token email)
+//   - username:    string    ('' or 2..24 chars matching ^[A-Za-z0-9._-]+$)
+//   - displayName: string    (<= 100 chars)
+//   - photoURL:    string    (0..500 chars, empty string or valid http/https URL)
+//   - updatedAt:   timestamp (== request.time on create and update)
+//
+// Collection: notifications
+// Document ID: {notifId} (auto-generated)
+// Access: Read/delete restricted to verified allowlisted recipient.
+//         Create restricted to verified allowlisted sender (cannot notify self).
+//         Update restricted to verified allowlisted recipient, 'read' boolean only.
+// Fields (all required, no extraneous fields allowed):
+//   - recipientEmail: string    (immutable, 3..320 chars, lowercase, != sender email)
+//   - senderUid:      string    (immutable, == request.auth.uid)
+//   - senderEmail:    string    (immutable, <= 320 chars, lowercase == auth token email)
+//   - senderName:     string    (immutable, 1..100 chars)
+//   - senderPhoto:    string    (immutable, 0..500 chars, empty string or valid http/https URL)
+//   - type:           string    (immutable, enum: 'reply' | 'mention')
+//   - itemType:       string    (immutable, enum: 'movie' | 'show')
+//   - itemId:         int       (immutable, > 0)
+//   - itemTitle:      string    (immutable, 1..200 chars)
+//   - notePreview:    string    (immutable, 1..200 chars)
+//   - read:           bool      (false on create; only mutable field on update)
+//   - createdAt:      timestamp (immutable, == request.time on create)
 //
 // ===============================================================
 
@@ -179,14 +202,88 @@ service cloud.firestore {
              data.updatedAt == request.time;
     }
 
-    function isValidUserNoteReads(data) {
-      let readFields = ['readAt', 'updatedAt'];
-      return hasOnlyAllowedFields(readFields) &&
-             hasRequiredFields(readFields) &&
-             data.readAt is map &&
-             data.readAt.size() <= 5000 &&
+    function isValidUserProfile(data) {
+      let profileFields = [
+        'email',
+        'username',
+        'displayName',
+        'photoURL',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(profileFields) &&
+             hasRequiredFields(profileFields) &&
+             data.email is string &&
+             data.email.size() <= 320 &&
+             data.email.lower() == request.auth.token.email.lower() &&
+             data.username is string &&
+             (data.username == '' || (
+               data.username.size() >= 2 &&
+               data.username.size() <= 24 &&
+               data.username.matches('^[A-Za-z0-9._-]+$')
+             )) &&
+             data.displayName is string &&
+             data.displayName.size() <= 100 &&
+             data.photoURL is string &&
+             data.photoURL.size() <= 500 &&
+             (data.photoURL == '' || isValidUrl(data.photoURL)) &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
+    }
+
+    function isValidNotificationCreate(data) {
+      let notifFields = [
+        'recipientEmail',
+        'senderUid',
+        'senderEmail',
+        'senderName',
+        'senderPhoto',
+        'type',
+        'itemType',
+        'itemId',
+        'itemTitle',
+        'notePreview',
+        'read',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(notifFields) &&
+             hasRequiredFields(notifFields) &&
+             data.recipientEmail is string &&
+             data.recipientEmail.size() >= 3 &&
+             data.recipientEmail.size() <= 320 &&
+             data.recipientEmail == data.recipientEmail.lower() &&
+             data.recipientEmail != request.auth.token.email.lower() &&
+             data.senderUid is string &&
+             data.senderUid == request.auth.uid &&
+             data.senderEmail is string &&
+             data.senderEmail.size() <= 320 &&
+             data.senderEmail.lower() == request.auth.token.email.lower() &&
+             data.senderName is string &&
+             data.senderName.size() >= 1 &&
+             data.senderName.size() <= 100 &&
+             data.senderPhoto is string &&
+             data.senderPhoto.size() <= 500 &&
+             (data.senderPhoto == '' || isValidUrl(data.senderPhoto)) &&
+             data.type is string &&
+             data.type in ['reply', 'mention'] &&
+             data.itemType is string &&
+             data.itemType in ['movie', 'show'] &&
+             data.itemId is int &&
+             data.itemId > 0 &&
+             data.itemTitle is string &&
+             data.itemTitle.size() >= 1 &&
+             data.itemTitle.size() <= 200 &&
+             data.notePreview is string &&
+             data.notePreview.size() >= 1 &&
+             data.notePreview.size() <= 200 &&
+             data.read is bool &&
+             data.read == false &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
+    }
+
+    function isValidNotificationUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+             request.resource.data.read is bool;
     }
 
     // ===============================================================
@@ -233,12 +330,25 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
-    match /user_note_reads/{uid} {
-      allow get: if isOwner(uid);
-      allow list: if false;
-      allow create, update: if isOwner(uid) &&
-                               isValidUserNoteReads(request.resource.data);
-      allow delete: if isOwner(uid);
+    match /user_profiles/{email} {
+      // Allowlisted users can read the small member directory for @mentions
+      allow read: if isAllowedUser();
+      allow create, update: if isAllowedUser() &&
+                               request.auth.token.email.lower() == email &&
+                               isValidUserProfile(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isAllowedUser() &&
+                     resource.data.recipientEmail == request.auth.token.email.lower();
+      allow create: if isAllowedUser() &&
+                       isValidNotificationCreate(request.resource.data);
+      allow update: if isAllowedUser() &&
+                       resource.data.recipientEmail == request.auth.token.email.lower() &&
+                       isValidNotificationUpdate();
+      allow delete: if isAllowedUser() &&
+                       resource.data.recipientEmail == request.auth.token.email.lower();
     }
 
     // Default deny all other paths

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Droplet, EyeOff, Link2, LogIn, LogOut, Monitor, Moon, Palette, Sun, SunMoon, Unlink, UserCheck } from 'lucide-react';
+import { AtSign, Check, Droplet, EyeOff, Link2, LogIn, LogOut, Monitor, Moon, Palette, Sun, SunMoon, Unlink, UserCheck } from 'lucide-react';
 import { AccentColor, ThemeMode, TvQualityMode } from '../types';
 import { AuthUser } from '../utils/firebase';
 import { extractServerId } from '../utils/plex';
@@ -32,6 +32,8 @@ interface SettingsViewProps {
   user: AuthUser | null;
   canWriteNotes: boolean;
   authError: string | null;
+  username: string;
+  onSaveUsername: (username: string) => Promise<void>;
   onSignIn: () => void;
   onSignOut: () => void;
 }
@@ -51,15 +53,44 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   user,
   canWriteNotes,
   authError,
+  username,
+  onSaveUsername,
   onSignIn,
   onSignOut,
 }) => {
   const [plexInput, setPlexInput] = useState(plexServerId);
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [usernameInput, setUsernameInput] = useState(username);
+  const [usernameFeedback, setUsernameFeedback] = useState<string | null>(null);
+  const [savingUsername, setSavingUsername] = useState(false);
 
   useEffect(() => {
     setPlexInput(plexServerId);
   }, [plexServerId]);
+
+  useEffect(() => {
+    setUsernameInput(username);
+  }, [username]);
+
+  async function handleSaveUsername() {
+    const clean = usernameInput.trim().replace(/^@+/, '');
+    if (clean && !/^[A-Za-z0-9._-]{2,24}$/.test(clean)) {
+      setUsernameFeedback('Use 2–24 letters, numbers, dots, underscores, or hyphens.');
+      return;
+    }
+    setSavingUsername(true);
+    setUsernameFeedback(null);
+    try {
+      await onSaveUsername(clean);
+      setUsernameInput(clean);
+      setUsernameFeedback('✓ Saved');
+      setTimeout(() => setUsernameFeedback(null), 2000);
+    } catch (err) {
+      setUsernameFeedback(err instanceof Error ? err.message : 'Failed to save username');
+    } finally {
+      setSavingUsername(false);
+    }
+  }
 
   function handleSave() {
     const id = extractServerId(plexInput);
@@ -160,6 +191,62 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {authError && (
           <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-error)' }}>
             {authError}
+          </div>
+        )}
+
+        {user && canWriteNotes && (
+          <div
+            style={{
+              borderTop: '1px solid var(--md-sys-color-outline-variant)',
+              paddingTop: 14,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600 }}>
+              <AtSign size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Username (for @mentions)</span>
+            </div>
+            <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+              {username
+                ? `Others can tag you as @${username}`
+                : `Optional — if left blank, others can tag you with @${user.email}`}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="m3-text-field"
+                style={{ flex: 1, minWidth: 180 }}
+                placeholder="e.g. ale"
+                maxLength={24}
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSaveUsername();
+                }}
+              />
+              <button
+                type="button"
+                className="m3-tonal-btn"
+                disabled={savingUsername}
+                onClick={handleSaveUsername}
+              >
+                Save Username
+              </button>
+            </div>
+            {usernameFeedback && (
+              <div
+                style={{
+                  fontSize: 12,
+                  color: usernameFeedback.startsWith('✓')
+                    ? 'var(--md-sys-color-tertiary)'
+                    : 'var(--md-sys-color-error)',
+                }}
+              >
+                {usernameFeedback}
+              </div>
+            )}
           </div>
         )}
       </section>

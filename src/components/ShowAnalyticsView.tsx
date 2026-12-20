@@ -4,7 +4,7 @@ import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../t
 import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
-import { AuthUser, MediaNote } from '../utils/firebase';
+import { AuthUser, MediaNote, UserProfile } from '../utils/firebase';
 import { NotesSection } from './NotesSection';
 
 interface ShowAnalyticsViewProps {
@@ -14,6 +14,7 @@ interface ShowAnalyticsViewProps {
   notes: MediaNote[];
   user: AuthUser | null;
   canWriteNotes: boolean;
+  allProfiles: UserProfile[];
   onRequestSignIn: () => void;
 }
 
@@ -55,6 +56,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   notes,
   user,
   canWriteNotes,
+  allProfiles,
   onRequestSignIn,
 }) => {
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
@@ -271,9 +273,11 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
       <NotesSection
         itemType="show"
         itemId={show.metadata_id}
+        itemTitle={show.title}
         notes={notes}
         user={user}
         canWrite={canWriteNotes}
+        allProfiles={allProfiles}
         onRequestSignIn={onRequestSignIn}
       />
 
