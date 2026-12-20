@@ -752,8 +752,8 @@ export default function App() {
             { key: 'size_gb', label: 'SIZE', width: '21%', align: 'right', render: (m) => `${m.size_gb.toFixed(1)} GB` },
             {
               key: 'resolution',
-              label: 'QUALITY',
-              width: '23%',
+              label: 'RESOLUTION',
+              width: '25%',
               align: 'right',
               render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span>,
             },
@@ -785,9 +785,9 @@ export default function App() {
               },
             },
             { key: 'year', label: 'YEAR', width: '6%', align: 'right', render: (m) => m.year ?? '—' },
-            { key: 'file', label: 'FILENAME', width: '31%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
+            { key: 'file', label: 'FILENAME', width: '30%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
             { key: 'size_gb', label: 'SIZE (GB)', width: '8%', align: 'right', render: (m) => m.size_gb.toFixed(2) },
-            { key: 'resolution', label: 'QUALITY', width: '6%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
+            { key: 'resolution', label: 'RESOLUTION', width: '7%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
             {
               key: 'video_codec',
               label: 'CODEC',
@@ -851,15 +851,15 @@ export default function App() {
                 );
               },
             },
-            { key: 'folder', label: 'FOLDER', width: '21%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
+            { key: 'folder', label: 'FOLDER', width: '20%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
             { key: 'seasons', label: '#SEASONS', width: '7%', align: 'right', render: (s) => s.seasons },
             { key: 'episodes', label: '#EPISODES', width: '8%', align: 'right', render: (s) => s.episodes.toLocaleString() },
             { key: 'size_gb', label: 'SIZE (GB)', width: '9%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
             { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '9%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
             {
               key: 'resolution',
-              label: 'QUALITY',
-              width: '7%',
+              label: 'RESOLUTION',
+              width: '8%',
               render: (s) => {
                 const q = getShowQuality(s);
                 return <span className={qualityBadgeClass(q)}>{q}</span>;
