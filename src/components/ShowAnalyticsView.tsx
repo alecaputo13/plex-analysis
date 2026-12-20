@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
@@ -24,6 +24,14 @@ const CODEC_COLORS: Record<string, string> = {
   av1: '#e09f5a',
   mpeg4: '#9a8c7a',
 };
+
+const QUALITY_COLORS: Record<string, string> = {
+  '4K': '#f6bd41',
+  FHD: '#dac4a0',
+  HD: '#b4cfab',
+  SD: '#8a8275',
+};
+const QUALITY_ORDER = ['SD', 'HD', 'FHD', '4K'];
 
 function makeNiceTicks(maxVal: number, count = 4): { ticks: number[]; niceMax: number } {
   if (maxVal <= 0) return { ticks: [0], niceMax: 1 };
@@ -55,6 +63,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
   const [epTracks, setEpTracks] = useState<MediaStreamRow[]>([]);
   const [hoveredSeason, setHoveredSeason] = useState<ShowSeasonAnalytics | null>(null);
+  const [barMode, setBarMode] = useState<'codec' | 'quality'>('codec');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -124,6 +133,26 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
     }
     return Array.from(set);
   }, [seasons]);
+
+  const { seasonQualityCounts, allQualities } = useMemo(() => {
+    const bySeason = new Map<number, Record<string, number>>();
+    const present = new Set<string>();
+    for (const ep of episodes) {
+      const q = ep.resolution || 'SD';
+      present.add(q);
+      let rec = bySeason.get(ep.season_num);
+      if (!rec) {
+        rec = {};
+        bySeason.set(ep.season_num, rec);
+      }
+      rec[q] = (rec[q] || 0) + 1;
+    }
+    const ordered = QUALITY_ORDER.filter((q) => present.has(q));
+    for (const q of present) {
+      if (!ordered.includes(q)) ordered.push(q);
+    }
+    return { seasonQualityCounts: bySeason, allQualities: ordered };
+  }, [episodes]);
 
   const epsScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.episodes), 1), 4), [seasons]);
   const sizeScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.size_gb), 1), 4), [seasons]);
@@ -516,15 +545,47 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
           {/* Right: Horizontally Scrollable Season Charts with Clear Labeled Axes */}
           <div className="show-charts-col">
             <div className="m3-card" style={{ height: 'auto', minHeight: 245 }}>
-              <div className="m3-card-header">
-                <span className="m3-card-title">Episodes per Season by Codec</span>
-                <div style={{ display: 'flex', gap: 10, fontSize: 11.5 }}>
-                  {allCodecs.map((c) => (
-                    <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                      <span className="legend-dot" style={{ background: CODEC_COLORS[c] || '#9a8c7a' }} />
-                      {c}
-                    </span>
-                  ))}
+              <div className="m3-card-header" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <span className="m3-card-title">
+                  Episodes per Season by {barMode === 'codec' ? 'Codec' : 'Quality'}
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 10, fontSize: 11.5 }}>
+                    {(barMode === 'codec' ? allCodecs : allQualities).map((key) => (
+                      <span key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                        <span
+                          className="legend-dot"
+                          style={{
+                            background:
+                              barMode === 'codec'
+                                ? CODEC_COLORS[key] || '#9a8c7a'
+                                : QUALITY_COLORS[key] || '#9a8c7a',
+                          }}
+                        />
+                        {key}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="m3-segmented" role="group" aria-label="Season bar chart grouping">
+                    <button
+                      type="button"
+                      className={`m3-seg-btn ${barMode === 'codec' ? 'active' : ''}`}
+                      style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
+                      onClick={() => setBarMode('codec')}
+                    >
+                      {barMode === 'codec' && <Check size={12} />}
+                      <span>Codec</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`m3-seg-btn ${barMode === 'quality' ? 'active' : ''}`}
+                      style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
+                      onClick={() => setBarMode('quality')}
+                    >
+                      {barMode === 'quality' && <Check size={12} />}
+                      <span>Quality</span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div style={{ overflowX: 'auto', flex: 1 }}>
@@ -543,24 +604,27 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                   {seasons.map((s, idx) => {
                     const x = padL + idx * slotW + (slotW - barW) / 2;
                     let yOffset = padT + plotH;
+                    const seriesKeys = barMode === 'codec' ? allCodecs : allQualities;
+                    const countsMap = barMode === 'codec' ? s.codecs : seasonQualityCounts.get(s.season_num) || {};
+                    const colorMap = barMode === 'codec' ? CODEC_COLORS : QUALITY_COLORS;
                     return (
                       <g key={s.season_num}>
-                        {allCodecs.map((codec) => {
-                          const cnt = s.codecs[codec] || 0;
+                        {seriesKeys.map((seriesKey) => {
+                          const cnt = countsMap[seriesKey] || 0;
                           if (!cnt) return null;
                           const h = (cnt / epsScale.niceMax) * plotH;
                           yOffset -= h;
                           return (
                             <rect
-                              key={codec}
+                              key={seriesKey}
                               x={x}
                               y={yOffset}
                               width={barW}
                               height={h}
                               rx="3"
-                              fill={CODEC_COLORS[codec] || '#9a8c7a'}
+                              fill={colorMap[seriesKey] || '#9a8c7a'}
                             >
-                              <title>{`Season ${s.season_num} (${codec}): ${cnt} episodes`}</title>
+                              <title>{`Season ${s.season_num} (${seriesKey}): ${cnt} episodes`}</title>
                             </rect>
                           );
                         })}
