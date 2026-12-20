@@ -309,34 +309,35 @@ export function subscribeToNotifications(
   const email = userEmail.toLowerCase();
   const q = query(
     collection(db, 'notifications'),
-    where('recipientEmail', '==', email),
-    orderBy('createdAt', 'desc')
+    where('recipientEmail', '==', email)
   );
   return onSnapshot(
     q,
     (snap) => {
-      const list: AppNotification[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          recipientEmail: String(data.recipientEmail || ''),
-          senderUid: String(data.senderUid || ''),
-          senderEmail: String(data.senderEmail || ''),
-          senderName: String(data.senderName || 'Someone'),
-          senderPhoto: String(data.senderPhoto || ''),
-          type: data.type === 'mention' ? 'mention' : 'reply',
-          itemType: data.itemType === 'show' ? 'show' : 'movie',
-          itemId: Number(data.itemId) || 0,
-          itemTitle: String(data.itemTitle || ''),
-          notePreview: String(data.notePreview || ''),
-          read: Boolean(data.read),
-          createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
-        };
-      });
+      const list: AppNotification[] = snap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            recipientEmail: String(data.recipientEmail || ''),
+            senderUid: String(data.senderUid || ''),
+            senderEmail: String(data.senderEmail || ''),
+            senderName: String(data.senderName || 'Someone'),
+            senderPhoto: String(data.senderPhoto || ''),
+            type: (data.type === 'mention' ? 'mention' : 'reply') as 'reply' | 'mention',
+            itemType: (data.itemType === 'show' ? 'show' : 'movie') as 'movie' | 'show',
+            itemId: Number(data.itemId) || 0,
+            itemTitle: String(data.itemTitle || ''),
+            notePreview: String(data.notePreview || ''),
+            read: Boolean(data.read),
+            createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
+          };
+        })
+        .toSorted((a, b) => (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now()));
       onData(list);
     },
-    () => {
-      onData([]);
+    (err) => {
+      console.error('Notifications listener error:', err);
     }
   );
 }
