@@ -587,7 +587,7 @@ export default function App() {
         if (tmdbFromUrl) {
           if (m.tmdb_id !== tmdbFromUrl) return false;
         } else {
-          const hay = `${m.title} ${m.original_title || ''} ${m.collection || ''} ${m.file} ${m.year || ''} ${m.video_codec || ''} ${m.resolution} ${m.tmdb_id || ''}`.toLowerCase();
+          const hay = `${m.title} ${m.original_title || ''} ${m.collection || ''} ${m.file} ${m.tmdb_id || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
       }
@@ -654,7 +654,7 @@ export default function App() {
         if (tmdbFromUrl) {
           if (s.tmdb_id !== tmdbFromUrl) return false;
         } else {
-          const hay = `${s.title} ${s.original_title || ''} ${s.folder || ''} ${s.year || ''} ${s.studio || ''} ${getShowCodec(s)} ${getShowQuality(s)} ${s.tmdb_id || ''}`.toLowerCase();
+          const hay = `${s.title} ${s.original_title || ''} ${s.folder || ''} ${s.tmdb_id || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
       }
@@ -1312,8 +1312,8 @@ export default function App() {
                   type="text"
                   placeholder={
                     page === 'movies'
-                      ? 'Search title, filename, collection, year...'
-                      : 'Search show, folder, season, filename...'
+                      ? 'Search title, original title, collection, filename, TMDB...'
+                      : 'Search show, original title, folder, TMDB...'
                   }
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
