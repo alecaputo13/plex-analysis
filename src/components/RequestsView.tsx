@@ -1411,25 +1411,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifySelf: 'end', flexWrap: 'wrap' }}>
-          {user && canWrite ? (
-            <>
-              <button type="button" className="m3-primary-btn" onClick={() => openNewDialog('movie')}>
-                <Plus size={15} />
-                <Film size={14} />
-                <span>Add Movie</span>
-              </button>
-              <button type="button" className="m3-primary-btn" onClick={() => openNewDialog('show')}>
-                <Plus size={15} />
-                <Tv size={14} />
-                <span>Add TV Show</span>
-              </button>
-            </>
-          ) : !user ? (
-            <button type="button" className="m3-tonal-btn" onClick={onRequestSignIn}>
-              Sign in to add request
-            </button>
-          ) : null}
-
           {user && canWrite && (
             <NotificationBell
               notifications={notifications}
@@ -1582,6 +1563,30 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
       </div>
+
+      {/* Center-bottom Floating Action Dock */}
+      {((user && canWrite) || !user) && (
+        <div className="req-fab-dock" role="region" aria-label="Create request">
+          {user && canWrite ? (
+            <>
+              <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('movie')}>
+                <Plus size={15} />
+                <Film size={15} />
+                <span>Request Movie</span>
+              </button>
+              <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('show')}>
+                <Plus size={15} />
+                <Tv size={15} />
+                <span>Request TV Show</span>
+              </button>
+            </>
+          ) : (
+            <button type="button" className="m3-tonal-btn req-fab-btn" onClick={onRequestSignIn}>
+              Sign in to add request
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Native Top-Layer Modal Dialog for Creating / Editing a Request */}
       <dialog
