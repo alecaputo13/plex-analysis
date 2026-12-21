@@ -1847,6 +1847,14 @@ dialog.m3-native-dialog::backdrop {
   border-color: transparent;
 }
 
+.platform-badge.raiplay,
+.platform-btn.raiplay,
+.platform-option.raiplay.active {
+  background: linear-gradient(135deg, #4f46e5 0%, #1e1b4b 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
 .platform-badge.none {
   color: var(--md-sys-color-on-surface-variant);
   padding: 0;
@@ -1880,17 +1888,11 @@ dialog.m3-native-dialog::backdrop {
 
 .platform-picker {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 7px;
 }
 
-@media (max-width: 560px) {
-  .platform-picker {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 390px) {
+@media (max-width: 420px) {
   .platform-picker {
     grid-template-columns: repeat(2, 1fr);
   }

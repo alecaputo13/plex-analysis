@@ -511,7 +511,15 @@ export function subscribeToAllRequests(
         .map((d) => {
           const data = d.data();
           const mediaType: RequestMediaType = data.mediaType === 'show' ? 'show' : 'movie';
-          const validPlatforms: StreamingPlatform[] = ['netflix', 'prime', 'apple', 'disney', 'nowtv', 'none'];
+          const validPlatforms: StreamingPlatform[] = [
+            'netflix',
+            'prime',
+            'apple',
+            'disney',
+            'nowtv',
+            'raiplay',
+            'none',
+          ];
           const platform: StreamingPlatform = validPlatforms.includes(data.platform) ? data.platform : 'none';
           const validPriorities: RequestPriority[] = ['low', 'medium', 'high'];
           const priority: RequestPriority = validPriorities.includes(data.priority) ? data.priority : 'medium';

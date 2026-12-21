@@ -227,7 +227,7 @@ export type TvFilterKey =
   | 'has_notes';
 
 export type RequestMediaType = 'movie' | 'show';
-export type StreamingPlatform = 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'none';
+export type StreamingPlatform = 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'raiplay' | 'none';
 export type RequestPriority = 'low' | 'medium' | 'high';
 export type RequestAction = 'new' | 'replace';
 export type RequestStatus = 'IN_PROGRESS' | 'DONE' | 'ARCHIVED';

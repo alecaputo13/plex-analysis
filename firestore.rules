@@ -20,7 +20,7 @@ rules_version = '2';
 // Fields (all required, no extraneous fields allowed):
 //   - mediaType:   string    (immutable, enum: 'movie' | 'show')
 //   - title:       string    (1..200 chars)
-//   - platform:    string    (enum: 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'none')
+//   - platform:    string    (enum: 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'raiplay' | 'none')
 //   - platformUrl: string    (<= 1000 chars; if platform == 'none': '' or valid http/https URL;
 //                             if platform != 'none': 8..1000 chars and valid http/https URL)
 //   - tmdbUrl:     string    (0..500 chars, '' or valid http/https URL)
@@ -189,7 +189,7 @@ service cloud.firestore {
              data.title.size() >= 1 &&
              data.title.size() <= 200 &&
              data.platform is string &&
-             data.platform in ['netflix', 'prime', 'apple', 'disney', 'nowtv', 'none'] &&
+             data.platform in ['netflix', 'prime', 'apple', 'disney', 'nowtv', 'raiplay', 'none'] &&
              data.platformUrl is string &&
              data.platformUrl.size() <= 1000 &&
              (

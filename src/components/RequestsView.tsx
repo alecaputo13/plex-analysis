@@ -64,6 +64,7 @@ const PLATFORM_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; label: stri
   { value: 'apple', label: 'Apple TV', shortLabel: 'Apple TV', dotColor: '#64748b' },
   { value: 'disney', label: 'Disney+', shortLabel: 'Disney+', dotColor: '#2563eb' },
   { value: 'nowtv', label: 'NOW TV', shortLabel: 'NOW TV', dotColor: '#00c896' },
+  { value: 'raiplay', label: 'RaiPlay', shortLabel: 'RaiPlay', dotColor: '#4f46e5' },
 ];
 
 const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
@@ -72,6 +73,7 @@ const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
   apple: 'Apple TV',
   disney: 'Disney+',
   nowtv: 'NOW TV',
+  raiplay: 'RaiPlay',
   none: '—',
 };
 
