@@ -63,15 +63,6 @@ import { describeMovieIssues, describeShowIssues } from '../utils/diagnostics';
 import { buildPlexUrl } from '../utils/plex';
 import { useIsMobile } from '../utils/useIsMobile';
 
-const PLATFORM_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; label: string; shortLabel: string; dotColor: string }[] = [
-  { value: 'netflix', label: 'Netflix', shortLabel: 'Netflix', dotColor: '#e50914' },
-  { value: 'prime', label: 'Amazon Prime', shortLabel: 'Prime', dotColor: '#00a8e1' },
-  { value: 'apple', label: 'Apple TV', shortLabel: 'Apple TV', dotColor: '#64748b' },
-  { value: 'disney', label: 'Disney+', shortLabel: 'Disney+', dotColor: '#2563eb' },
-  { value: 'nowtv', label: 'NOW TV', shortLabel: 'NOW TV', dotColor: '#00c896' },
-  { value: 'raiplay', label: 'RaiPlay', shortLabel: 'RaiPlay', dotColor: '#4f46e5' },
-];
-
 const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
   netflix: 'Netflix',
   prime: 'Amazon Prime',
@@ -81,6 +72,34 @@ const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
   raiplay: 'RaiPlay',
   none: '—',
 };
+
+function detectPlatformFromUrl(rawUrl: string): StreamingPlatform {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return 'none';
+  let host = '';
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    host = parsed.hostname.toLowerCase();
+  } catch {
+    host = trimmed.toLowerCase();
+  }
+  if (host.includes('netflix.')) return 'netflix';
+  if (host.includes('primevideo.') || host.includes('amazon.')) return 'prime';
+  if (host.includes('tv.apple.com') || host.includes('apple.com')) return 'apple';
+  if (host.includes('disneyplus.') || host.includes('disney.') || host.includes('hotstar.')) return 'disney';
+  if (host.includes('nowtv.') || host.includes('now.sky.')) return 'nowtv';
+  if (host.includes('raiplay.')) return 'raiplay';
+  return 'none';
+}
+
+function extractDomainLabel(rawUrl: string): string {
+  try {
+    const host = new URL(rawUrl).hostname.replace(/^www\./i, '');
+    return host || 'Link';
+  } catch {
+    return 'Link';
+  }
+}
 
 const ALL_SEASONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
@@ -200,7 +219,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [editingRequest, setEditingRequest] = useState<MediaRequest | null>(null);
   const [formMediaType, setFormMediaType] = useState<RequestMediaType>('movie');
   const [formTitle, setFormTitle] = useState('');
-  const [formPlatform, setFormPlatform] = useState<StreamingPlatform>('none');
   const [formPlatformUrl, setFormPlatformUrl] = useState('');
   const [formTmdbRaw, setFormTmdbRaw] = useState('');
   const [formPriority, setFormPriority] = useState<RequestPriority>('medium');
@@ -335,6 +353,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     };
   }, []);
 
+  const formDetectedPlatform = useMemo(
+    () => detectPlatformFromUrl(formPlatformUrl),
+    [formPlatformUrl]
+  );
+
   // Live TMDB check inside the modal form
   const formParsedTmdb = useMemo(
     () => parseTmdbInput(formTmdbRaw, formMediaType),
@@ -371,7 +394,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setEditingRequest(null);
     setFormMediaType(mediaType);
     setFormTitle('');
-    setFormPlatform('none');
     setFormPlatformUrl('');
     setFormTmdbRaw('');
     setFormPriority('medium');
@@ -393,7 +415,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setEditingRequest(req);
     setFormMediaType(req.mediaType);
     setFormTitle(req.title);
-    setFormPlatform(req.platform);
     setFormPlatformUrl(req.platformUrl);
     setFormTmdbRaw(req.tmdbUrl || req.tmdbId);
     setFormPriority(req.priority);
@@ -443,11 +464,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     }
 
     const cleanPlatformUrl = formPlatformUrl.trim();
-    if (formPlatform !== 'none') {
-      if (!cleanPlatformUrl || !/^https?:\/\/.+/i.test(cleanPlatformUrl)) {
-        setFormError('A valid http:// or https:// streaming URL is required when a platform is selected.');
-        return;
-      }
+    if (cleanPlatformUrl && !/^https?:\/\/.+/i.test(cleanPlatformUrl)) {
+      setFormError('Enter a valid http:// or https:// streaming URL, or leave it blank.');
+      return;
     }
 
     if (!formTmdbRaw.trim() || !formParsedTmdb.tmdbUrl) {
@@ -468,8 +487,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const payload: MediaRequestInput = {
       mediaType: formMediaType,
       title: cleanTitle,
-      platform: formPlatform,
-      platformUrl: formPlatform === 'none' ? '' : cleanPlatformUrl,
+      platform: cleanPlatformUrl ? detectPlatformFromUrl(cleanPlatformUrl) : 'none',
+      platformUrl: cleanPlatformUrl,
       tmdbUrl: formParsedTmdb.tmdbUrl,
       tmdbId: formParsedTmdb.tmdbId,
       priority: formPriority,
@@ -507,7 +526,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         if (keepOpenForAnother) {
           setFormTitle('');
           setFormTmdbRaw('');
-          setFormPlatform('none');
           setFormPlatformUrl('');
           setFormAction('new');
           setFormSeasons([1]);
@@ -759,10 +777,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               label: 'PLATFORM',
               width: '12%',
               render: (r) =>
-                r.platform === 'none' ? (
-                  <span className="platform-badge none">—</span>
-                ) : (
+                r.platform !== 'none' ? (
                   <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
+                ) : r.platformUrl ? (
+                  <span className="platform-badge none" title={r.platformUrl}>
+                    {extractDomainLabel(r.platformUrl)}
+                  </span>
+                ) : (
+                  <span className="platform-badge none">—</span>
                 ),
             },
             {
@@ -1066,15 +1088,18 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
             )}
 
-            {req.platform !== 'none' && req.platformUrl && (
+            {req.platformUrl && (
               <a
                 href={req.platformUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`platform-btn ${req.platform}`}
+                className={req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'}
+                style={req.platform === 'none' ? { height: 34, fontSize: 12.5, padding: '0 13px' } : undefined}
               >
                 <ExternalLink size={14} />
-                Open on {PLATFORM_LABELS[req.platform]}
+                {req.platform !== 'none'
+                  ? `Open on ${PLATFORM_LABELS[req.platform]}`
+                  : `Open on ${extractDomainLabel(req.platformUrl)}`}
               </a>
             )}
 
@@ -1535,68 +1560,43 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
             </div>
 
-            {/* 4. Optional Streaming Platform (click active pill to deselect) + Always-mounted URL field so dialog size never jumps */}
+            {/* 4. Optional Streaming URL — platform is auto-detected from the URL */}
             <div className="m3-field">
-              <span className="m3-field-label">Streaming Platform</span>
-              <div className="platform-picker" role="group" aria-label="Streaming platform">
-                {PLATFORM_OPTIONS.map((opt) => {
-                  const active = formPlatform === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      className={`platform-option ${opt.value} ${active ? 'active' : ''}`}
-                      onClick={() => {
-                        if (active) {
-                          setFormPlatform('none');
-                          setFormPlatformUrl('');
-                        } else {
-                          setFormPlatform(opt.value);
-                        }
-                        setFormError(null);
-                      }}
-                    >
-                      {active ? (
-                        <Check size={13} strokeWidth={3} />
-                      ) : (
-                        <span className="platform-dot" style={{ background: opt.dotColor }} />
-                      )}
-                      <span>{opt.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="m3-field" style={{ opacity: formPlatform === 'none' ? 0.5 : 1, transition: 'opacity 0.15s ease' }}>
               <label htmlFor={`${dialogId}-platform-url`} className="m3-field-label">
-                {formPlatform === 'none' ? 'Streaming URL' : `${PLATFORM_LABELS[formPlatform]} URL`}{' '}
-                {formPlatform !== 'none' && (
-                  <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                )}
+                Streaming URL
               </label>
-              <input
-                id={`${dialogId}-platform-url`}
-                name="platformUrl"
-                type="url"
-                className="m3-text-field"
-                required={formPlatform !== 'none'}
-                disabled={formPlatform === 'none'}
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder={
-                  formPlatform === 'none'
-                    ? 'Select a streaming platform above to add its link'
-                    : `https://...`
-                }
-                value={formPlatformUrl}
-                onChange={(e) => {
-                  setFormPlatformUrl(e.target.value);
-                  setFormError(null);
-                }}
-              />
+              <div className="tmdb-input-wrap">
+                <input
+                  id={`${dialogId}-platform-url`}
+                  name="platformUrl"
+                  type="url"
+                  className="m3-text-field"
+                  style={{ width: '100%', paddingRight: formPlatformUrl.trim() ? 116 : 12 }}
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="https://www.netflix.com/title/..."
+                  value={formPlatformUrl}
+                  onChange={(e) => {
+                    setFormPlatformUrl(e.target.value);
+                    setFormError(null);
+                  }}
+                />
+                {formPlatformUrl.trim() && (
+                  <span
+                    className={`platform-badge ${formDetectedPlatform} url-detected-badge`}
+                    title={
+                      formDetectedPlatform !== 'none'
+                        ? `Detected platform: ${PLATFORM_LABELS[formDetectedPlatform]}`
+                        : 'Custom streaming link'
+                    }
+                  >
+                    {formDetectedPlatform !== 'none'
+                      ? PLATFORM_LABELS[formDetectedPlatform]
+                      : extractDomainLabel(formPlatformUrl.trim())}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* 5. Languages — Unified fixed-height 5x3 grid of top 15 DB languages + inline search */}

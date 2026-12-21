@@ -572,7 +572,7 @@ export async function createMediaRequest(
     mediaType: input.mediaType,
     title: input.title.trim().slice(0, 200),
     platform: input.platform,
-    platformUrl: input.platform === 'none' ? '' : input.platformUrl.trim().slice(0, 1000),
+    platformUrl: input.platformUrl.trim().slice(0, 1000),
     tmdbUrl: input.tmdbUrl.trim().slice(0, 500),
     tmdbId: input.tmdbId.trim().slice(0, 32),
     priority: input.priority,
@@ -607,7 +607,7 @@ export async function updateMediaRequest(
   await updateDoc(doc(db, 'requests', existing.id), {
     title: input.title.trim().slice(0, 200),
     platform: input.platform,
-    platformUrl: input.platform === 'none' ? '' : input.platformUrl.trim().slice(0, 1000),
+    platformUrl: input.platformUrl.trim().slice(0, 1000),
     tmdbUrl: input.tmdbUrl.trim().slice(0, 500),
     tmdbId: input.tmdbId.trim().slice(0, 32),
     priority: input.priority,

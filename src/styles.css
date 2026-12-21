@@ -1682,6 +1682,18 @@ dialog.m3-native-dialog::backdrop {
   transform: translateY(0);
 }
 
+.url-detected-badge {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .m3-select {
   height: 40px;
   padding: 0 12px;
