@@ -609,11 +609,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     await submitRequest(false);
   }
 
-  function isRequestInLibrary(r: MediaRequest): boolean {
-    if (!r.tmdbId) return false;
-    return r.mediaType === 'movie' ? moviesByTmdb.has(r.tmdbId) : showsByTmdb.has(r.tmdbId);
-  }
-
   const counts = useMemo(() => {
     const byPlatform: Record<Exclude<StreamingPlatform, 'none'>, number> = {
       netflix: 0,
@@ -845,22 +840,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '28%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
-                const inLib = isRequestInLibrary(r);
                 return (
                   <span title={r.title}>
                     <strong style={{ fontWeight: 600 }}>{r.title}</strong>
                     {r.mediaType === 'show' && r.seasons.length > 0 && (
                       <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
                         ({formatSeasonsCompact(r.seasons)})
-                      </span>
-                    )}
-                    {inLib && (
-                      <span
-                        className="check-chip warn"
-                        style={{ marginLeft: 7, padding: '1px 7px', fontSize: 10.5 }}
-                        title="Matched in Plex library via TMDB ID"
-                      >
-                        In Plex
                       </span>
                     )}
                     {noteCnt > 0 && (
