@@ -1619,6 +1619,18 @@ dialog.m3-native-dialog::backdrop {
   position: relative;
   display: flex;
   align-items: center;
+  z-index: 1;
+}
+
+.tmdb-input-wrap:hover,
+.tmdb-input-wrap:focus-within {
+  z-index: 40;
+}
+
+.m3-form-grid:has(.tmdb-status-badge:hover),
+.m3-form-grid:has(.tmdb-status-badge:focus-visible) {
+  position: relative;
+  z-index: 40;
 }
 
 .tmdb-status-badge {
@@ -1634,6 +1646,7 @@ dialog.m3-native-dialog::backdrop {
   justify-content: center;
   cursor: help;
   outline: none;
+  z-index: 5;
 }
 
 .tmdb-status-badge.found {
