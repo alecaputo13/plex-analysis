@@ -180,7 +180,16 @@ function statusLabel(st: RequestStatus): string {
   return st;
 }
 
-type RequestExtraFilter = 'movies' | 'shows' | 'high' | 'replace' | 'in_library' | 'has_notes';
+const PLATFORM_FILTER_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; label: string; dotColor: string }[] = [
+  { value: 'netflix', label: 'Netflix', dotColor: '#e50914' },
+  { value: 'prime', label: 'Prime', dotColor: '#00a8e1' },
+  { value: 'apple', label: 'Apple TV', dotColor: '#64748b' },
+  { value: 'disney', label: 'Disney+', dotColor: '#2563eb' },
+  { value: 'nowtv', label: 'NOW TV', dotColor: '#00c896' },
+  { value: 'raiplay', label: 'RaiPlay', dotColor: '#4f46e5' },
+];
+
+type RequestExtraFilter = 'movies' | 'shows' | 'new_upload' | 'replace';
 
 interface RequestsViewProps {
   requests: MediaRequest[];
@@ -226,6 +235,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     () => new Set<RequestStatus>(['OPEN', 'IN_PROGRESS'])
   );
   const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(new Set());
+  const [platformFilters, setPlatformFilters] = useState<Set<StreamingPlatform>>(new Set());
   const [sortKey, setSortKey] = useState<string>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
@@ -291,6 +301,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       return next;
     });
     setExtraFilters(new Set());
+    setPlatformFilters(new Set());
     setSearch('');
     setExpandedReqId(target.id);
     onClearFocusedRequest();
@@ -580,6 +591,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }
 
   const counts = useMemo(() => {
+    const byPlatform: Record<Exclude<StreamingPlatform, 'none'>, number> = {
+      netflix: 0,
+      prime: 0,
+      apple: 0,
+      disney: 0,
+      nowtv: 0,
+      raiplay: 0,
+    };
     const c = {
       open: 0,
       inProgress: 0,
@@ -590,10 +609,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       newActive: 0,
       movies: 0,
       shows: 0,
-      highAll: 0,
+      newUploadAll: 0,
       replaceAll: 0,
-      inLibrary: 0,
-      hasNotes: 0,
+      byPlatform,
     };
     for (const r of requests) {
       if (r.status === 'OPEN' || r.status === 'IN_PROGRESS') {
@@ -609,13 +627,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       }
       if (r.mediaType === 'movie') c.movies++;
       else c.shows++;
-      if (r.priority === 'high') c.highAll++;
       if (r.action === 'replace') c.replaceAll++;
-      if (isRequestInLibrary(r)) c.inLibrary++;
-      if (notesByKey.has(`request:${r.id}`)) c.hasNotes++;
+      else c.newUploadAll++;
+      if (r.platform !== 'none') {
+        c.byPlatform[r.platform]++;
+      }
     }
     return c;
-  }, [requests, moviesByTmdb, showsByTmdb, notesByKey]);
+  }, [requests]);
 
   const requestsByStatus = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -624,10 +643,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const list = requests.filter((r) => {
       if (extraFilters.has('movies') && !extraFilters.has('shows') && r.mediaType !== 'movie') return false;
       if (extraFilters.has('shows') && !extraFilters.has('movies') && r.mediaType !== 'show') return false;
-      if (extraFilters.has('high') && r.priority !== 'high') return false;
-      if (extraFilters.has('replace') && r.action !== 'replace') return false;
-      if (extraFilters.has('in_library') && !isRequestInLibrary(r)) return false;
-      if (extraFilters.has('has_notes') && !notesByKey.has(`request:${r.id}`)) return false;
+      if (extraFilters.has('new_upload') && !extraFilters.has('replace') && r.action !== 'new') return false;
+      if (extraFilters.has('replace') && !extraFilters.has('new_upload') && r.action !== 'replace') return false;
+      if (platformFilters.size > 0 && !platformFilters.has(r.platform)) return false;
 
       if (q) {
         const hay = `${r.title} ${PLATFORM_LABELS[r.platform]} ${r.languages.join(' ')} ${r.authorName} ${r.tmdbId}`.toLowerCase();
@@ -669,7 +687,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       grouped[r.status].push(r);
     }
     return grouped;
-  }, [requests, extraFilters, search, sortKey, sortDir, moviesByTmdb, showsByTmdb, notesByKey]);
+  }, [requests, extraFilters, platformFilters, search, sortKey, sortDir]);
+
+  function togglePlatformFilter(p: StreamingPlatform) {
+    setPlatformFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+  }
 
   function toggleSection(st: RequestStatus) {
     setExpandedSections((prev) => {
@@ -1256,7 +1283,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     });
   }
 
-  const hasNonDefaultFilters = search.trim().length > 0 || extraFilters.size > 0;
+  const hasNonDefaultFilters =
+    search.trim().length > 0 || extraFilters.size > 0 || platformFilters.size > 0;
 
   return (
     <>
@@ -1344,16 +1372,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
       </section>
 
-      {/* Attribute Filter Chips */}
+      {/* Attribute & Streaming Platform Filter Chips */}
       <section className="m3-chips-bar">
         {(
           [
             { key: 'movies', label: 'Movies', count: counts.movies },
             { key: 'shows', label: 'TV Shows', count: counts.shows },
-            { key: 'high', label: 'High Priority', count: counts.highAll },
+            { key: 'new_upload', label: 'New Upload', count: counts.newUploadAll },
             { key: 'replace', label: 'Replace', count: counts.replaceAll },
-            { key: 'in_library', label: 'Already in Plex', count: counts.inLibrary },
-            { key: 'has_notes', label: 'Has Notes', count: counts.hasNotes },
           ] as { key: RequestExtraFilter; label: string; count: number }[]
         ).map((chip) => {
           const active = extraFilters.has(chip.key);
@@ -1371,6 +1397,28 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
 
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+
+        {PLATFORM_FILTER_OPTIONS.map((opt) => {
+          const active = platformFilters.has(opt.value);
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              className={`m3-chip ${active ? 'selected' : ''}`}
+              onClick={() => togglePlatformFilter(opt.value)}
+            >
+              {active ? (
+                <Check size={14} />
+              ) : (
+                <span className="platform-dot" style={{ background: opt.dotColor }} />
+              )}
+              <span>{opt.label}</span>
+              <span className="m3-chip-count">{counts.byPlatform[opt.value]}</span>
+            </button>
+          );
+        })}
+
         {hasNonDefaultFilters && (
           <button
             type="button"
@@ -1378,6 +1426,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             onClick={() => {
               setSearch('');
               setExtraFilters(new Set());
+              setPlatformFilters(new Set());
             }}
           >
             <X size={14} /> Reset filters
