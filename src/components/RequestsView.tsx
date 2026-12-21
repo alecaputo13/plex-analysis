@@ -1394,43 +1394,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
       </header>
 
-      {/* 4 M3 Expressive KPI Cards */}
-      <section className="m3-kpi-grid">
-        <div className="m3-kpi-card primary-tonal">
-          <div className="m3-kpi-label">
-            <CircleDot size={14} /> Active Requests
-          </div>
-          <div className="m3-kpi-value">{counts.open + counts.inProgress}</div>
-          <div className="m3-kpi-sub">
-            {counts.open} open · {counts.inProgress} in progress
-          </div>
-        </div>
-
-        <div className="m3-kpi-card">
-          <div className="m3-kpi-label">
-            <Flame size={14} /> High Priority
-          </div>
-          <div className="m3-kpi-value">{counts.highActive}</div>
-          <div className="m3-kpi-sub">Open & in-progress urgent</div>
-        </div>
-
-        <div className="m3-kpi-card">
-          <div className="m3-kpi-label">
-            <RefreshCw size={14} /> Action Split
-          </div>
-          <div className="m3-kpi-value">{counts.replaceActive} Replace</div>
-          <div className="m3-kpi-sub">{counts.newActive} new uploads pending</div>
-        </div>
-
-        <div className="m3-kpi-card tertiary-tonal">
-          <div className="m3-kpi-label">
-            <CheckCircle2 size={14} /> Completed
-          </div>
-          <div className="m3-kpi-value">{counts.done}</div>
-          <div className="m3-kpi-sub">{counts.archived} archived</div>
-        </div>
-      </section>
-
       {/* Attribute & Streaming Platform Filter Chips */}
       <section className="m3-chips-bar">
         {(
