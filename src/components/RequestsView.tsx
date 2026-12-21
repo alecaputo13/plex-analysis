@@ -52,6 +52,7 @@ import {
   UserProfile,
 } from '../utils/firebase';
 import {
+  getLanguageFlagUrl,
   getLanguageLabel,
   LIBRARY_LANGUAGES,
   normalizeDbLangToIso3,
@@ -769,11 +770,19 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '11%',
               render: (r) => (
                 <span style={{ display: 'inline-flex', gap: 4 }}>
-                  {r.languages.map((l) => (
-                    <span key={l} className="badge-codec c-h264" style={{ padding: '1px 7px', fontSize: 11 }}>
-                      {l}
-                    </span>
-                  ))}
+                  {r.languages.map((l) => {
+                    const flag = getLanguageFlagUrl(l);
+                    return (
+                      <span
+                        key={l}
+                        className="badge-codec c-h264"
+                        style={{ padding: '1px 7px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        {flag && <img src={flag} alt="" className="lang-flag-img" />}
+                        {l}
+                      </span>
+                    );
+                  })}
                 </span>
               ),
             },
@@ -1021,11 +1030,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {req.mediaType === 'show' && req.seasons.length > 0 && (
               <span className="check-chip ok">Seasons: {formatSeasonsCompact(req.seasons)}</span>
             )}
-            {req.languages.map((l) => (
-              <span key={l} className="check-chip ok">
-                {getLanguageLabel(l)}
-              </span>
-            ))}
+            {req.languages.map((l) => {
+              const flag = getLanguageFlagUrl(l);
+              return (
+                <span key={l} className="check-chip ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  {flag && <img src={flag} alt="" className="lang-flag-img" />}
+                  {getLanguageLabel(l)}
+                </span>
+              );
+            })}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1612,19 +1625,23 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-                    {formLanguages.map((iso) => (
-                      <button
-                        key={iso}
-                        type="button"
-                        className="lang-selected-pill"
-                        title={`Remove ${iso}`}
-                        onClick={() => toggleLanguage(iso)}
-                      >
-                        <span>{iso}</span>
-                        <X size={11} />
-                      </button>
-                    ))}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, height: 24 }}>
+                    {formLanguages.map((iso) => {
+                      const flag = getLanguageFlagUrl(iso);
+                      return (
+                        <button
+                          key={iso}
+                          type="button"
+                          className="lang-selected-pill"
+                          title={`Remove ${iso}`}
+                          onClick={() => toggleLanguage(iso)}
+                        >
+                          {flag && <img src={flag} alt="" className="lang-flag-img" />}
+                          <span>{iso}</span>
+                          <X size={11} />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -1642,7 +1659,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         className={`lang-tag-chip ${selected ? 'selected' : ''}`}
                         onClick={() => toggleLanguage(opt.iso3)}
                       >
-                        {selected && <Check size={11} strokeWidth={3} style={{ flexShrink: 0 }} />}
+                        <img
+                          src={`https://flagcdn.com/w40/${opt.flagIso}.png`}
+                          alt=""
+                          className="lang-flag-img"
+                        />
                         <span style={{ flexShrink: 0 }}>{opt.iso3}</span>
                         <span className="lang-tag-sub">{opt.name}</span>
                       </button>

@@ -1949,9 +1949,19 @@ dialog.m3-native-dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 28px;
+  height: 32px;
   padding-bottom: 7px;
   border-bottom: 1px solid var(--row-divider);
+  overflow: hidden;
+}
+
+.lang-flag-img {
+  width: 15px;
+  height: 11px;
+  border-radius: 2px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16);
 }
 
 .lang-search-inline {
