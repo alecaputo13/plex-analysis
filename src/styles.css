@@ -2447,7 +2447,7 @@ dialog.m3-native-dialog::backdrop {
 .req-compare-card {
   padding: 12px 14px;
   border-radius: var(--md-shape-md);
-  background: var(--md-sys-color-surface-container);
+  background: var(--md-sys-color-surface-container-low);
   border: 1px solid var(--md-sys-color-outline-variant);
   display: flex;
   flex-direction: column;
