@@ -4,7 +4,6 @@ import {
   Archive,
   Check,
   CheckCircle2,
-  ChevronDown,
   Clock,
   ExternalLink,
   Film,
@@ -56,13 +55,12 @@ import { describeMovieIssues, describeShowIssues } from '../utils/diagnostics';
 import { buildPlexUrl } from '../utils/plex';
 import { useIsMobile } from '../utils/useIsMobile';
 
-const PLATFORM_OPTIONS: { value: StreamingPlatform; label: string; dotColor: string }[] = [
-  { value: 'netflix', label: 'Netflix', dotColor: '#e50914' },
-  { value: 'prime', label: 'Amazon Prime', dotColor: '#00a8e1' },
-  { value: 'apple', label: 'Apple TV', dotColor: '#64748b' },
-  { value: 'disney', label: 'Disney+', dotColor: '#2563eb' },
-  { value: 'nowtv', label: 'NOW TV', dotColor: '#00c896' },
-  { value: 'none', label: 'None', dotColor: '#94a3b8' },
+const PLATFORM_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; label: string; shortLabel: string; dotColor: string }[] = [
+  { value: 'netflix', label: 'Netflix', shortLabel: 'Netflix', dotColor: '#e50914' },
+  { value: 'prime', label: 'Amazon Prime', shortLabel: 'Prime', dotColor: '#00a8e1' },
+  { value: 'apple', label: 'Apple TV', shortLabel: 'Apple TV', dotColor: '#64748b' },
+  { value: 'disney', label: 'Disney+', shortLabel: 'Disney+', dotColor: '#2563eb' },
+  { value: 'nowtv', label: 'NOW TV', shortLabel: 'NOW TV', dotColor: '#00c896' },
 ];
 
 const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
@@ -186,7 +184,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [editingRequest, setEditingRequest] = useState<MediaRequest | null>(null);
   const [formMediaType, setFormMediaType] = useState<RequestMediaType>('movie');
   const [formTitle, setFormTitle] = useState('');
-  const [formPlatform, setFormPlatform] = useState<StreamingPlatform>('netflix');
+  const [formPlatform, setFormPlatform] = useState<StreamingPlatform>('none');
   const [formPlatformUrl, setFormPlatformUrl] = useState('');
   const [formTmdbRaw, setFormTmdbRaw] = useState('');
   const [formPriority, setFormPriority] = useState<RequestPriority>('medium');
@@ -195,13 +193,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [formSeasons, setFormSeasons] = useState<number[]>([1]);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
-
-  // Multi-select popovers inside modal
-  const [langOpen, setLangOpen] = useState(false);
   const [langSearch, setLangSearch] = useState('');
-  const [seasonsOpen, setSeasonsOpen] = useState(false);
-  const langWrapRef = useRef<HTMLDivElement>(null);
-  const seasonsWrapRef = useRef<HTMLDivElement>(null);
 
   // Fast TMDB lookup maps into existing Plex library
   const moviesByTmdb = useMemo(() => {
@@ -294,8 +286,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (!dialog) return;
     const onClose = () => {
       setDialogOpen(false);
-      setLangOpen(false);
-      setSeasonsOpen(false);
     };
     dialog.addEventListener('close', onClose);
 
@@ -319,21 +309,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       cleanupClick?.();
     };
   }, []);
-
-  // Close inner multi-select dropdowns on outside click inside the modal
-  useEffect(() => {
-    if (!langOpen && !seasonsOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (langOpen && langWrapRef.current && !langWrapRef.current.contains(e.target as Node)) {
-        setLangOpen(false);
-      }
-      if (seasonsOpen && seasonsWrapRef.current && !seasonsWrapRef.current.contains(e.target as Node)) {
-        setSeasonsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [langOpen, seasonsOpen]);
 
   // Live TMDB check inside the modal form
   const formParsedTmdb = useMemo(
@@ -371,7 +346,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setEditingRequest(null);
     setFormMediaType(mediaType);
     setFormTitle('');
-    setFormPlatform('netflix');
+    setFormPlatform('none');
     setFormPlatformUrl('');
     setFormTmdbRaw('');
     setFormPriority('medium');
@@ -379,9 +354,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormAction('new');
     setFormSeasons([1]);
     setFormError(null);
-    setLangOpen(false);
     setLangSearch('');
-    setSeasonsOpen(false);
     setDialogOpen(true);
     dialogRef.current?.showModal();
   }
@@ -398,9 +371,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormAction(req.action);
     setFormSeasons(req.seasons.length > 0 ? req.seasons : [1]);
     setFormError(null);
-    setLangOpen(false);
     setLangSearch('');
-    setSeasonsOpen(false);
     setDialogOpen(true);
     dialogRef.current?.showModal();
   }
@@ -1085,16 +1056,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     );
   }
 
-  const filteredLanguageOptions = useMemo(() => {
+  const visibleLanguageTags = useMemo(() => {
     const q = langSearch.trim().toLowerCase();
-    if (!q) return LIBRARY_LANGUAGES;
-    return LIBRARY_LANGUAGES.filter(
-      (l) =>
-        l.iso3.toLowerCase().includes(q) ||
-        l.name.toLowerCase().includes(q) ||
-        l.dbCodes.some((c) => c.includes(q))
+    const base = q
+      ? LIBRARY_LANGUAGES.filter(
+          (l) =>
+            l.iso3.toLowerCase().includes(q) ||
+            l.name.toLowerCase().includes(q) ||
+            l.dbCodes.some((c) => c.includes(q))
+        ).slice(0, 12)
+      : LIBRARY_LANGUAGES.slice(0, 10);
+
+    // Always keep any currently selected rare language visible as a tag pill
+    const seen = new Set(base.map((l) => l.iso3));
+    const selectedExtras = LIBRARY_LANGUAGES.filter(
+      (l) => formLanguages.includes(l.iso3) && !seen.has(l.iso3)
     );
-  }, [langSearch]);
+    return [...selectedExtras, ...base];
+  }, [langSearch, formLanguages]);
 
   const hasNonDefaultFilters =
     search.trim().length > 0 ||
@@ -1307,7 +1286,32 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
         <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
           <div className="m3-dialog-body">
-            {/* TMDB Link/ID first or right below Title — placing Title & TMDB side-by-side or stacked */}
+            {/* 1. Action to Do — right at the very top */}
+            <div className="m3-field">
+              <span className="m3-field-label">Action to Do</span>
+              <div className="m3-segmented" style={{ width: '100%', height: 36 }} role="group" aria-label="Action to do">
+                <button
+                  type="button"
+                  className={`m3-seg-btn ${formAction === 'new' ? 'active' : ''}`}
+                  style={{ flex: 1, justifyContent: 'center' }}
+                  onClick={() => setFormAction('new')}
+                >
+                  {formAction === 'new' && <Check size={14} />}
+                  <span>New Upload</span>
+                </button>
+                <button
+                  type="button"
+                  className={`m3-seg-btn ${formAction === 'replace' ? 'active' : ''}`}
+                  style={{ flex: 1, justifyContent: 'center' }}
+                  onClick={() => setFormAction('replace')}
+                >
+                  {formAction === 'replace' && <Check size={14} />}
+                  <span>Replace</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 2. Title */}
             <div className="m3-field">
               <label htmlFor={`${dialogId}-title-input`} className="m3-field-label">
                 Title <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
@@ -1328,6 +1332,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               />
             </div>
 
+            {/* 3. TMDB Link or ID */}
             <div className="m3-field">
               <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
                 TMDB Link or ID (optional — auto-checks your Plex library)
@@ -1380,23 +1385,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               )}
             </div>
 
+            {/* 4. Optional Streaming Platform (click active pill to deselect) + Always-mounted URL field so dialog size never jumps */}
             <div className="m3-field">
               <span className="m3-field-label">
-                Streaming Platform <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                Streaming Platform (optional — click again to unselect)
               </span>
-              <div className="platform-picker" role="radiogroup" aria-label="Streaming platform">
+              <div className="platform-picker" role="group" aria-label="Streaming platform">
                 {PLATFORM_OPTIONS.map((opt) => {
                   const active = formPlatform === opt.value;
                   return (
                     <button
                       key={opt.value}
                       type="button"
-                      role="radio"
-                      aria-checked={active}
+                      aria-pressed={active}
                       className={`platform-option ${opt.value} ${active ? 'active' : ''}`}
                       onClick={() => {
-                        setFormPlatform(opt.value);
-                        if (opt.value === 'none') setFormPlatformUrl('');
+                        if (active) {
+                          setFormPlatform('none');
+                          setFormPlatformUrl('');
+                        } else {
+                          setFormPlatform(opt.value);
+                        }
                         setFormError(null);
                       }}
                     >
@@ -1405,267 +1414,173 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       ) : (
                         <span className="platform-dot" style={{ background: opt.dotColor }} />
                       )}
-                      <span>{opt.label}</span>
+                      <span>{opt.shortLabel}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {formPlatform !== 'none' && (
-              <div className="m3-field">
-                <label htmlFor={`${dialogId}-platform-url`} className="m3-field-label">
-                  {PLATFORM_LABELS[formPlatform]} URL{' '}
+            <div className="m3-field" style={{ opacity: formPlatform === 'none' ? 0.5 : 1, transition: 'opacity 0.15s ease' }}>
+              <label htmlFor={`${dialogId}-platform-url`} className="m3-field-label">
+                {formPlatform === 'none' ? 'Streaming URL' : `${PLATFORM_LABELS[formPlatform]} URL`}{' '}
+                {formPlatform !== 'none' && (
                   <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                </label>
-                <input
-                  id={`${dialogId}-platform-url`}
-                  name="platformUrl"
-                  type="url"
-                  className="m3-text-field"
-                  required
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder={`https://...`}
-                  value={formPlatformUrl}
-                  onChange={(e) => {
-                    setFormPlatformUrl(e.target.value);
-                    setFormError(null);
-                  }}
-                />
-              </div>
-            )}
+                )}
+              </label>
+              <input
+                id={`${dialogId}-platform-url`}
+                name="platformUrl"
+                type="url"
+                className="m3-text-field"
+                required={formPlatform !== 'none'}
+                disabled={formPlatform === 'none'}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={
+                  formPlatform === 'none'
+                    ? 'Select a streaming platform above to add its link'
+                    : `https://...`
+                }
+                value={formPlatformUrl}
+                onChange={(e) => {
+                  setFormPlatformUrl(e.target.value);
+                  setFormError(null);
+                }}
+              />
+            </div>
 
-            <div className="m3-form-grid">
-              {/* Searchable Language Multi-Select (up to 2, from DB languages) */}
-              <div className="m3-field">
+            {/* 5. Languages — Top 10 inline tag pills + instant search (zero dropdowns) */}
+            <div className="m3-field">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                 <span className="m3-field-label">
                   Languages (max 2) <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
                 </span>
-                <div
-                  className="m3-multi-wrap"
-                  ref={langWrapRef}
-                  onKeyDown={(e) => {
-                    if (langOpen && e.key === 'Escape') {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setLangOpen(false);
-                    }
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="m3-multi-trigger"
-                    aria-expanded={langOpen}
-                    onClick={() => {
-                      setLangOpen((v) => !v);
-                      setSeasonsOpen(false);
-                    }}
-                  >
-                    <span style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                      {formLanguages.length === 0 ? (
-                        <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>Select 1–2 languages...</span>
-                      ) : (
-                        formLanguages.map((l) => (
-                          <span key={l} className="badge-codec c-h264" style={{ padding: '1px 8px', fontSize: 11.5 }}>
-                            {l}
-                          </span>
-                        ))
-                      )}
-                    </span>
-                    <ChevronDown size={15} style={{ flexShrink: 0, color: 'var(--md-sys-color-on-surface-variant)' }} />
-                  </button>
-
-                  {langOpen && (
-                    <div className="m3-multi-panel">
-                      <input
-                        type="text"
-                        className="m3-text-field"
-                        style={{ height: 32, fontSize: 12.5, padding: '0 10px' }}
-                        placeholder="Search ISO code or language (ITA, ENG...)"
-                        autoFocus
-                        value={langSearch}
-                        onChange={(e) => setLangSearch(e.target.value)}
-                      />
-                      <div className="m3-multi-list">
-                        {filteredLanguageOptions.map((opt) => {
-                          const checked = formLanguages.includes(opt.iso3);
-                          const disabled = !checked && formLanguages.length >= 2;
-                          return (
-                            <label
-                              key={opt.iso3}
-                              className={`m3-multi-option ${disabled ? 'disabled' : ''}`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                disabled={disabled}
-                                onChange={() => toggleLanguage(opt.iso3)}
-                                style={{ accentColor: 'var(--md-sys-color-primary)' }}
-                              />
-                              <strong style={{ width: 36, fontSize: 12 }}>{opt.iso3}</strong>
-                              <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
-                                {opt.name}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
+                <div style={{ position: 'relative', width: 205 }}>
+                  <input
+                    type="text"
+                    className="m3-text-field"
+                    style={{ height: 28, fontSize: 12, padding: '0 26px 0 10px', borderRadius: 999 }}
+                    placeholder="Search other languages..."
+                    value={langSearch}
+                    onChange={(e) => setLangSearch(e.target.value)}
+                  />
+                  {langSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setLangSearch('')}
+                      aria-label="Clear language search"
+                      style={{
+                        position: 'absolute',
+                        right: 6,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--md-sys-color-on-surface-variant)',
+                        cursor: 'pointer',
+                        padding: 2,
+                        display: 'flex',
+                      }}
+                    >
+                      <X size={12} />
+                    </button>
                   )}
                 </div>
               </div>
 
-              {/* TV Show Seasons Multi-Select (1..30) */}
-              {formMediaType === 'show' ? (
-                <div className="m3-field">
-                  <span className="m3-field-label">
-                    Seasons (1–30) <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+              <div className="lang-tags-row" role="group" aria-label="Select up to 2 languages">
+                {visibleLanguageTags.map((opt) => {
+                  const selected = formLanguages.includes(opt.iso3);
+                  const disabled = !selected && formLanguages.length >= 2;
+                  return (
+                    <button
+                      key={opt.iso3}
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={disabled}
+                      title={opt.name}
+                      className={`lang-tag-chip ${selected ? 'selected' : ''}`}
+                      onClick={() => toggleLanguage(opt.iso3)}
+                    >
+                      {selected && <Check size={12} strokeWidth={3} />}
+                      <span>{opt.iso3}</span>
+                      <span className="lang-tag-sub">{opt.name}</span>
+                    </button>
+                  );
+                })}
+                {visibleLanguageTags.length === 0 && (
+                  <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                    No matching language in your Plex library.
                   </span>
-                  <div
-                    className="m3-multi-wrap"
-                    ref={seasonsWrapRef}
-                    onKeyDown={(e) => {
-                      if (seasonsOpen && e.key === 'Escape') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setSeasonsOpen(false);
-                      }
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="m3-multi-trigger"
-                      aria-expanded={seasonsOpen}
-                      onClick={() => {
-                        setSeasonsOpen((v) => !v);
-                        setLangOpen(false);
-                      }}
-                    >
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {formSeasons.length === 0
-                          ? 'Select seasons...'
-                          : `${formatSeasonsCompact(formSeasons)} (${formSeasons.length})`}
-                      </span>
-                      <ChevronDown size={15} style={{ flexShrink: 0, color: 'var(--md-sys-color-on-surface-variant)' }} />
-                    </button>
-
-                    {seasonsOpen && (
-                      <div className="m3-multi-panel">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px' }}>
-                          <span style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                            Tap seasons to toggle
-                          </span>
-                          {formSeasons.length > 0 && (
-                            <button
-                              type="button"
-                              className="m3-text-btn"
-                              style={{ height: 22, fontSize: 11, padding: '0 6px' }}
-                              onClick={() => setFormSeasons([])}
-                            >
-                              Clear
-                            </button>
-                          )}
-                        </div>
-                        <div className="m3-seasons-grid">
-                          {ALL_SEASONS.map((num) => {
-                            const selected = formSeasons.includes(num);
-                            return (
-                              <button
-                                key={num}
-                                type="button"
-                                className={`m3-season-chip ${selected ? 'selected' : ''}`}
-                                onClick={() => toggleSeason(num)}
-                              >
-                                S{num}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="m3-field">
-                  <span className="m3-field-label">Action to Do</span>
-                  <div className="m3-segmented" style={{ width: '100%' }} role="group" aria-label="Action to do">
-                    <button
-                      type="button"
-                      className={`m3-seg-btn ${formAction === 'new' ? 'active' : ''}`}
-                      style={{ flex: 1, justifyContent: 'center' }}
-                      onClick={() => setFormAction('new')}
-                    >
-                      {formAction === 'new' && <Check size={13} />}
-                      <span>New Upload</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`m3-seg-btn ${formAction === 'replace' ? 'active' : ''}`}
-                      style={{ flex: 1, justifyContent: 'center' }}
-                      onClick={() => setFormAction('replace')}
-                    >
-                      {formAction === 'replace' && <Check size={13} />}
-                      <span>Replace</span>
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            <div className="m3-form-grid">
+            {/* 6. TV Show Seasons — inline tag pills (S1..S30, zero dropdowns) */}
+            {formMediaType === 'show' && (
               <div className="m3-field">
-                <span className="m3-field-label">Priority</span>
-                <div className="req-prio-picker" role="radiogroup" aria-label="Priority">
-                  {(['low', 'medium', 'high'] as RequestPriority[]).map((p) => {
-                    const active = formPriority === p;
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span className="m3-field-label">
+                    Seasons ({formSeasons.length > 0 ? formatSeasonsCompact(formSeasons) : 'select at least 1'}){' '}
+                    <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                  </span>
+                  {formSeasons.length > 0 && (
+                    <button
+                      type="button"
+                      className="m3-text-btn"
+                      style={{ height: 22, fontSize: 11.5, padding: '0 8px' }}
+                      onClick={() => setFormSeasons([])}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="seasons-inline-grid" role="group" aria-label="Select seasons">
+                  {ALL_SEASONS.map((num) => {
+                    const selected = formSeasons.includes(num);
                     return (
                       <button
-                        key={p}
+                        key={num}
                         type="button"
-                        role="radio"
-                        aria-checked={active}
-                        className={`req-prio-option ${p} ${active ? 'active' : ''}`}
-                        onClick={() => setFormPriority(p)}
+                        aria-pressed={selected}
+                        className={`m3-season-chip ${selected ? 'selected' : ''}`}
+                        onClick={() => toggleSeason(num)}
                       >
-                        {active ? (
-                          <Check size={13} strokeWidth={3} />
-                        ) : p === 'high' ? (
-                          <Flame size={13} />
-                        ) : null}
-                        <span>{p}</span>
+                        S{num}
                       </button>
                     );
                   })}
                 </div>
               </div>
+            )}
 
-              {formMediaType === 'show' && (
-                <div className="m3-field">
-                  <span className="m3-field-label">Action to Do</span>
-                  <div className="m3-segmented" style={{ width: '100%' }} role="group" aria-label="Action to do">
+            {/* 7. Priority */}
+            <div className="m3-field">
+              <span className="m3-field-label">Priority</span>
+              <div className="req-prio-picker" role="radiogroup" aria-label="Priority">
+                {(['low', 'medium', 'high'] as RequestPriority[]).map((p) => {
+                  const active = formPriority === p;
+                  return (
                     <button
+                      key={p}
                       type="button"
-                      className={`m3-seg-btn ${formAction === 'new' ? 'active' : ''}`}
-                      style={{ flex: 1, justifyContent: 'center' }}
-                      onClick={() => setFormAction('new')}
+                      role="radio"
+                      aria-checked={active}
+                      className={`req-prio-option ${p} ${active ? 'active' : ''}`}
+                      onClick={() => setFormPriority(p)}
                     >
-                      {formAction === 'new' && <Check size={13} />}
-                      <span>New Upload</span>
+                      {active ? (
+                        <Check size={13} strokeWidth={3} />
+                      ) : p === 'high' ? (
+                        <Flame size={13} />
+                      ) : null}
+                      <span>{p}</span>
                     </button>
-                    <button
-                      type="button"
-                      className={`m3-seg-btn ${formAction === 'replace' ? 'active' : ''}`}
-                      style={{ flex: 1, justifyContent: 'center' }}
-                      onClick={() => setFormAction('replace')}
-                    >
-                      {formAction === 'replace' && <Check size={13} />}
-                      <span>Replace</span>
-                    </button>
-                  </div>
-                </div>
-              )}
+                  );
+                })}
+              </div>
             </div>
 
             {formError && (

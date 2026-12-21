@@ -1880,11 +1880,17 @@ dialog.m3-native-dialog::backdrop {
 
 .platform-picker {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 7px;
 }
 
-@media (max-width: 460px) {
+@media (max-width: 560px) {
+  .platform-picker {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 390px) {
   .platform-picker {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1917,6 +1923,65 @@ dialog.m3-native-dialog::backdrop {
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
+}
+
+/* Inline Language Tag Selector (No Dropdown) */
+.lang-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lang-tag-chip {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--md-shape-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.lang-tag-chip:hover:not(:disabled):not(.selected) {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  border-color: var(--md-sys-color-outline);
+}
+
+.lang-tag-chip.selected {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: var(--md-sys-color-primary);
+}
+
+.lang-tag-chip:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.lang-tag-sub {
+  font-weight: 500;
+  font-size: 11px;
+  opacity: 0.82;
+}
+
+.seasons-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+
+@media (max-width: 520px) {
+  .seasons-inline-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
 }
 
 .req-compare-card {
