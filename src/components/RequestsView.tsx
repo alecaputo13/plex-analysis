@@ -1625,13 +1625,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   {formTmdbRaw.trim() && (() => {
                     const isMatch = Boolean(formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow));
                     const isNotFound = Boolean(formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow);
-                    const statusClass = isMatch ? 'found' : isNotFound ? 'not-found' : 'invalid';
+                    const isOk =
+                      (formAction === 'replace' && isMatch) || (formAction === 'new' && isNotFound);
+                    const isWarn =
+                      (formAction === 'replace' && isNotFound) || (formAction === 'new' && isMatch);
+                    const statusClass = isOk ? 'not-found' : isWarn ? 'found' : 'invalid';
+                    const matchedDetails = formMatchedMovie
+                      ? `"${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
+                      : formMatchedShow
+                        ? `"${formMatchedShow.title}" (${formMatchedShow.seasons}S · ${formMatchedShow.episodes}E · ${formMatchedShow.resolution})`
+                        : '';
                     const tooltipText = isMatch
-                      ? formMatchedMovie
-                        ? `Found in Plex: "${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
-                        : `Found in Plex: "${formMatchedShow!.title}" (${formMatchedShow!.seasons}S · ${formMatchedShow!.episodes}E · ${formMatchedShow!.resolution})`
+                      ? formAction === 'replace'
+                        ? `Found in Plex — ready to replace: ${matchedDetails}`
+                        : `Already in Plex: ${matchedDetails} (consider Replace)`
                       : isNotFound
-                        ? `Not in Plex — TMDB #${formParsedTmdb.tmdbId} is not currently in your library`
+                        ? formAction === 'replace'
+                          ? `Not found in Plex — TMDB #${formParsedTmdb.tmdbId} is not in your library (consider New Upload)`
+                          : `Not in Plex — TMDB #${formParsedTmdb.tmdbId} is ready for a new upload`
                         : 'Invalid TMDB link or numeric ID';
                     return (
                       <span
@@ -1639,10 +1650,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         tabIndex={0}
                         aria-label={tooltipText}
                       >
-                        {isMatch ? (
-                          <AlertTriangle size={15} />
-                        ) : isNotFound ? (
+                        {isOk ? (
                           <CheckCircle2 size={15} />
+                        ) : isWarn ? (
+                          <AlertTriangle size={15} />
                         ) : (
                           <AlertCircle size={15} />
                         )}
