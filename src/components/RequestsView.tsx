@@ -1008,21 +1008,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (req.mediaType === 'movie') {
       const matched = moviesByTmdb.get(req.tmdbId)?.[0];
       if (!matched) {
-        const isUnexpected = req.action === 'replace';
+        if (req.action !== 'replace') return null;
         return (
           <div className="req-compare-card">
             <div style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              {isUnexpected ? (
-                <AlertTriangle size={14} style={{ color: 'var(--status-dot-amber)' }} />
-              ) : (
-                <CheckCircle2 size={14} style={{ color: '#22c55e' }} />
-              )}
+              <AlertTriangle size={14} style={{ color: 'var(--status-dot-amber)' }} />
               <span>Plex Library Check (TMDB #{req.tmdbId})</span>
             </div>
             <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              {isUnexpected
-                ? 'Not currently in your Plex library — this Replace request may need to be a New Upload.'
-                : 'Not currently in your Plex library — ready for a fresh upload.'}
+              Not currently in your Plex library — this Replace request may need to be a New Upload.
             </div>
           </div>
         );
@@ -1180,21 +1174,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     // TV Show comparison
     const matchedShow = showsByTmdb.get(req.tmdbId);
     if (!matchedShow) {
-      const isUnexpected = req.action === 'replace';
+      if (req.action !== 'replace') return null;
       return (
         <div className="req-compare-card">
           <div style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-            {isUnexpected ? (
-              <AlertTriangle size={14} style={{ color: 'var(--status-dot-amber)' }} />
-            ) : (
-              <CheckCircle2 size={14} style={{ color: '#22c55e' }} />
-            )}
+            <AlertTriangle size={14} style={{ color: 'var(--status-dot-amber)' }} />
             <span>Plex Library Check (TMDB #{req.tmdbId})</span>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-            {isUnexpected
-              ? 'Not currently in your Plex library — this Replace request may need to be a New Upload.'
-              : 'Not currently in your Plex library — ready for a fresh upload.'}
+            Not currently in your Plex library — this Replace request may need to be a New Upload.
           </div>
         </div>
       );
