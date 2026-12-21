@@ -36,6 +36,33 @@ function formatNoteDate(d: Date | null): string {
   });
 }
 
+function formatGroupedNoteTime(d: Date | null, firstDate: Date | null): string {
+  if (!d) return 'Just now';
+  const sameDay =
+    firstDate !== null &&
+    d.getFullYear() === firstDate.getFullYear() &&
+    d.getMonth() === firstDate.getMonth() &&
+    d.getDate() === firstDate.getDate();
+  if (sameDay) {
+    return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  return formatNoteDate(d);
+}
+
+function getAuthorKey(n: MediaNote): string {
+  if (n.authorUid) return `uid:${n.authorUid}`;
+  if (n.authorEmail) return `email:${n.authorEmail.toLowerCase()}`;
+  return `name:${n.authorName.toLowerCase()}`;
+}
+
+interface NoteGroup {
+  key: string;
+  authorName: string;
+  authorPhoto: string;
+  firstDate: Date | null;
+  items: MediaNote[];
+}
+
 function renderMentionsInSegment(segment: string, keyPrefix: string): React.ReactNode[] {
   const mentionRegex = /(^|\s)(@[A-Za-z0-9._%+-]+(?:@[A-Za-z0-9.-]+\.[A-Za-z]{2,})?)/g;
   const out: React.ReactNode[] = [];
@@ -118,6 +145,32 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
   const [mentionStartIdx, setMentionStartIdx] = useState<number>(-1);
   const [mentionActiveIdx, setMentionActiveIdx] = useState<number>(0);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const groupedNotes = useMemo<NoteGroup[]>(() => {
+    const sorted = notes.toSorted((a, b) => {
+      const ta = a.createdAt ? a.createdAt.getTime() : Number.MAX_SAFE_INTEGER;
+      const tb = b.createdAt ? b.createdAt.getTime() : Number.MAX_SAFE_INTEGER;
+      if (ta !== tb) return ta - tb;
+      return a.id.localeCompare(b.id);
+    });
+    const groups: NoteGroup[] = [];
+    for (const n of sorted) {
+      const authorKey = getAuthorKey(n);
+      const last = groups[groups.length - 1];
+      if (last && last.key === authorKey) {
+        last.items.push(n);
+      } else {
+        groups.push({
+          key: authorKey,
+          authorName: n.authorName,
+          authorPhoto: n.authorPhoto,
+          firstDate: n.createdAt,
+          items: [n],
+        });
+      }
+    }
+    return groups;
+  }, [notes]);
 
   const otherProfiles = useMemo(() => {
     const myEmail = (user?.email || '').toLowerCase();
@@ -246,20 +299,23 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
         )}
       </div>
 
-      {notes.length > 0 && (
+      {groupedNotes.length > 0 && (
         <div className="notes-list">
-          {notes.map((n) => {
-            const isAuthor = Boolean(user && canWrite && n.authorUid === user.uid);
-            const canDelete = isAuthor || Boolean(user && canWrite && isAdminUser(user));
-            const isEditing = editingId === n.id;
+          {groupedNotes.map((group) => {
+            const isSingle = group.items.length === 1;
+            const singleNote = isSingle ? group.items[0] : null;
+            const singleIsAuthor = Boolean(singleNote && user && canWrite && singleNote.authorUid === user.uid);
+            const singleCanDelete =
+              singleIsAuthor || Boolean(singleNote && user && canWrite && isAdminUser(user));
+            const singleIsEditing = Boolean(singleNote && editingId === singleNote.id);
 
             return (
-              <div key={n.id} className="note-item">
+              <div key={group.items[0].id} className="note-item">
                 <div className="note-meta">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
-                    {n.authorPhoto ? (
+                    {group.authorPhoto ? (
                       <img
-                        src={n.authorPhoto}
+                        src={group.authorPhoto}
                         alt=""
                         width={18}
                         height={18}
@@ -268,38 +324,38 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                       />
                     ) : (
                       <span className="note-avatar-fallback">
-                        {(n.authorName[0] || 'U').toUpperCase()}
+                        {(group.authorName[0] || 'U').toUpperCase()}
                       </span>
                     )}
                     <strong style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface)' }}>
-                      {n.authorName}
+                      {group.authorName}
                     </strong>
                     <span style={{ fontSize: 11, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                      {formatNoteDate(n.createdAt)}
+                      {formatNoteDate(group.firstDate)}
                     </span>
                   </div>
 
-                  {(isAuthor || canDelete) && !isEditing && (
+                  {isSingle && singleNote && (singleIsAuthor || singleCanDelete) && !singleIsEditing && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {isAuthor && (
+                      {singleIsAuthor && (
                         <button
                           type="button"
                           className="note-icon-btn"
                           title="Edit note"
                           onClick={() => {
-                            setEditingId(n.id);
-                            setEditDraft(n.text);
+                            setEditingId(singleNote.id);
+                            setEditDraft(singleNote.text);
                           }}
                         >
                           <Pencil size={12} />
                         </button>
                       )}
-                      {canDelete && (
+                      {singleCanDelete && (
                         <button
                           type="button"
                           className="note-icon-btn danger"
                           title="Delete note"
-                          onClick={() => handleDelete(n.id)}
+                          onClick={() => handleDelete(singleNote.id)}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -308,40 +364,126 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                   )}
                 </div>
 
-                {isEditing ? (
-                  <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                    <input
-                      type="text"
-                      className="m3-text-field"
-                      style={{ height: 32, fontSize: 12.5, padding: '0 10px' }}
-                      value={editDraft}
-                      maxLength={1000}
-                      onChange={(e) => setEditDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleSaveEdit(n.id);
-                        if (e.key === 'Escape') setEditingId(null);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="m3-tonal-btn"
-                      style={{ height: 32, padding: '0 10px' }}
-                      disabled={saving || !editDraft.trim()}
-                      onClick={() => handleSaveEdit(n.id)}
-                    >
-                      <Check size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      className="m3-text-btn"
-                      style={{ height: 32, padding: '0 8px' }}
-                      onClick={() => setEditingId(null)}
-                    >
-                      <X size={13} />
-                    </button>
-                  </div>
+                {isSingle && singleNote ? (
+                  singleIsEditing ? (
+                    <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                      <input
+                        type="text"
+                        className="m3-text-field"
+                        style={{ height: 32, fontSize: 12.5, padding: '0 10px' }}
+                        value={editDraft}
+                        maxLength={1000}
+                        onChange={(e) => setEditDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSaveEdit(singleNote.id);
+                          if (e.key === 'Escape') setEditingId(null);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="m3-tonal-btn"
+                        style={{ height: 32, padding: '0 10px' }}
+                        disabled={saving || !editDraft.trim()}
+                        onClick={() => handleSaveEdit(singleNote.id)}
+                      >
+                        <Check size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="m3-text-btn"
+                        style={{ height: 32, padding: '0 8px' }}
+                        onClick={() => setEditingId(null)}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="note-text">{renderNoteText(singleNote.text)}</div>
+                  )
                 ) : (
-                  <div className="note-text">{renderNoteText(n.text)}</div>
+                  <div className="note-group-entries">
+                    {group.items.map((n, idx) => {
+                      const isAuthor = Boolean(user && canWrite && n.authorUid === user.uid);
+                      const canDelete = isAuthor || Boolean(user && canWrite && isAdminUser(user));
+                      const isEditing = editingId === n.id;
+
+                      return (
+                        <div key={n.id} className="note-entry">
+                          {isEditing ? (
+                            <div style={{ display: 'flex', gap: 6, flex: 1 }}>
+                              <input
+                                type="text"
+                                className="m3-text-field"
+                                style={{ height: 30, fontSize: 12.5, padding: '0 10px' }}
+                                value={editDraft}
+                                maxLength={1000}
+                                onChange={(e) => setEditDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSaveEdit(n.id);
+                                  if (e.key === 'Escape') setEditingId(null);
+                                }}
+                              />
+                              <button
+                                type="button"
+                                className="m3-tonal-btn"
+                                style={{ height: 30, padding: '0 10px' }}
+                                disabled={saving || !editDraft.trim()}
+                                onClick={() => handleSaveEdit(n.id)}
+                              >
+                                <Check size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="m3-text-btn"
+                                style={{ height: 30, padding: '0 8px' }}
+                                onClick={() => setEditingId(null)}
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="note-text">{renderNoteText(n.text)}</div>
+                              <div className="note-entry-aside">
+                                {idx > 0 && (
+                                  <span className="note-entry-time" title={formatNoteDate(n.createdAt)}>
+                                    {formatGroupedNoteTime(n.createdAt, group.firstDate)}
+                                  </span>
+                                )}
+                                {(isAuthor || canDelete) && (
+                                  <div className="note-entry-actions">
+                                    {isAuthor && (
+                                      <button
+                                        type="button"
+                                        className="note-icon-btn"
+                                        title="Edit note"
+                                        onClick={() => {
+                                          setEditingId(n.id);
+                                          setEditDraft(n.text);
+                                        }}
+                                      >
+                                        <Pencil size={12} />
+                                      </button>
+                                    )}
+                                    {canDelete && (
+                                      <button
+                                        type="button"
+                                        className="note-icon-btn danger"
+                                        title="Delete note"
+                                        onClick={() => handleDelete(n.id)}
+                                      >
+                                        <Trash2 size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             );

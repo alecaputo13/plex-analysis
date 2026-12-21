@@ -1255,6 +1255,61 @@ body,
   word-break: break-word;
 }
 
+.note-group-entries {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.note-entry {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.note-entry + .note-entry {
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+  padding-top: 5px;
+  margin-top: 2px;
+}
+
+.note-entry .note-text {
+  margin-top: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.note-entry-aside {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-top: -1px;
+}
+
+.note-entry-time {
+  font-size: 10.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.78;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+
+.note-entry-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.55;
+  transition: opacity 0.14s ease;
+}
+
+.note-entry:hover .note-entry-actions,
+.note-entry:focus-within .note-entry-actions {
+  opacity: 1;
+}
+
 .note-form {
   display: flex;
   align-items: center;
