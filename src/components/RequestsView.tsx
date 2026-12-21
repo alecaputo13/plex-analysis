@@ -63,7 +63,8 @@ import {
   normalizeDbLangToIso3,
 } from '../utils/languages';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
-import { describeMovieIssues, describeShowIssues } from '../utils/diagnostics';
+import { describeMovieIssues, describeShowIssues, isMovieWrongTitle } from '../utils/diagnostics';
+import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from '../utils/flags';
 import { buildPlexUrl } from '../utils/plex';
 import { useIsMobile } from '../utils/useIsMobile';
 
@@ -993,20 +994,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         );
       }
 
-      const existingIso3 = new Set<string>();
-      if (matched.audio_langs) {
-        for (const raw of matched.audio_langs.split(',')) {
-          const iso = normalizeDbLangToIso3(raw);
-          if (iso) existingIso3.add(iso);
-        }
-      }
-      for (const tr of compareMovieTracks) {
-        if (tr.track_type === 'audio') {
-          const iso = normalizeDbLangToIso3(tr.language);
-          if (iso) existingIso3.add(iso);
-        }
-      }
-
       const isLowRes = matched.resolution === 'SD' || matched.resolution === 'HD';
       const codecLower = (matched.video_codec || '').toLowerCase();
       const isHevc = codecLower === 'hevc' || codecLower === 'h265';
@@ -1022,25 +1009,102 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </span>
             </div>
             <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              {matched.size_gb.toFixed(2)} GB · {matched.file}
+              {matched.file}
             </span>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-            {req.languages.map((lang) => {
-              const present = existingIso3.has(lang);
-              const flag = getLanguageFlagUrl(lang);
-              return (
-                <span
-                  key={lang}
-                  className={`check-chip ${present ? 'ok' : 'bad'}`}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                >
-                  {flag && <img src={flag} alt="" className="lang-flag-img" />}
-                  {present ? lang : `${lang} (missing)`}
-                </span>
-              );
-            })}
+            {matched.countries &&
+              matched.countries
+                .split(',')
+                .map((c) => c.trim())
+                .filter(Boolean)
+                .map((country) => {
+                  const iso = getCountryIso(country);
+                  return (
+                    <span
+                      key={country}
+                      className="check-chip"
+                      style={{
+                        background: 'var(--md-sys-color-surface-container-high)',
+                        color: 'var(--md-sys-color-on-surface)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                      title={`Origin country: ${country}`}
+                    >
+                      {iso && (
+                        <img
+                          src={getFlagUrl(iso)}
+                          alt={iso.toUpperCase()}
+                          width={16}
+                          height={12}
+                          style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
+                        />
+                      )}
+                      <span>{shortCountryName(country)}</span>
+                    </span>
+                  );
+                })}
+            <span className={`check-chip ${matched.wrong_video ? 'bad' : 'ok'}`}>
+              Video: {matched.wrong_video ? '≠ 1 track' : '1 track'}
+            </span>
+            <span className={`check-chip ${matched.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
+              {matched.check_tracks === 'FALSE' ? 'No duplicate tracks' : 'Duplicate tracks'}
+            </span>
+            <span
+              className={`check-chip ${
+                matched.no_it_audio ||
+                matched.check_missinglang === 'Missing lang' ||
+                isMissingOriginalAudio(matched.countries, matched.audio_langs, matched.title, matched.original_title)
+                  ? 'warn'
+                  : 'ok'
+              }`}
+            >
+              Audio:{' '}
+              {matched.is_italian
+                ? matched.no_it_audio
+                  ? 'Missing Italian'
+                  : 'Italian'
+                : matched.no_it_audio
+                  ? 'Original only (no Italian)'
+                  : isMissingOriginalAudio(matched.countries, matched.audio_langs, matched.title, matched.original_title)
+                    ? 'Missing original language'
+                    : matched.check_missinglang === 'Missing lang'
+                      ? 'Italian only (missing original)'
+                      : 'Original + Italian'}
+            </span>
+            <span
+              className={`check-chip ${
+                matched.is_italian
+                  ? 'ok'
+                  : matched.no_subs
+                    ? 'warn'
+                    : matched.check_missingsub === 'FALSE'
+                      ? 'ok'
+                      : matched.en_sub_only
+                        ? 'warn'
+                        : 'bad'
+              }`}
+            >
+              Subtitle:{' '}
+              {matched.is_italian
+                ? compareMovieTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita'))
+                  ? 'Italian subtitle'
+                  : 'Optional'
+                : matched.no_subs
+                  ? 'None'
+                  : matched.check_missingsub === 'FALSE'
+                    ? 'Italian subtitle'
+                    : matched.en_sub_only
+                      ? 'English only'
+                      : 'Missing Italian subtitle'}
+            </span>
+            {matched.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
+            {isMovieWrongTitle(matched) && <span className="check-chip warn">Title mismatch</span>}
+            {matched.check_year === 'FALSE' && <span className="check-chip warn">Year mismatch</span>}
+            {matched.check_collection === 'FALSE' && <span className="check-chip warn">Collection mismatch</span>}
             <span className={`badge-quality q-${matched.resolution.toLowerCase()}`}>
               {isLowRes ? `${matched.resolution} · upgrade candidate` : matched.resolution}
             </span>
@@ -1048,6 +1112,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {isHevc
                 ? matched.video_codec || 'hevc'
                 : `${matched.video_codec || 'unknown'} · H.265 upgrade candidate`}
+            </span>
+            <span
+              className="check-chip"
+              style={{
+                background: 'var(--md-sys-color-surface-container-high)',
+                color: 'var(--md-sys-color-on-surface)',
+              }}
+            >
+              {matched.size_gb.toFixed(2)} GB
             </span>
           </div>
 
