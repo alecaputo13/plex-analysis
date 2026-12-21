@@ -272,7 +272,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(new Set());
   const [platformFilters, setPlatformFilters] = useState<Set<StreamingPlatform>>(new Set());
   const [sortKey, setSortKey] = useState<string>('createdAt');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
@@ -770,7 +770,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 return (
                   <span title={r.title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     {user && canWrite && (
-                      <GripVertical size={13} className="req-drag-handle" aria-hidden="true" />
+                      <span className="req-drag-handle" title="Drag to change status" aria-hidden="true">
+                        <GripVertical size={13} />
+                      </span>
                     )}
                     {r.mediaType === 'movie' ? (
                       <Film size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
@@ -838,7 +840,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               render: (r) => (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12 }}>
                   {user && canWrite && (
-                    <GripVertical size={14} className="req-drag-handle" aria-hidden="true" />
+                    <span className="req-drag-handle" title="Drag to change status" aria-hidden="true">
+                      <GripVertical size={14} />
+                    </span>
                   )}
                   {r.mediaType === 'movie' ? (
                     <>
@@ -951,7 +955,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '12%',
               render: (r) => (
                 <span
-                  className={`check-chip ${r.action === 'replace' ? 'warn' : 'ok'}`}
+                  className={`check-chip req-action-badge ${r.action === 'replace' ? 'warn' : 'ok'}`}
                   style={{ padding: '2px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                 >
                   {r.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
@@ -1687,7 +1691,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                             {columns.map((col) => (
                               <th
                                 key={col.key}
-                                style={{ width: col.width }}
+                                style={{
+                                  width: col.width,
+                                  paddingLeft:
+                                    user && canWrite && (col.key === 'mediaType' || (isMobile && col.key === 'title'))
+                                      ? 30
+                                      : undefined,
+                                }}
                                 className={col.align === 'right' ? 'align-right' : undefined}
                                 onClick={() => handleSort(col.key)}
                               >

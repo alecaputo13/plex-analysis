@@ -1956,7 +1956,7 @@ dialog.m3-native-dialog::backdrop {
 }
 
 .req-row[draggable='true'] {
-  cursor: grab;
+  cursor: pointer;
 }
 
 .req-row.dragging {
@@ -1965,15 +1965,32 @@ dialog.m3-native-dialog::backdrop {
 }
 
 .req-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--md-sys-color-on-surface-variant);
-  opacity: 0.42;
+  opacity: 0.45;
   flex-shrink: 0;
   margin-left: -4px;
+  cursor: grab;
   transition: opacity 0.14s ease;
 }
 
+.req-drag-handle:active {
+  cursor: grabbing;
+}
+
 .req-row:hover .req-drag-handle {
-  opacity: 0.9;
+  opacity: 0.92;
+}
+
+/* Uniform pill width for Platform, Action, and Priority in the Requests table */
+.req-table .platform-badge:not(.none),
+.req-table .req-action-badge,
+.req-table .req-prio-badge {
+  min-width: 98px;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
 .platform-badge.clickable {
