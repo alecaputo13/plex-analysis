@@ -1615,6 +1615,73 @@ dialog.m3-native-dialog::backdrop {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.tmdb-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tmdb-status-badge {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  outline: none;
+}
+
+.tmdb-status-badge.found {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.tmdb-status-badge.not-found {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.tmdb-status-badge.invalid {
+  color: var(--md-sys-color-error);
+  background: color-mix(in srgb, var(--md-sys-color-error) 14%, transparent);
+}
+
+.tmdb-status-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 64px));
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--md-sys-color-inverse-surface, #1f1f24);
+  color: var(--md-sys-color-inverse-on-surface, #f4f4f6);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.38;
+  white-space: normal;
+  z-index: 30;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-2px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+  pointer-events: none;
+}
+
+.tmdb-status-badge:hover .tmdb-status-tooltip,
+.tmdb-status-badge:focus-visible .tmdb-status-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
 .m3-select {
   height: 40px;
   padding: 0 12px;

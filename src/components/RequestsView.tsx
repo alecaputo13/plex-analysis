@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   Archive,
   ArrowDown,
@@ -449,8 +450,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       }
     }
 
-    if (formTmdbRaw.trim() && !formParsedTmdb.tmdbUrl) {
-      setFormError('Enter a valid TMDB URL (https://www.themoviedb.org/...) or numeric TMDB ID.');
+    if (!formTmdbRaw.trim() || !formParsedTmdb.tmdbUrl) {
+      setFormError('A valid TMDB URL (https://www.themoviedb.org/...) or numeric TMDB ID is required.');
       return;
     }
 
@@ -1476,56 +1477,63 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
               <div className="m3-field">
                 <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
-                  TMDB Link or ID
+                  TMDB Link or ID <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
                 </label>
-                <input
-                  id={`${dialogId}-tmdb`}
-                  name="tmdb"
-                  type="text"
-                  className="m3-text-field"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder={
-                    formMediaType === 'movie'
-                      ? 'themoviedb.org/movie/915935 or 915935'
-                      : 'themoviedb.org/tv/95396 or 95396'
-                  }
-                  value={formTmdbRaw}
-                  onChange={(e) => {
-                    setFormTmdbRaw(e.target.value);
-                    setFormError(null);
-                  }}
-                />
+                <div className="tmdb-input-wrap">
+                  <input
+                    id={`${dialogId}-tmdb`}
+                    name="tmdb"
+                    type="text"
+                    className="m3-text-field"
+                    style={{ width: '100%', paddingRight: 36 }}
+                    required
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder={
+                      formMediaType === 'movie'
+                        ? 'themoviedb.org/movie/915935 or 915935'
+                        : 'themoviedb.org/tv/95396 or 95396'
+                    }
+                    value={formTmdbRaw}
+                    onChange={(e) => {
+                      setFormTmdbRaw(e.target.value);
+                      setFormError(null);
+                    }}
+                  />
+                  {formTmdbRaw.trim() && (() => {
+                    const isMatch = Boolean(formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow));
+                    const isNotFound = Boolean(formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow);
+                    const statusClass = isMatch ? 'found' : isNotFound ? 'not-found' : 'invalid';
+                    const tooltipText = isMatch
+                      ? formMatchedMovie
+                        ? `Found in Plex: "${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
+                        : `Found in Plex: "${formMatchedShow!.title}" (${formMatchedShow!.seasons}S · ${formMatchedShow!.episodes}E · ${formMatchedShow!.resolution})`
+                      : isNotFound
+                        ? `Not in Plex — TMDB #${formParsedTmdb.tmdbId} is not currently in your library`
+                        : 'Invalid TMDB link or numeric ID';
+                    return (
+                      <span
+                        className={`tmdb-status-badge ${statusClass}`}
+                        tabIndex={0}
+                        aria-label={tooltipText}
+                      >
+                        {isMatch ? (
+                          <AlertTriangle size={15} />
+                        ) : isNotFound ? (
+                          <CheckCircle2 size={15} />
+                        ) : (
+                          <AlertCircle size={15} />
+                        )}
+                        <span className="tmdb-status-tooltip" role="tooltip">
+                          {tooltipText}
+                        </span>
+                      </span>
+                    );
+                  })()}
+                </div>
               </div>
             </div>
-
-            {formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow) && (
-              <div
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                  background: 'var(--md-sys-color-primary-container)',
-                  color: 'var(--md-sys-color-on-primary-container)',
-                  fontSize: 12,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 7,
-                }}
-              >
-                <AlertTriangle size={14} style={{ flexShrink: 0 }} />
-                <span>
-                  {formMatchedMovie
-                    ? `Found in Plex: "${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
-                    : `Found in Plex: "${formMatchedShow!.title}" (${formMatchedShow!.seasons}S · ${formMatchedShow!.episodes}E · ${formMatchedShow!.resolution})`}
-                </span>
-              </div>
-            )}
-            {formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow && (
-              <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-tertiary)', marginTop: -6 }}>
-                ✓ TMDB #{formParsedTmdb.tmdbId} is not currently in your Plex library
-              </div>
-            )}
 
             {/* 4. Optional Streaming Platform (click active pill to deselect) + Always-mounted URL field so dialog size never jumps */}
             <div className="m3-field">
