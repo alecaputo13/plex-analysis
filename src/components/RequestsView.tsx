@@ -56,13 +56,13 @@ import { describeMovieIssues, describeShowIssues } from '../utils/diagnostics';
 import { buildPlexUrl } from '../utils/plex';
 import { useIsMobile } from '../utils/useIsMobile';
 
-const PLATFORM_OPTIONS: { value: StreamingPlatform; label: string }[] = [
-  { value: 'netflix', label: 'Netflix' },
-  { value: 'prime', label: 'Amazon Prime' },
-  { value: 'apple', label: 'Apple TV' },
-  { value: 'disney', label: 'Disney+' },
-  { value: 'nowtv', label: 'NOW TV' },
-  { value: 'none', label: 'None' },
+const PLATFORM_OPTIONS: { value: StreamingPlatform; label: string; dotColor: string }[] = [
+  { value: 'netflix', label: 'Netflix', dotColor: '#e50914' },
+  { value: 'prime', label: 'Amazon Prime', dotColor: '#00a8e1' },
+  { value: 'apple', label: 'Apple TV', dotColor: '#64748b' },
+  { value: 'disney', label: 'Disney+', dotColor: '#2563eb' },
+  { value: 'nowtv', label: 'NOW TV', dotColor: '#00c896' },
+  { value: 'none', label: 'None', dotColor: '#94a3b8' },
 ];
 
 const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
@@ -640,7 +640,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               key: 'priority',
               label: 'PRIO',
               width: '20%',
-              render: (r) => <span className={`req-prio-badge ${r.priority}`}>{r.priority}</span>,
+              render: (r) => (
+                <span className={`req-prio-badge ${r.priority}`}>
+                  {r.priority === 'high' && <Flame size={11} />}
+                  {r.priority}
+                </span>
+              ),
             },
             {
               key: 'status',
@@ -709,7 +714,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               key: 'platform',
               label: 'PLATFORM',
               width: '12%',
-              render: (r) => PLATFORM_LABELS[r.platform],
+              render: (r) =>
+                r.platform === 'none' ? (
+                  <span className="platform-badge none">—</span>
+                ) : (
+                  <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
+                ),
             },
             {
               key: 'languages',
@@ -739,7 +749,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               key: 'priority',
               label: 'PRIORITY',
               width: '9%',
-              render: (r) => <span className={`req-prio-badge ${r.priority}`}>{r.priority}</span>,
+              render: (r) => (
+                <span className={`req-prio-badge ${r.priority}`}>
+                  {r.priority === 'high' && <Flame size={11} />}
+                  {r.priority}
+                </span>
+              ),
             },
             {
               key: 'authorName',
@@ -996,7 +1011,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 href={req.platformUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="m3-tonal-btn"
+                className={`platform-btn ${req.platform}`}
               >
                 <ExternalLink size={14} />
                 Open on {PLATFORM_LABELS[req.platform]}
@@ -1177,32 +1192,32 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       <section className="m3-chips-bar">
         <button
           type="button"
-          className={`m3-filter-chip ${statusFilters.has('IN_PROGRESS') ? 'selected' : ''}`}
+          className={`m3-chip ${statusFilters.has('IN_PROGRESS') ? 'selected' : ''}`}
           onClick={() => toggleStatusChip('IN_PROGRESS')}
         >
           {statusFilters.has('IN_PROGRESS') && <Check size={14} />}
           <span>In Progress</span>
-          <span className="chip-count">{counts.inProgress}</span>
+          <span className="m3-chip-count">{counts.inProgress}</span>
         </button>
 
         <button
           type="button"
-          className={`m3-filter-chip ${statusFilters.has('DONE') ? 'selected' : ''}`}
+          className={`m3-chip ${statusFilters.has('DONE') ? 'selected' : ''}`}
           onClick={() => toggleStatusChip('DONE')}
         >
           {statusFilters.has('DONE') && <Check size={14} />}
           <span>Done</span>
-          <span className="chip-count">{counts.done}</span>
+          <span className="m3-chip-count">{counts.done}</span>
         </button>
 
         <button
           type="button"
-          className={`m3-filter-chip ${statusFilters.has('ARCHIVED') ? 'selected' : ''}`}
+          className={`m3-chip ${statusFilters.has('ARCHIVED') ? 'selected' : ''}`}
           onClick={() => toggleStatusChip('ARCHIVED')}
         >
           {statusFilters.has('ARCHIVED') ? <Check size={14} /> : <Archive size={13} />}
           <span>Archived</span>
-          <span className="chip-count">{counts.archived}</span>
+          <span className="m3-chip-count">{counts.archived}</span>
         </button>
 
         <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
@@ -1222,12 +1237,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             <button
               key={chip.key}
               type="button"
-              className={`m3-filter-chip ${active ? 'selected' : ''}`}
+              className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => toggleExtraFilter(chip.key)}
             >
               {active && <Check size={14} />}
               <span>{chip.label}</span>
-              <span className="chip-count">{chip.count}</span>
+              <span className="m3-chip-count">{chip.count}</span>
             </button>
           );
         })}
@@ -1263,7 +1278,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       {/* Native Top-Layer Modal Dialog for Creating / Editing a Request */}
       <dialog
         ref={dialogRef}
-        className="m3-dialog"
+        className="m3-native-dialog"
         aria-labelledby={dialogTitleId}
         {...({ closedby: 'any' } as Record<string, unknown>)}
       >
@@ -1365,49 +1380,54 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               )}
             </div>
 
-            <div className="m3-form-grid">
-              <div className="m3-field">
-                <label htmlFor={`${dialogId}-platform`} className="m3-field-label">
-                  Streaming Platform <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                </label>
-                <select
-                  id={`${dialogId}-platform`}
-                  name="platform"
-                  className="m3-select"
-                  value={formPlatform}
-                  onChange={(e) => {
-                    const next = e.target.value as StreamingPlatform;
-                    setFormPlatform(next);
-                    if (next === 'none') setFormPlatformUrl('');
-                    setFormError(null);
-                  }}
-                >
-                  {PLATFORM_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+            <div className="m3-field">
+              <span className="m3-field-label">
+                Streaming Platform <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+              </span>
+              <div className="platform-picker" role="radiogroup" aria-label="Streaming platform">
+                {PLATFORM_OPTIONS.map((opt) => {
+                  const active = formPlatform === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`platform-option ${opt.value} ${active ? 'active' : ''}`}
+                      onClick={() => {
+                        setFormPlatform(opt.value);
+                        if (opt.value === 'none') setFormPlatformUrl('');
+                        setFormError(null);
+                      }}
+                    >
+                      {active ? (
+                        <Check size={13} strokeWidth={3} />
+                      ) : (
+                        <span className="platform-dot" style={{ background: opt.dotColor }} />
+                      )}
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
+            {formPlatform !== 'none' && (
               <div className="m3-field">
                 <label htmlFor={`${dialogId}-platform-url`} className="m3-field-label">
-                  Streaming URL{' '}
-                  {formPlatform !== 'none' && (
-                    <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                  )}
+                  {PLATFORM_LABELS[formPlatform]} URL{' '}
+                  <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
                 </label>
                 <input
                   id={`${dialogId}-platform-url`}
                   name="platformUrl"
                   type="url"
                   className="m3-text-field"
-                  required={formPlatform !== 'none'}
-                  disabled={formPlatform === 'none'}
+                  required
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder={formPlatform === 'none' ? 'No platform selected' : 'https://...'}
+                  placeholder={`https://...`}
                   value={formPlatformUrl}
                   onChange={(e) => {
                     setFormPlatformUrl(e.target.value);
@@ -1415,7 +1435,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   }}
                 />
               </div>
-            </div>
+            )}
 
             <div className="m3-form-grid">
               {/* Searchable Language Multi-Select (up to 2, from DB languages) */}
@@ -1597,19 +1617,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             <div className="m3-form-grid">
               <div className="m3-field">
                 <span className="m3-field-label">Priority</span>
-                <div className="m3-segmented" style={{ width: '100%' }} role="group" aria-label="Priority">
-                  {(['low', 'medium', 'high'] as RequestPriority[]).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      className={`m3-seg-btn ${formPriority === p ? 'active' : ''}`}
-                      style={{ flex: 1, justifyContent: 'center', textTransform: 'capitalize' }}
-                      onClick={() => setFormPriority(p)}
-                    >
-                      {formPriority === p && <Check size={13} />}
-                      <span>{p}</span>
-                    </button>
-                  ))}
+                <div className="req-prio-picker" role="radiogroup" aria-label="Priority">
+                  {(['low', 'medium', 'high'] as RequestPriority[]).map((p) => {
+                    const active = formPriority === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`req-prio-option ${p} ${active ? 'active' : ''}`}
+                        onClick={() => setFormPriority(p)}
+                      >
+                        {active ? (
+                          <Check size={13} strokeWidth={3} />
+                        ) : p === 'high' ? (
+                          <Flame size={13} />
+                        ) : null}
+                        <span>{p}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

@@ -1467,27 +1467,32 @@ body,
 }
 
 /* Native Modal Dialog (Modern Web Guidance compliant) */
-dialog.m3-dialog {
+dialog.m3-native-dialog {
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-shape-xl);
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
   padding: 0;
-  width: min(580px, calc(100vw - 24px));
+  margin: auto;
+  width: min(600px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
 }
 
-dialog.m3-dialog[open] {
+dialog.m3-native-dialog:not([open]) {
+  display: none;
+}
+
+dialog.m3-native-dialog[open] {
   display: flex;
   flex-direction: column;
 }
 
-dialog.m3-dialog:modal {
+dialog.m3-native-dialog:modal {
   overscroll-behavior: contain;
 }
 
-dialog.m3-dialog::backdrop {
+dialog.m3-native-dialog::backdrop {
   background: rgba(0, 0, 0, 0.58);
   backdrop-filter: blur(3px);
   overflow: hidden;
@@ -1712,26 +1717,206 @@ dialog.m3-dialog::backdrop {
 .req-prio-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  gap: 4px;
+  padding: 2px 10px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
   text-transform: capitalize;
+  letter-spacing: 0.01em;
 }
 
 .req-prio-badge.high {
-  background: var(--md-sys-color-error-container);
-  color: var(--md-sys-color-on-error-container);
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(244, 63, 94, 0.32);
 }
 
 .req-prio-badge.medium {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #1f1300;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.26);
 }
 
 .req-prio-badge.low {
-  background: var(--md-sys-color-surface-container-highest);
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  color: #022c22;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.24);
+}
+
+/* Vibrant Priority Selector in Form */
+.req-prio-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.req-prio-option {
+  height: 36px;
+  border-radius: var(--md-shape-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: capitalize;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.req-prio-option:hover {
+  border-color: var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-surface);
+}
+
+.req-prio-option.low.active {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  color: #022c22;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.32);
+}
+
+.req-prio-option.medium.active {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #1f1300;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.34);
+}
+
+.req-prio-option.high.active {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 12px rgba(244, 63, 94, 0.4);
+}
+
+/* Branded Streaming Platform Badges, Picker, and External Link Buttons */
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.platform-badge.netflix,
+.platform-btn.netflix,
+.platform-option.netflix.active {
+  background: linear-gradient(135deg, #e50914 0%, #b81d24 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.platform-badge.prime,
+.platform-btn.prime,
+.platform-option.prime.active {
+  background: linear-gradient(135deg, #00a8e1 0%, #0073a8 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.platform-badge.apple,
+.platform-btn.apple,
+.platform-option.apple.active {
+  background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.platform-badge.disney,
+.platform-btn.disney,
+.platform-option.disney.active {
+  background: linear-gradient(135deg, #2563eb 0%, #113ccf 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.platform-badge.nowtv,
+.platform-btn.nowtv,
+.platform-option.nowtv.active {
+  background: linear-gradient(135deg, #00d6a1 0%, #009e77 100%);
+  color: #022c22;
+  border-color: transparent;
+}
+
+.platform-badge.none {
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 0;
+  font-weight: 500;
+}
+
+.platform-option.none.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: var(--md-sys-color-primary);
+}
+
+.platform-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: var(--md-shape-full);
+  border: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.platform-btn:hover {
+  filter: brightness(1.09);
+}
+
+.platform-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+@media (max-width: 460px) {
+  .platform-picker {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.platform-option {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--md-shape-sm);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: filter 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.platform-option:hover:not(.active) {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.platform-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .req-compare-card {
