@@ -274,6 +274,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
+  const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
+  const [dragOverStatus, setDragOverStatus] = useState<RequestStatus | null>(null);
 
   // Loaded tracks/seasons for live library comparison on expanded request
   const [compareMovieTracks, setCompareMovieTracks] = useState<MediaStreamRow[]>([]);
@@ -848,7 +850,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'TITLE',
-              width: '28%',
+              width: '27%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
@@ -872,17 +874,42 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'platform',
               label: 'PLATFORM',
-              width: '12%',
-              render: (r) =>
-                r.platform !== 'none' ? (
-                  <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
-                ) : r.platformUrl ? (
-                  <span className="platform-badge none" title={r.platformUrl}>
-                    {extractDomainLabel(r.platformUrl)}
+              width: '13%',
+              render: (r) => {
+                const streamId = r.platformUrl ? extractStreamingId(r.platform, r.platformUrl) : null;
+                const isCopied = copiedStreamReqId === r.id;
+                return (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    {r.platform !== 'none' ? (
+                      <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
+                    ) : r.platformUrl ? (
+                      <span className="platform-badge none" title={r.platformUrl}>
+                        {extractDomainLabel(r.platformUrl)}
+                      </span>
+                    ) : (
+                      <span className="platform-badge none">—</span>
+                    )}
+                    {streamId && (
+                      <button
+                        type="button"
+                        className={`req-copy-id-btn ${isCopied ? 'copied' : ''}`}
+                        title={isCopied ? 'Copied!' : `Copy ID: ${streamId}`}
+                        aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigator.clipboard?.writeText(streamId).catch(() => {});
+                          setCopiedStreamReqId(r.id);
+                          setTimeout(() => {
+                            setCopiedStreamReqId((cur) => (cur === r.id ? null : cur));
+                          }, 1800);
+                        }}
+                      >
+                        {isCopied ? <Check size={12} /> : <Copy size={12} />}
+                      </button>
+                    )}
                   </span>
-                ) : (
-                  <span className="platform-badge none">—</span>
-                ),
+                );
+              },
             },
             {
               key: 'languages',
@@ -972,7 +999,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               ),
             },
           ],
-    [isMobile, notesByKey, moviesByTmdb, showsByTmdb]
+    [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId]
   );
 
   function renderComparisonSection(req: MediaRequest) {
@@ -1593,8 +1620,42 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         {STATUS_SECTIONS.map((sec) => {
           const rows = requestsByStatus[sec.status];
           const isOpen = expandedSections.has(sec.status);
+          const draggedReq = draggingReqId ? requests.find((x) => x.id === draggingReqId) : null;
+          const isDropTarget = Boolean(
+            user && canWrite && draggedReq && draggedReq.status !== sec.status && dragOverStatus === sec.status
+          );
           return (
-            <section key={sec.status} className="req-status-section">
+            <section
+              key={sec.status}
+              className={`req-status-section ${isDropTarget ? 'drag-over' : ''}`}
+              onDragOver={(e) => {
+                if (!user || !canWrite || !draggingReqId) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverStatus !== sec.status) setDragOverStatus(sec.status);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  if (dragOverStatus === sec.status) setDragOverStatus(null);
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (!user || !canWrite) return;
+                const reqId = draggingReqId || e.dataTransfer.getData('text/plain');
+                setDraggingReqId(null);
+                setDragOverStatus(null);
+                if (!reqId) return;
+                const targetReq = requests.find((x) => x.id === reqId);
+                if (!targetReq || targetReq.status === sec.status) return;
+                updateMediaRequestStatus({
+                  request: targetReq,
+                  nextStatus: sec.status,
+                  allProfiles,
+                  user,
+                });
+              }}
+            >
               <button
                 type="button"
                 className="req-section-header"
@@ -1609,6 +1670,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   </span>
                   <span className="req-section-count">{rows.length}</span>
                 </span>
+                {isDropTarget && (
+                  <span className="req-drop-hint">Drop to move to {sec.label}</span>
+                )}
               </button>
 
               {isOpen && (
@@ -1636,10 +1700,22 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         <tbody>
                           {rows.map((r) => {
                             const isRowExpanded = expandedReqId === r.id;
+                            const isDragging = draggingReqId === r.id;
                             return (
                               <React.Fragment key={r.id}>
                                 <tr
-                                  className={`req-row ${isRowExpanded ? 'expanded' : ''}`}
+                                  className={`req-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
+                                  draggable={Boolean(user && canWrite)}
+                                  onDragStart={(e) => {
+                                    if (!user || !canWrite) return;
+                                    setDraggingReqId(r.id);
+                                    e.dataTransfer.setData('text/plain', r.id);
+                                    e.dataTransfer.effectAllowed = 'move';
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggingReqId(null);
+                                    setDragOverStatus(null);
+                                  }}
                                   onClick={() => setExpandedReqId((prev) => (prev === r.id ? null : r.id))}
                                 >
                                   {columns.map((col) => (
