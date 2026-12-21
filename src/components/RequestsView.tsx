@@ -1555,12 +1555,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           {user && canWrite ? (
             <>
               <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('movie')}>
-                <Plus size={15} />
                 <Film size={15} />
                 <span>Request Movie</span>
               </button>
               <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('show')}>
-                <Plus size={15} />
                 <Tv size={15} />
                 <span>Request TV Show</span>
               </button>
