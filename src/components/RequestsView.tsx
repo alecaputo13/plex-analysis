@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Film,
   Flame,
+  GripVertical,
   Inbox,
   MessageSquare,
   Pencil,
@@ -768,6 +769,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
                   <span title={r.title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {user && canWrite && (
+                      <GripVertical size={13} className="req-drag-handle" aria-hidden="true" />
+                    )}
                     {r.mediaType === 'movie' ? (
                       <Film size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
                     ) : (
@@ -830,9 +834,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'mediaType',
               label: 'TYPE',
-              width: '7%',
+              width: '8%',
               render: (r) => (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12 }}>
+                  {user && canWrite && (
+                    <GripVertical size={14} className="req-drag-handle" aria-hidden="true" />
+                  )}
                   {r.mediaType === 'movie' ? (
                     <>
                       <Film size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
@@ -874,40 +881,45 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'platform',
               label: 'PLATFORM',
-              width: '13%',
+              width: '12%',
               render: (r) => {
                 const streamId = r.platformUrl ? extractStreamingId(r.platform, r.platformUrl) : null;
                 const isCopied = copiedStreamReqId === r.id;
-                return (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    {r.platform !== 'none' ? (
-                      <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
-                    ) : r.platformUrl ? (
-                      <span className="platform-badge none" title={r.platformUrl}>
-                        {extractDomainLabel(r.platformUrl)}
-                      </span>
-                    ) : (
-                      <span className="platform-badge none">—</span>
-                    )}
-                    {streamId && (
-                      <button
-                        type="button"
-                        className={`req-copy-id-btn ${isCopied ? 'copied' : ''}`}
-                        title={isCopied ? 'Copied!' : `Copy ID: ${streamId}`}
-                        aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigator.clipboard?.writeText(streamId).catch(() => {});
-                          setCopiedStreamReqId(r.id);
-                          setTimeout(() => {
-                            setCopiedStreamReqId((cur) => (cur === r.id ? null : cur));
-                          }, 1800);
-                        }}
-                      >
-                        {isCopied ? <Check size={12} /> : <Copy size={12} />}
-                      </button>
-                    )}
+                if (streamId && r.platform !== 'none') {
+                  return (
+                    <button
+                      type="button"
+                      className={`platform-badge ${r.platform} clickable`}
+                      title={isCopied ? 'Copied ID!' : `Click to copy ID: ${streamId}`}
+                      aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigator.clipboard?.writeText(streamId).catch(() => {});
+                        setCopiedStreamReqId(r.id);
+                        setTimeout(() => {
+                          setCopiedStreamReqId((cur) => (cur === r.id ? null : cur));
+                        }, 1800);
+                      }}
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check size={11} />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <span>{PLATFORM_LABELS[r.platform]}</span>
+                      )}
+                    </button>
+                  );
+                }
+                return r.platform !== 'none' ? (
+                  <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
+                ) : r.platformUrl ? (
+                  <span className="platform-badge none" title={r.platformUrl}>
+                    {extractDomainLabel(r.platformUrl)}
                   </span>
+                ) : (
+                  <span className="platform-badge none">—</span>
                 );
               },
             },
@@ -999,7 +1011,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               ),
             },
           ],
-    [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId]
+    [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId, user, canWrite]
   );
 
   function renderComparisonSection(req: MediaRequest) {

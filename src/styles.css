@@ -1964,32 +1964,32 @@ dialog.m3-native-dialog::backdrop {
   cursor: grabbing;
 }
 
-.req-copy-id-btn {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 6px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  background: var(--md-sys-color-surface-container-high);
+.req-drag-handle {
   color: var(--md-sys-color-on-surface-variant);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  opacity: 0.42;
   flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  margin-left: -4px;
+  transition: opacity 0.14s ease;
 }
 
-.req-copy-id-btn:hover {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  border-color: var(--md-sys-color-primary);
+.req-row:hover .req-drag-handle {
+  opacity: 0.9;
 }
 
-.req-copy-id-btn.copied {
-  background: rgba(34, 197, 94, 0.18);
-  color: #22c55e;
-  border-color: rgba(34, 197, 94, 0.45);
+.platform-badge.clickable {
+  cursor: pointer;
+  font-family: var(--font-body);
+  gap: 4px;
+  transition: filter 0.14s ease, transform 0.12s ease;
+}
+
+.platform-badge.clickable:hover {
+  filter: brightness(1.16);
+  transform: translateY(-0.5px);
+}
+
+.platform-badge.clickable:active {
+  transform: scale(0.97);
 }
 
 .req-section-header {
