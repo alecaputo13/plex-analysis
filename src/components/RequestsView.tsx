@@ -34,10 +34,13 @@ import { ColumnDef, VirtualTable } from './VirtualTable';
 import { NotesSection } from './NotesSection';
 import { NotificationBell } from './NotificationBell';
 import {
+  addMediaNote,
   AppNotification,
   AuthUser,
   createMediaRequest,
   deleteMediaRequest,
+  dispatchNoteNotifications,
+  getProfileHandle,
   isAdminUser,
   MediaNote,
   MediaRequestInput,
@@ -191,6 +194,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [formLanguages, setFormLanguages] = useState<string[]>(['ITA', 'ENG']);
   const [formAction, setFormAction] = useState<RequestAction>('new');
   const [formSeasons, setFormSeasons] = useState<number[]>([1]);
+  const [formInitialNote, setFormInitialNote] = useState('');
+  const [noteMentionQuery, setNoteMentionQuery] = useState<string | null>(null);
+  const [noteMentionStart, setNoteMentionStart] = useState<number>(-1);
+  const [noteMentionIdx, setNoteMentionIdx] = useState<number>(0);
+  const noteInputRef = useRef<HTMLInputElement>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [langSearch, setLangSearch] = useState('');
@@ -353,6 +361,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormLanguages(['ITA', 'ENG']);
     setFormAction('new');
     setFormSeasons([1]);
+    setFormInitialNote('');
+    setNoteMentionQuery(null);
     setFormError(null);
     setLangSearch('');
     setDialogOpen(true);
@@ -370,6 +380,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormLanguages(req.languages.length > 0 ? req.languages : ['ITA']);
     setFormAction(req.action);
     setFormSeasons(req.seasons.length > 0 ? req.seasons : [1]);
+    setFormInitialNote('');
+    setNoteMentionQuery(null);
     setFormError(null);
     setLangSearch('');
     setDialogOpen(true);
@@ -451,6 +463,21 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         await updateMediaRequest(editingRequest, payload, allProfiles, user);
       } else {
         const newId = await createMediaRequest(payload, allProfiles, user);
+        const cleanNote = formInitialNote.trim();
+        if (cleanNote) {
+          await addMediaNote('request', 0, cleanNote, user, newId);
+          await dispatchNoteNotifications({
+            itemType: 'request',
+            itemId: 0,
+            requestId: newId,
+            ownerEmail: user.email || undefined,
+            itemTitle: cleanTitle,
+            noteText: cleanNote,
+            existingNotes: [],
+            allProfiles,
+            user,
+          });
+        }
         setStatusFilters((prev) => new Set(prev).add('IN_PROGRESS'));
         setExpandedReqId(newId);
       }
@@ -1075,6 +1102,57 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     return [...selectedExtras, ...base];
   }, [langSearch, formLanguages]);
 
+  const otherProfiles = useMemo(() => {
+    const myEmail = (user?.email || '').toLowerCase();
+    return allProfiles.filter((p) => p.email !== myEmail);
+  }, [allProfiles, user]);
+
+  const filteredNoteMentions = useMemo(() => {
+    if (noteMentionQuery === null) return [];
+    const q = noteMentionQuery.toLowerCase();
+    return otherProfiles.filter((p) => {
+      if (!q) return true;
+      return (
+        p.username.toLowerCase().includes(q) ||
+        p.email.toLowerCase().includes(q) ||
+        p.displayName.toLowerCase().includes(q)
+      );
+    });
+  }, [otherProfiles, noteMentionQuery]);
+
+  function updateInitialNoteMention(val: string, cursorPos: number) {
+    const before = val.slice(0, cursorPos);
+    const m = before.match(/(^|\s)@([^\s]*)$/);
+    if (m) {
+      setNoteMentionQuery(m[2]);
+      setNoteMentionStart(before.length - m[2].length - 1);
+      setNoteMentionIdx(0);
+    } else {
+      setNoteMentionQuery(null);
+      setNoteMentionStart(-1);
+    }
+  }
+
+  function insertInitialNoteMention(prof: UserProfile) {
+    const handle = getProfileHandle(prof);
+    const input = noteInputRef.current;
+    const cursorPos = input?.selectionStart ?? formInitialNote.length;
+    if (noteMentionStart < 0) return;
+    const before = formInitialNote.slice(0, noteMentionStart);
+    const after = formInitialNote.slice(cursorPos);
+    const next = `${before}@${handle} ${after.replace(/^\s+/, '')}`;
+    setFormInitialNote(next);
+    setNoteMentionQuery(null);
+    setNoteMentionStart(-1);
+    requestAnimationFrame(() => {
+      if (input) {
+        const nextPos = before.length + handle.length + 2;
+        input.focus();
+        input.setSelectionRange(nextPos, nextPos);
+      }
+    });
+  }
+
   const hasNonDefaultFilters =
     search.trim().length > 0 ||
     extraFilters.size > 0 ||
@@ -1582,6 +1660,99 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 })}
               </div>
             </div>
+
+            {/* 8. Optional Initial Note (attached immediately on creation, supports @mentions) */}
+            {!editingRequest && (
+              <div className="m3-field">
+                <label htmlFor={`${dialogId}-initial-note`} className="m3-field-label">
+                  Note (optional — attached to the request, type @ to tag someone)
+                </label>
+                <div className="note-input-wrap">
+                  {noteMentionQuery !== null && filteredNoteMentions.length > 0 && (
+                    <div className="mention-dropdown" role="listbox" aria-label="Mention user">
+                      {filteredNoteMentions.map((prof, idx) => {
+                        const handle = getProfileHandle(prof);
+                        return (
+                          <button
+                            key={prof.email}
+                            type="button"
+                            role="option"
+                            aria-selected={idx === noteMentionIdx}
+                            className={`mention-option ${idx === noteMentionIdx ? 'active' : ''}`}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              insertInitialNoteMention(prof);
+                            }}
+                          >
+                            {prof.photoURL ? (
+                              <img
+                                src={prof.photoURL}
+                                alt=""
+                                width={20}
+                                height={20}
+                                referrerPolicy="no-referrer"
+                                style={{ borderRadius: '50%', flexShrink: 0 }}
+                              />
+                            ) : (
+                              <span className="note-avatar-fallback" style={{ width: 20, height: 20, fontSize: 10 }}>
+                                {(handle[0] || 'U').toUpperCase()}
+                              </span>
+                            )}
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                @{handle}
+                              </div>
+                              {prof.username && (
+                                <div style={{ fontSize: 11, opacity: 0.78, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {prof.email}
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <input
+                    ref={noteInputRef}
+                    id={`${dialogId}-initial-note`}
+                    name="initialNote"
+                    type="text"
+                    className="m3-text-field"
+                    maxLength={1000}
+                    placeholder="e.g. Current version is missing Italian audio, @luca..."
+                    value={formInitialNote}
+                    onChange={(e) => {
+                      setFormInitialNote(e.target.value);
+                      updateInitialNoteMention(e.target.value, e.target.selectionStart ?? e.target.value.length);
+                    }}
+                    onClick={(e) => {
+                      const el = e.currentTarget;
+                      updateInitialNoteMention(el.value, el.selectionStart ?? el.value.length);
+                    }}
+                    onKeyDown={(e) => {
+                      if (noteMentionQuery !== null && filteredNoteMentions.length > 0) {
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          setNoteMentionIdx((i) => (i + 1) % filteredNoteMentions.length);
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          setNoteMentionIdx((i) => (i - 1 + filteredNoteMentions.length) % filteredNoteMentions.length);
+                        } else if (e.key === 'Enter' || e.key === 'Tab') {
+                          e.preventDefault();
+                          insertInitialNoteMention(filteredNoteMentions[noteMentionIdx] || filteredNoteMentions[0]);
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setNoteMentionQuery(null);
+                        }
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             {formError && (
               <div
