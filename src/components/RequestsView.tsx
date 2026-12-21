@@ -205,12 +205,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [formLanguages, setFormLanguages] = useState<string[]>(['ITA', 'ENG']);
   const [formAction, setFormAction] = useState<RequestAction>('new');
   const [formSeasons, setFormSeasons] = useState<number[]>([1]);
+  const [seasonPage, setSeasonPage] = useState<0 | 1 | 2>(0);
+  const [seasonSearch, setSeasonSearch] = useState('');
   const [formInitialNote, setFormInitialNote] = useState('');
   const [noteMentionQuery, setNoteMentionQuery] = useState<string | null>(null);
   const [noteMentionStart, setNoteMentionStart] = useState<number>(-1);
   const [noteMentionIdx, setNoteMentionIdx] = useState<number>(0);
   const noteInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [savedAnotherMsg, setSavedAnotherMsg] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [langSearch, setLangSearch] = useState('');
 
@@ -372,9 +376,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormLanguages(['ITA', 'ENG']);
     setFormAction('new');
     setFormSeasons([1]);
+    setSeasonPage(0);
+    setSeasonSearch('');
     setFormInitialNote('');
     setNoteMentionQuery(null);
     setFormError(null);
+    setSavedAnotherMsg(null);
     setLangSearch('');
     setDialogOpen(true);
     dialogRef.current?.showModal();
@@ -391,9 +398,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormLanguages(req.languages.length > 0 ? req.languages : ['ITA']);
     setFormAction(req.action);
     setFormSeasons(req.seasons.length > 0 ? req.seasons : [1]);
+    setSeasonPage(0);
+    setSeasonSearch('');
     setFormInitialNote('');
     setNoteMentionQuery(null);
     setFormError(null);
+    setSavedAnotherMsg(null);
     setLangSearch('');
     setDialogOpen(true);
     dialogRef.current?.showModal();
@@ -421,8 +431,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     );
   }
 
-  async function handleFormSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitRequest(keepOpenForAnother: boolean) {
     if (!user || !canWrite || formSubmitting) return;
 
     const cleanTitle = formTitle.trim();
@@ -469,9 +478,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
     setFormSubmitting(true);
     setFormError(null);
+    setSavedAnotherMsg(null);
     try {
       if (editingRequest) {
         await updateMediaRequest(editingRequest, payload, allProfiles, user);
+        closeDialog();
       } else {
         const newId = await createMediaRequest(payload, allProfiles, user);
         const cleanNote = formInitialNote.trim();
@@ -490,14 +501,36 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           });
         }
         setStatusFilters((prev) => new Set(prev).add('IN_PROGRESS'));
-        setExpandedReqId(newId);
+
+        if (keepOpenForAnother) {
+          setFormTitle('');
+          setFormTmdbRaw('');
+          setFormPlatform('none');
+          setFormPlatformUrl('');
+          setFormAction('new');
+          setFormSeasons([1]);
+          setSeasonPage(0);
+          setSeasonSearch('');
+          setFormInitialNote('');
+          setNoteMentionQuery(null);
+          setSavedAnotherMsg(`✓ "${cleanTitle}" submitted`);
+          setTimeout(() => setSavedAnotherMsg(null), 3000);
+          requestAnimationFrame(() => titleInputRef.current?.focus());
+        } else {
+          setExpandedReqId(newId);
+          closeDialog();
+        }
       }
-      closeDialog();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to save request.');
     } finally {
       setFormSubmitting(false);
     }
+  }
+
+  async function handleFormSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await submitRequest(false);
   }
 
   function isRequestInLibrary(r: MediaRequest): boolean {
@@ -1109,6 +1142,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     ).slice(0, 15);
   }, [langSearch]);
 
+  const visibleSeasons = useMemo(() => {
+    const q = seasonSearch.trim().toLowerCase().replace(/^s/, '');
+    if (!q) {
+      const start = seasonPage * 10;
+      return ALL_SEASONS.slice(start, start + 10);
+    }
+    return ALL_SEASONS.filter((n) => String(n).includes(q)).slice(0, 10);
+  }, [seasonPage, seasonSearch]);
+
   const otherProfiles = useMemo(() => {
     const myEmail = (user?.email || '').toLowerCase();
     return allProfiles.filter((p) => p.email !== myEmail);
@@ -1396,79 +1438,81 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
             </div>
 
-            {/* 2. Title */}
-            <div className="m3-field">
-              <label htmlFor={`${dialogId}-title-input`} className="m3-field-label">
-                Title <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-              </label>
-              <input
-                id={`${dialogId}-title-input`}
-                name="title"
-                type="text"
-                className="m3-text-field"
-                required
-                maxLength={200}
-                placeholder={formMediaType === 'movie' ? 'e.g. Anatomy of a Fall' : 'e.g. Severance'}
-                value={formTitle}
-                onChange={(e) => {
-                  setFormTitle(e.target.value);
-                  setFormError(null);
-                }}
-              />
+            {/* 2 & 3. Title & TMDB Link side-by-side on wide modal */}
+            <div className="m3-form-grid">
+              <div className="m3-field">
+                <label htmlFor={`${dialogId}-title-input`} className="m3-field-label">
+                  Title <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                </label>
+                <input
+                  ref={titleInputRef}
+                  id={`${dialogId}-title-input`}
+                  name="title"
+                  type="text"
+                  className="m3-text-field"
+                  required
+                  maxLength={200}
+                  placeholder={formMediaType === 'movie' ? 'e.g. Anatomy of a Fall' : 'e.g. Severance'}
+                  value={formTitle}
+                  onChange={(e) => {
+                    setFormTitle(e.target.value);
+                    setFormError(null);
+                  }}
+                />
+              </div>
+
+              <div className="m3-field">
+                <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
+                  TMDB Link or ID
+                </label>
+                <input
+                  id={`${dialogId}-tmdb`}
+                  name="tmdb"
+                  type="text"
+                  className="m3-text-field"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={
+                    formMediaType === 'movie'
+                      ? 'themoviedb.org/movie/915935 or 915935'
+                      : 'themoviedb.org/tv/95396 or 95396'
+                  }
+                  value={formTmdbRaw}
+                  onChange={(e) => {
+                    setFormTmdbRaw(e.target.value);
+                    setFormError(null);
+                  }}
+                />
+              </div>
             </div>
 
-            {/* 3. TMDB Link or ID */}
-            <div className="m3-field">
-              <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
-                TMDB Link or ID
-              </label>
-              <input
-                id={`${dialogId}-tmdb`}
-                name="tmdb"
-                type="text"
-                className="m3-text-field"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder={
-                  formMediaType === 'movie'
-                    ? 'https://www.themoviedb.org/movie/915935 or 915935'
-                    : 'https://www.themoviedb.org/tv/95396 or 95396'
-                }
-                value={formTmdbRaw}
-                onChange={(e) => {
-                  setFormTmdbRaw(e.target.value);
-                  setFormError(null);
+            {formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow) && (
+              <div
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 10,
+                  background: 'var(--md-sys-color-primary-container)',
+                  color: 'var(--md-sys-color-on-primary-container)',
+                  fontSize: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
                 }}
-              />
-              {formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow) && (
-                <div
-                  style={{
-                    marginTop: 4,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: 'var(--md-sys-color-primary-container)',
-                    color: 'var(--md-sys-color-on-primary-container)',
-                    fontSize: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 7,
-                  }}
-                >
-                  <AlertTriangle size={14} style={{ flexShrink: 0 }} />
-                  <span>
-                    {formMatchedMovie
-                      ? `Found in Plex: "${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
-                      : `Found in Plex: "${formMatchedShow!.title}" (${formMatchedShow!.seasons}S · ${formMatchedShow!.episodes}E · ${formMatchedShow!.resolution})`}
-                  </span>
-                </div>
-              )}
-              {formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow && (
-                <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-tertiary)', marginTop: 2 }}>
-                  ✓ TMDB #{formParsedTmdb.tmdbId} is not currently in your Plex library
-                </div>
-              )}
-            </div>
+              >
+                <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                <span>
+                  {formMatchedMovie
+                    ? `Found in Plex: "${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
+                    : `Found in Plex: "${formMatchedShow!.title}" (${formMatchedShow!.seasons}S · ${formMatchedShow!.episodes}E · ${formMatchedShow!.resolution})`}
+                </span>
+              </div>
+            )}
+            {formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow && (
+              <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-tertiary)', marginTop: -6 }}>
+                ✓ TMDB #{formParsedTmdb.tmdbId} is not currently in your Plex library
+              </div>
+            )}
 
             {/* 4. Optional Streaming Platform (click active pill to deselect) + Always-mounted URL field so dialog size never jumps */}
             <div className="m3-field">
@@ -1613,40 +1657,96 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
             </div>
 
-            {/* 6. TV Show Seasons — inline tag pills (S1..S30, zero dropdowns) */}
+            {/* 6. TV Show Seasons — Single fixed-height 10-season row with range tabs & quick search */}
             {formMediaType === 'show' && (
               <div className="m3-field">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span className="m3-field-label">
-                    Seasons ({formSeasons.length > 0 ? formatSeasonsCompact(formSeasons) : 'select at least 1'}){' '}
-                    <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                  </span>
-                  {formSeasons.length > 0 && (
-                    <button
-                      type="button"
-                      className="m3-text-btn"
-                      style={{ height: 22, fontSize: 11.5, padding: '0 8px' }}
-                      onClick={() => setFormSeasons([])}
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-                <div className="seasons-inline-grid" role="group" aria-label="Select seasons">
-                  {ALL_SEASONS.map((num) => {
-                    const selected = formSeasons.includes(num);
-                    return (
-                      <button
-                        key={num}
-                        type="button"
-                        aria-pressed={selected}
-                        className={`m3-season-chip ${selected ? 'selected' : ''}`}
-                        onClick={() => toggleSeason(num)}
-                      >
-                        S{num}
-                      </button>
-                    );
-                  })}
+                <span className="m3-field-label">
+                  Seasons <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                </span>
+                <div className="lang-selector-box">
+                  <div className="lang-selector-top" style={{ flexWrap: 'wrap' }}>
+                    <div className="lang-search-inline" style={{ maxWidth: 170 }}>
+                      <Search size={13} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
+                      <input
+                        type="text"
+                        placeholder="Search season (e.g. 14)..."
+                        value={seasonSearch}
+                        onChange={(e) => setSeasonSearch(e.target.value)}
+                      />
+                      {seasonSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setSeasonSearch('')}
+                          aria-label="Clear season search"
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--md-sys-color-on-surface-variant)',
+                            cursor: 'pointer',
+                            padding: 2,
+                            display: 'flex',
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                      {([0, 1, 2] as const).map((pg) => {
+                        const label = pg === 0 ? '1–10' : pg === 1 ? '11–20' : '21–30';
+                        const isActive = !seasonSearch.trim() && seasonPage === pg;
+                        return (
+                          <button
+                            key={pg}
+                            type="button"
+                            className={`season-range-pill ${isActive ? 'active' : ''}`}
+                            onClick={() => {
+                              setSeasonSearch('');
+                              setSeasonPage(pg);
+                            }}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+                      {formSeasons.length > 0 && (
+                        <>
+                          <span className="lang-selected-pill" style={{ cursor: 'default' }}>
+                            {formatSeasonsCompact(formSeasons)}
+                          </span>
+                          <button
+                            type="button"
+                            className="m3-text-btn"
+                            style={{ height: 22, fontSize: 11, padding: '0 6px' }}
+                            onClick={() => setFormSeasons([])}
+                          >
+                            Clear
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="seasons-inline-grid" role="group" aria-label="Select seasons">
+                    {visibleSeasons.map((num) => {
+                      const selected = formSeasons.includes(num);
+                      return (
+                        <button
+                          key={num}
+                          type="button"
+                          aria-pressed={selected}
+                          className={`m3-season-chip ${selected ? 'selected' : ''}`}
+                          onClick={() => toggleSeason(num)}
+                        >
+                          S{num}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
@@ -1783,10 +1883,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             )}
           </div>
 
-          <div className="m3-dialog-footer">
+          <div className="m3-dialog-footer" style={{ flexWrap: 'wrap' }}>
+            {savedAnotherMsg && (
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--md-sys-color-tertiary)', marginRight: 'auto' }}>
+                {savedAnotherMsg}
+              </span>
+            )}
             <button type="button" className="m3-text-btn" onClick={closeDialog}>
               Cancel
             </button>
+            {!editingRequest && (
+              <button
+                type="button"
+                className="m3-tonal-btn"
+                style={{ height: 36 }}
+                disabled={formSubmitting}
+                onClick={() => submitRequest(true)}
+              >
+                <Plus size={14} />
+                <span>Submit &amp; Add Another</span>
+              </button>
+            )}
             <button type="submit" className="m3-primary-btn" disabled={formSubmitting}>
               <Inbox size={14} />
               <span>{formSubmitting ? 'Saving...' : editingRequest ? 'Save Changes' : 'Submit Request'}</span>

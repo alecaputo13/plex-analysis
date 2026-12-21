@@ -1474,7 +1474,7 @@ dialog.m3-native-dialog {
   color: var(--md-sys-color-on-surface);
   padding: 0;
   margin: auto;
-  width: min(600px, calc(100vw - 24px));
+  width: min(740px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
 }
@@ -1888,13 +1888,19 @@ dialog.m3-native-dialog::backdrop {
 
 .platform-picker {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 7px;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 640px) {
   .platform-picker {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 400px) {
+  .platform-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2050,14 +2056,37 @@ dialog.m3-native-dialog::backdrop {
 
 .seasons-inline-grid {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: 32px;
   gap: 5px;
+  height: 32px;
 }
 
 @media (max-width: 520px) {
   .seasons-inline-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 30px);
+    height: 65px;
   }
+}
+
+.season-range-pill {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.season-range-pill.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: var(--md-sys-color-primary);
 }
 
 .req-compare-card {
