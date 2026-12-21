@@ -731,7 +731,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'REQUEST',
-              width: '72%',
+              width: '56%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
@@ -755,12 +755,41 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'priority',
               label: 'PRIO',
-              width: '28%',
-              align: 'right',
+              width: '22%',
               render: (r) => (
                 <span className={`req-prio-badge ${r.priority}`}>
                   {renderPriorityIcon(r.priority, 11)}
                   {r.priority}
+                </span>
+              ),
+            },
+            {
+              key: 'createdAt',
+              label: 'OPENED',
+              width: '22%',
+              align: 'right',
+              render: (r) => (
+                <span
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 11.5 }}
+                  title={
+                    r.createdAt
+                      ? r.createdAt.toLocaleString('en-GB', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'Just now'
+                  }
+                >
+                  {r.createdAt
+                    ? r.createdAt.toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: '2-digit',
+                      })
+                    : 'Now'}
                 </span>
               ),
             },
@@ -769,7 +798,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'mediaType',
               label: 'TYPE',
-              width: '8%',
+              width: '7%',
               render: (r) => (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12 }}>
                   {r.mediaType === 'movie' ? (
@@ -789,7 +818,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'TITLE',
-              width: '34%',
+              width: '28%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 const inLib = isRequestInLibrary(r);
@@ -823,7 +852,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'platform',
               label: 'PLATFORM',
-              width: '13%',
+              width: '12%',
               render: (r) =>
                 r.platform !== 'none' ? (
                   <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
@@ -874,7 +903,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'priority',
               label: 'PRIORITY',
-              width: '10%',
+              width: '9%',
               render: (r) => (
                 <span className={`req-prio-badge ${r.priority}`}>
                   {renderPriorityIcon(r.priority, 11)}
@@ -885,10 +914,40 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'authorName',
               label: 'BY',
-              width: '10%',
+              width: '9%',
               render: (r) => (
                 <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
                   {r.authorName}
+                </span>
+              ),
+            },
+            {
+              key: 'createdAt',
+              label: 'OPENED',
+              width: '10%',
+              align: 'right',
+              render: (r) => (
+                <span
+                  style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}
+                  title={
+                    r.createdAt
+                      ? r.createdAt.toLocaleString('en-GB', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : 'Just now'
+                  }
+                >
+                  {r.createdAt
+                    ? r.createdAt.toLocaleDateString('en-GB', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                      })
+                    : 'Just now'}
                 </span>
               ),
             },
