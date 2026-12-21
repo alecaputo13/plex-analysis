@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
+  ArrowDown,
   Check,
   CheckCircle2,
   Clock,
@@ -16,7 +17,9 @@ import {
   Search,
   Trash2,
   Tv,
+  Upload,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   MediaRequest,
@@ -118,6 +121,12 @@ function formatSeasonsCompact(seasons: number[]): string {
   }
   ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
   return ranges.join(', ');
+}
+
+function renderPriorityIcon(p: RequestPriority, size = 11): React.ReactNode {
+  if (p === 'high') return <Flame size={size} />;
+  if (p === 'medium') return <Zap size={size} />;
+  return <ArrowDown size={size} />;
 }
 
 function statusBadgeClass(st: RequestStatus): string {
@@ -642,7 +651,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '20%',
               render: (r) => (
                 <span className={`req-prio-badge ${r.priority}`}>
-                  {r.priority === 'high' && <Flame size={11} />}
+                  {renderPriorityIcon(r.priority, 11)}
                   {r.priority}
                 </span>
               ),
@@ -740,7 +749,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               label: 'ACTION',
               width: '11%',
               render: (r) => (
-                <span className={`check-chip ${r.action === 'replace' ? 'warn' : 'ok'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
+                <span
+                  className={`check-chip ${r.action === 'replace' ? 'warn' : 'ok'}`}
+                  style={{ padding: '2px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                >
+                  {r.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
                   {r.action === 'replace' ? 'Replace' : 'New Upload'}
                 </span>
               ),
@@ -751,7 +764,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '9%',
               render: (r) => (
                 <span className={`req-prio-badge ${r.priority}`}>
-                  {r.priority === 'high' && <Flame size={11} />}
+                  {renderPriorityIcon(r.priority, 11)}
                   {r.priority}
                 </span>
               ),
@@ -1087,22 +1100,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
   const visibleLanguageTags = useMemo(() => {
     const q = langSearch.trim().toLowerCase();
-    const base = q
-      ? LIBRARY_LANGUAGES.filter(
-          (l) =>
-            l.iso3.toLowerCase().includes(q) ||
-            l.name.toLowerCase().includes(q) ||
-            l.dbCodes.some((c) => c.includes(q))
-        ).slice(0, 12)
-      : LIBRARY_LANGUAGES.slice(0, 10);
-
-    // Always keep any currently selected rare language visible as a tag pill
-    const seen = new Set(base.map((l) => l.iso3));
-    const selectedExtras = LIBRARY_LANGUAGES.filter(
-      (l) => formLanguages.includes(l.iso3) && !seen.has(l.iso3)
-    );
-    return [...selectedExtras, ...base];
-  }, [langSearch, formLanguages]);
+    if (!q) return LIBRARY_LANGUAGES.slice(0, 15);
+    return LIBRARY_LANGUAGES.filter(
+      (l) =>
+        l.iso3.toLowerCase().includes(q) ||
+        l.name.toLowerCase().includes(q) ||
+        l.dbCodes.some((c) => c.includes(q))
+    ).slice(0, 15);
+  }, [langSearch]);
 
   const otherProfiles = useMemo(() => {
     const myEmail = (user?.email || '').toLowerCase();
@@ -1376,7 +1381,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   style={{ flex: 1, justifyContent: 'center' }}
                   onClick={() => setFormAction('new')}
                 >
-                  {formAction === 'new' && <Check size={14} />}
+                  {formAction === 'new' ? <Check size={14} /> : <Upload size={14} />}
                   <span>New Upload</span>
                 </button>
                 <button
@@ -1385,7 +1390,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   style={{ flex: 1, justifyContent: 'center' }}
                   onClick={() => setFormAction('replace')}
                 >
-                  {formAction === 'replace' && <Check size={14} />}
+                  {formAction === 'replace' ? <Check size={14} /> : <RefreshCw size={14} />}
                   <span>Replace</span>
                 </button>
               </div>
@@ -1415,7 +1420,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {/* 3. TMDB Link or ID */}
             <div className="m3-field">
               <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
-                TMDB Link or ID (optional — auto-checks your Plex library)
+                TMDB Link or ID
               </label>
               <input
                 id={`${dialogId}-tmdb`}
@@ -1467,9 +1472,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
             {/* 4. Optional Streaming Platform (click active pill to deselect) + Always-mounted URL field so dialog size never jumps */}
             <div className="m3-field">
-              <span className="m3-field-label">
-                Streaming Platform (optional — click again to unselect)
-              </span>
+              <span className="m3-field-label">Streaming Platform</span>
               <div className="platform-picker" role="group" aria-label="Streaming platform">
                 {PLATFORM_OPTIONS.map((opt) => {
                   const active = formPlatform === opt.value;
@@ -1531,70 +1534,82 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               />
             </div>
 
-            {/* 5. Languages — Top 10 inline tag pills + instant search (zero dropdowns) */}
+            {/* 5. Languages — Unified fixed-height 5x3 grid of top 15 DB languages + inline search */}
             <div className="m3-field">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                <span className="m3-field-label">
-                  Languages (max 2) <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                </span>
-                <div style={{ position: 'relative', width: 205 }}>
-                  <input
-                    type="text"
-                    className="m3-text-field"
-                    style={{ height: 28, fontSize: 12, padding: '0 26px 0 10px', borderRadius: 999 }}
-                    placeholder="Search other languages..."
-                    value={langSearch}
-                    onChange={(e) => setLangSearch(e.target.value)}
-                  />
-                  {langSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setLangSearch('')}
-                      aria-label="Clear language search"
-                      style={{
-                        position: 'absolute',
-                        right: 6,
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        border: 'none',
-                        background: 'transparent',
-                        color: 'var(--md-sys-color-on-surface-variant)',
-                        cursor: 'pointer',
-                        padding: 2,
-                        display: 'flex',
-                      }}
-                    >
-                      <X size={12} />
-                    </button>
+              <span className="m3-field-label">
+                Languages <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+              </span>
+              <div className="lang-selector-box">
+                <div className="lang-selector-top">
+                  <div className="lang-search-inline">
+                    <Search size={13} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
+                    <input
+                      type="text"
+                      placeholder="Filter languages or ISO code..."
+                      value={langSearch}
+                      onChange={(e) => setLangSearch(e.target.value)}
+                    />
+                    {langSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setLangSearch('')}
+                        aria-label="Clear language search"
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: 'var(--md-sys-color-on-surface-variant)',
+                          cursor: 'pointer',
+                          padding: 2,
+                          display: 'flex',
+                        }}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+                    {formLanguages.map((iso) => (
+                      <button
+                        key={iso}
+                        type="button"
+                        className="lang-selected-pill"
+                        title={`Remove ${iso}`}
+                        onClick={() => toggleLanguage(iso)}
+                      >
+                        <span>{iso}</span>
+                        <X size={11} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lang-tags-grid" role="group" aria-label="Select languages">
+                  {visibleLanguageTags.map((opt) => {
+                    const selected = formLanguages.includes(opt.iso3);
+                    const disabled = !selected && formLanguages.length >= 2;
+                    return (
+                      <button
+                        key={opt.iso3}
+                        type="button"
+                        aria-pressed={selected}
+                        disabled={disabled}
+                        title={`${opt.iso3} — ${opt.name}`}
+                        className={`lang-tag-chip ${selected ? 'selected' : ''}`}
+                        onClick={() => toggleLanguage(opt.iso3)}
+                      >
+                        {selected && <Check size={11} strokeWidth={3} style={{ flexShrink: 0 }} />}
+                        <span style={{ flexShrink: 0 }}>{opt.iso3}</span>
+                        <span className="lang-tag-sub">{opt.name}</span>
+                      </button>
+                    );
+                  })}
+                  {visibleLanguageTags.length === 0 && (
+                    <span style={{ gridColumn: '1 / -1', fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)', alignSelf: 'center' }}>
+                      No matching language in your Plex library.
+                    </span>
                   )}
                 </div>
-              </div>
-
-              <div className="lang-tags-row" role="group" aria-label="Select up to 2 languages">
-                {visibleLanguageTags.map((opt) => {
-                  const selected = formLanguages.includes(opt.iso3);
-                  const disabled = !selected && formLanguages.length >= 2;
-                  return (
-                    <button
-                      key={opt.iso3}
-                      type="button"
-                      aria-pressed={selected}
-                      disabled={disabled}
-                      title={opt.name}
-                      className={`lang-tag-chip ${selected ? 'selected' : ''}`}
-                      onClick={() => toggleLanguage(opt.iso3)}
-                    >
-                      {selected && <Check size={12} strokeWidth={3} />}
-                      <span>{opt.iso3}</span>
-                      <span className="lang-tag-sub">{opt.name}</span>
-                    </button>
-                  );
-                })}
-                {visibleLanguageTags.length === 0 && (
-                  <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                    No matching language in your Plex library.
-                  </span>
-                )}
               </div>
             </div>
 
@@ -1651,11 +1666,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       className={`req-prio-option ${p} ${active ? 'active' : ''}`}
                       onClick={() => setFormPriority(p)}
                     >
-                      {active ? (
-                        <Check size={13} strokeWidth={3} />
-                      ) : p === 'high' ? (
-                        <Flame size={13} />
-                      ) : null}
+                      {active ? <Check size={13} strokeWidth={3} /> : renderPriorityIcon(p, 13)}
                       <span>{p}</span>
                     </button>
                   );
@@ -1667,7 +1678,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {!editingRequest && (
               <div className="m3-field">
                 <label htmlFor={`${dialogId}-initial-note`} className="m3-field-label">
-                  Note (optional — attached to the request, type @ to tag someone)
+                  Note
                 </label>
                 <div className="note-input-wrap">
                   {noteMentionQuery !== null && filteredNoteMentions.length > 0 && (
