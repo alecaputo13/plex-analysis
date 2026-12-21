@@ -1248,8 +1248,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {streamId && (
               <button
                 type="button"
-                className="m3-tonal-btn"
-                style={{ height: 34, fontSize: 12.5, padding: '0 12px' }}
+                className={`platform-btn ${req.platform}`}
                 title={`Copy ID: ${streamId}`}
                 onClick={() => {
                   navigator.clipboard?.writeText(streamId).catch(() => {});
