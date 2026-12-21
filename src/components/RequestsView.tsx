@@ -10,6 +10,7 @@ import {
   ChevronRight,
   CircleDot,
   Clock,
+  Copy,
   ExternalLink,
   Film,
   Flame,
@@ -102,6 +103,28 @@ function extractDomainLabel(rawUrl: string): string {
   } catch {
     return 'Link';
   }
+}
+
+function extractStreamingId(platform: StreamingPlatform, rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (platform === 'disney') {
+    const entityMatch = trimmed.match(/(entity-[a-zA-Z0-9-]+)/i);
+    if (entityMatch) return entityMatch[1];
+    try {
+      const segs = new URL(trimmed).pathname.split('/').filter(Boolean);
+      const last = segs[segs.length - 1];
+      return last || null;
+    } catch {
+      return null;
+    }
+  }
+  if (platform === 'netflix') {
+    const nfMatch = trimmed.match(/(?:title|watch)\/(\d+)/i);
+    if (nfMatch) return nfMatch[1];
+    return null;
+  }
+  return null;
 }
 
 const ALL_SEASONS = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -239,6 +262,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [sortKey, setSortKey] = useState<string>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
+  const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
 
   // Loaded tracks/seasons for live library comparison on expanded request
   const [compareMovieTracks, setCompareMovieTracks] = useState<MediaStreamRow[]>([]);
@@ -1139,6 +1163,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const matchedMovie = req.mediaType === 'movie' && req.tmdbId ? moviesByTmdb.get(req.tmdbId)?.[0] : undefined;
     const matchedShow = req.mediaType === 'show' && req.tmdbId ? showsByTmdb.get(req.tmdbId) : undefined;
     const matchedPlexId = matchedMovie?.metadata_id ?? matchedShow?.metadata_id;
+    const streamId = req.platformUrl ? extractStreamingId(req.platform, req.platformUrl) : null;
+    const isCopied = copiedStreamReqId === req.id;
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
@@ -1202,6 +1228,25 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   ? `Open on ${PLATFORM_LABELS[req.platform]}`
                   : `Open on ${extractDomainLabel(req.platformUrl)}`}
               </a>
+            )}
+
+            {streamId && (
+              <button
+                type="button"
+                className="m3-tonal-btn"
+                style={{ height: 34, fontSize: 12.5, padding: '0 12px' }}
+                title={`Copy ID: ${streamId}`}
+                onClick={() => {
+                  navigator.clipboard?.writeText(streamId).catch(() => {});
+                  setCopiedStreamReqId(req.id);
+                  setTimeout(() => {
+                    setCopiedStreamReqId((cur) => (cur === req.id ? null : cur));
+                  }, 2000);
+                }}
+              >
+                {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                <span>{isCopied ? 'Copied ID' : 'Copy ID'}</span>
+              </button>
             )}
 
             {req.tmdbUrl && (
