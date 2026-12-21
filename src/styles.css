@@ -1984,12 +1984,19 @@ dialog.m3-native-dialog::backdrop {
   opacity: 0.92;
 }
 
-/* Uniform pill width for Platform, Action, and Priority in the Requests table */
+/* Uniform pill size for Platform, Action, and Priority in the Requests table */
 .req-table .platform-badge:not(.none),
 .req-table .req-action-badge,
 .req-table .req-prio-badge {
+  height: 22px;
   min-width: 98px;
+  padding: 0 10px !important;
+  font-size: 11px !important;
+  line-height: 1;
+  border-radius: 999px;
+  border: none;
   justify-content: center;
+  align-items: center;
   box-sizing: border-box;
 }
 
@@ -1997,16 +2004,6 @@ dialog.m3-native-dialog::backdrop {
   cursor: pointer;
   font-family: var(--font-body);
   gap: 4px;
-  transition: filter 0.14s ease, transform 0.12s ease;
-}
-
-.platform-badge.clickable:hover {
-  filter: brightness(1.16);
-  transform: translateY(-0.5px);
-}
-
-.platform-badge.clickable:active {
-  transform: scale(0.97);
 }
 
 .req-section-header {
