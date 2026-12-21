@@ -1186,6 +1186,22 @@ export default function App() {
     [page, moviesBaseFiltered, tvBaseFiltered, ignoreSpecials, tvQualityMode]
   );
 
+  const latestScanIso = useMemo(() => {
+    if (page === 'movies') {
+      let maxTs = 0;
+      for (const m of movies) {
+        if (m.added_at_ts > maxTs) maxTs = m.added_at_ts;
+      }
+      return maxTs > 0 ? new Date(maxTs * 1000).toISOString() : null;
+    } else {
+      let maxTs = 0;
+      for (const s of tvShows) {
+        if (s.added_at_ts > maxTs) maxTs = s.added_at_ts;
+      }
+      return maxTs > 0 ? new Date(maxTs * 1000).toISOString() : null;
+    }
+  }, [page, movies, tvShows]);
+
   if (loading) {
     return (
       <div className="m3-app-shell" style={{ justifyContent: 'center', alignItems: 'center' }}>
@@ -1404,11 +1420,11 @@ export default function App() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifySelf: 'end' }}>
                 <div
                   className="m3-meta-badge"
-                  title={`Database: ${meta?.dbPath || ''}\nLatest item added: ${formatIsoDateTime(meta?.latestAddedAt)}`}
+                  title={`DB synced: ${formatIsoDateTime(meta?.dbModifiedAt)}`}
                 >
                   <Clock size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
-                  <span>Last updated</span>
-                  <strong>{formatIsoDateTime(meta?.dbModifiedAt)}</strong>
+                  <span>Last Plex scan at</span>
+                  <strong>{formatIsoDateTime(latestScanIso)}</strong>
                 </div>
                 {user && canWriteNotes && (
                   <NotificationBell
