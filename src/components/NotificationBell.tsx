@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Film, Trash2, Tv } from 'lucide-react';
+import { Bell, CheckCheck, Film, Inbox, Trash2, Tv } from 'lucide-react';
 import {
   AppNotification,
   deleteNotification,
@@ -136,7 +136,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>
                       <strong>{n.senderName}</strong>{' '}
                       <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-                        {n.type === 'mention' ? 'mentioned you on' : 'replied to'}
+                        {n.type === 'mention'
+                          ? 'mentioned you on'
+                          : n.type === 'status'
+                            ? 'updated request'
+                            : 'replied to'}
                       </span>{' '}
                       <strong style={{ color: 'var(--md-sys-color-primary)' }}>{n.itemTitle}</strong>
                     </div>
@@ -162,8 +166,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         color: 'var(--md-sys-color-on-surface-variant)',
                       }}
                     >
-                      {n.itemType === 'movie' ? <Film size={11} /> : <Tv size={11} />}
-                      <span>{n.itemType === 'movie' ? 'Movie' : 'TV Show'}</span>
+                      {n.itemType === 'movie' ? (
+                        <Film size={11} />
+                      ) : n.itemType === 'show' ? (
+                        <Tv size={11} />
+                      ) : (
+                        <Inbox size={11} />
+                      )}
+                      <span>
+                        {n.itemType === 'movie' ? 'Movie' : n.itemType === 'show' ? 'TV Show' : 'Request'}
+                      </span>
                       <span>·</span>
                       <span>{formatNotifTime(n.createdAt)}</span>
                     </div>

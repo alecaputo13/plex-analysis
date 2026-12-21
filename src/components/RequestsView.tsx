@@ -1,0 +1,1672 @@
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Archive,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  ExternalLink,
+  Film,
+  Flame,
+  Inbox,
+  MessageSquare,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Tv,
+  X,
+} from 'lucide-react';
+import {
+  MediaRequest,
+  MediaStreamRow,
+  MovieRow,
+  RequestAction,
+  RequestMediaType,
+  RequestPriority,
+  RequestStatus,
+  ShowSeasonAnalytics,
+  StreamingPlatform,
+  TvShowRow,
+} from '../types';
+import { ColumnDef, VirtualTable } from './VirtualTable';
+import { NotesSection } from './NotesSection';
+import { NotificationBell } from './NotificationBell';
+import {
+  AppNotification,
+  AuthUser,
+  createMediaRequest,
+  deleteMediaRequest,
+  isAdminUser,
+  MediaNote,
+  MediaRequestInput,
+  updateMediaRequest,
+  updateMediaRequestStatus,
+  UserProfile,
+} from '../utils/firebase';
+import {
+  getLanguageLabel,
+  LIBRARY_LANGUAGES,
+  normalizeDbLangToIso3,
+} from '../utils/languages';
+import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
+import { describeMovieIssues, describeShowIssues } from '../utils/diagnostics';
+import { buildPlexUrl } from '../utils/plex';
+import { useIsMobile } from '../utils/useIsMobile';
+
+const PLATFORM_OPTIONS: { value: StreamingPlatform; label: string }[] = [
+  { value: 'netflix', label: 'Netflix' },
+  { value: 'prime', label: 'Amazon Prime' },
+  { value: 'apple', label: 'Apple TV' },
+  { value: 'disney', label: 'Disney+' },
+  { value: 'nowtv', label: 'NOW TV' },
+  { value: 'none', label: 'None' },
+];
+
+const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
+  netflix: 'Netflix',
+  prime: 'Amazon Prime',
+  apple: 'Apple TV',
+  disney: 'Disney+',
+  nowtv: 'NOW TV',
+  none: '—',
+};
+
+const ALL_SEASONS = Array.from({ length: 30 }, (_, i) => i + 1);
+
+function parseTmdbInput(raw: string, mediaType: RequestMediaType): { tmdbId: string; tmdbUrl: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { tmdbId: '', tmdbUrl: '' };
+  const urlMatch = trimmed.match(/themoviedb\.org\/(?:movie|tv)\/(\d+)/i);
+  if (urlMatch) {
+    const id = urlMatch[1];
+    const url = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : `https://www.themoviedb.org/${mediaType === 'movie' ? 'movie' : 'tv'}/${id}`;
+    return { tmdbId: id, tmdbUrl: url };
+  }
+  const bareId = trimmed.match(/^(?:tmdb[:\s]+)?(\d+)$/i);
+  if (bareId) {
+    const id = bareId[1];
+    return {
+      tmdbId: id,
+      tmdbUrl: `https://www.themoviedb.org/${mediaType === 'movie' ? 'movie' : 'tv'}/${id}`,
+    };
+  }
+  return { tmdbId: '', tmdbUrl: /^https?:\/\//i.test(trimmed) ? trimmed : '' };
+}
+
+function formatSeasonsCompact(seasons: number[]): string {
+  if (!seasons || seasons.length === 0) return '—';
+  const sorted = seasons.toSorted((a, b) => a - b);
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === prev + 1) {
+      prev = sorted[i];
+    } else {
+      ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
+      start = sorted[i];
+      prev = sorted[i];
+    }
+  }
+  ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
+  return ranges.join(', ');
+}
+
+function statusBadgeClass(st: RequestStatus): string {
+  if (st === 'DONE') return 'req-status-badge done';
+  if (st === 'ARCHIVED') return 'req-status-badge archived';
+  return 'req-status-badge in-progress';
+}
+
+function statusLabel(st: RequestStatus): string {
+  if (st === 'IN_PROGRESS') return 'IN PROGRESS';
+  return st;
+}
+
+type RequestExtraFilter = 'movies' | 'shows' | 'high' | 'replace' | 'in_library' | 'has_notes';
+
+interface RequestsViewProps {
+  requests: MediaRequest[];
+  movies: MovieRow[];
+  tvShows: TvShowRow[];
+  notesByKey: Map<string, MediaNote[]>;
+  user: AuthUser | null;
+  canWrite: boolean;
+  allProfiles: UserProfile[];
+  plexServerId: string;
+  notifications: AppNotification[];
+  onSelectNotification: (notif: AppNotification) => void;
+  onRequestSignIn: () => void;
+  onOpenShow: (show: TvShowRow) => void;
+  focusedRequestId: string | null;
+  onClearFocusedRequest: () => void;
+}
+
+export const RequestsView: React.FC<RequestsViewProps> = ({
+  requests,
+  movies,
+  tvShows,
+  notesByKey,
+  user,
+  canWrite,
+  allProfiles,
+  plexServerId,
+  notifications,
+  onSelectNotification,
+  onRequestSignIn,
+  onOpenShow,
+  focusedRequestId,
+  onClearFocusedRequest,
+}) => {
+  const isMobile = useIsMobile();
+  const dialogId = useId();
+  const dialogTitleId = `${dialogId}-title`;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const [search, setSearch] = useState('');
+  // Default: Show only IN_PROGRESS (chips for Done and Archived)
+  const [statusFilters, setStatusFilters] = useState<Set<RequestStatus>>(() => new Set(['IN_PROGRESS']));
+  const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(new Set());
+  const [sortKey, setSortKey] = useState<string>('createdAt');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
+
+  // Loaded tracks/seasons for live library comparison on expanded request
+  const [compareMovieTracks, setCompareMovieTracks] = useState<MediaStreamRow[]>([]);
+  const [compareShowSeasons, setCompareShowSeasons] = useState<ShowSeasonAnalytics[]>([]);
+  const [loadingCompare, setLoadingCompare] = useState(false);
+
+  // Modal Form State
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingRequest, setEditingRequest] = useState<MediaRequest | null>(null);
+  const [formMediaType, setFormMediaType] = useState<RequestMediaType>('movie');
+  const [formTitle, setFormTitle] = useState('');
+  const [formPlatform, setFormPlatform] = useState<StreamingPlatform>('netflix');
+  const [formPlatformUrl, setFormPlatformUrl] = useState('');
+  const [formTmdbRaw, setFormTmdbRaw] = useState('');
+  const [formPriority, setFormPriority] = useState<RequestPriority>('medium');
+  const [formLanguages, setFormLanguages] = useState<string[]>(['ITA', 'ENG']);
+  const [formAction, setFormAction] = useState<RequestAction>('new');
+  const [formSeasons, setFormSeasons] = useState<number[]>([1]);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSubmitting, setFormSubmitting] = useState(false);
+
+  // Multi-select popovers inside modal
+  const [langOpen, setLangOpen] = useState(false);
+  const [langSearch, setLangSearch] = useState('');
+  const [seasonsOpen, setSeasonsOpen] = useState(false);
+  const langWrapRef = useRef<HTMLDivElement>(null);
+  const seasonsWrapRef = useRef<HTMLDivElement>(null);
+
+  // Fast TMDB lookup maps into existing Plex library
+  const moviesByTmdb = useMemo(() => {
+    const map = new Map<string, MovieRow[]>();
+    for (const m of movies) {
+      if (!m.tmdb_id) continue;
+      const arr = map.get(m.tmdb_id);
+      if (arr) arr.push(m);
+      else map.set(m.tmdb_id, [m]);
+    }
+    return map;
+  }, [movies]);
+
+  const showsByTmdb = useMemo(() => {
+    const map = new Map<string, TvShowRow>();
+    for (const s of tvShows) {
+      if (s.tmdb_id) map.set(s.tmdb_id, s);
+    }
+    return map;
+  }, [tvShows]);
+
+  // Handle jumping to a specific request from a Notification click
+  useEffect(() => {
+    if (!focusedRequestId) return;
+    const target = requests.find((r) => r.id === focusedRequestId);
+    if (!target) return;
+    setStatusFilters((prev) => {
+      if (prev.has(target.status)) return prev;
+      const next = new Set(prev);
+      next.add(target.status);
+      return next;
+    });
+    setExtraFilters(new Set());
+    setSearch('');
+    setExpandedReqId(target.id);
+    onClearFocusedRequest();
+  }, [focusedRequestId, requests, onClearFocusedRequest]);
+
+  // Load detailed stream/season analytics when expanding a request that matches Plex
+  useEffect(() => {
+    if (!expandedReqId) return;
+    const req = requests.find((r) => r.id === expandedReqId);
+    if (!req || !req.tmdbId) {
+      setCompareMovieTracks([]);
+      setCompareShowSeasons([]);
+      return;
+    }
+    if (req.mediaType === 'movie') {
+      const matched = moviesByTmdb.get(req.tmdbId)?.[0];
+      if (!matched) {
+        setCompareMovieTracks([]);
+        return;
+      }
+      let active = true;
+      setLoadingCompare(true);
+      fetchMediaTracks(matched.metadata_id)
+        .then((tr) => {
+          if (active) setCompareMovieTracks(tr);
+        })
+        .finally(() => {
+          if (active) setLoadingCompare(false);
+        });
+      return () => {
+        active = false;
+      };
+    } else {
+      const matched = showsByTmdb.get(req.tmdbId);
+      if (!matched) {
+        setCompareShowSeasons([]);
+        return;
+      }
+      let active = true;
+      setLoadingCompare(true);
+      fetchShowAnalytics(matched.metadata_id)
+        .then((res) => {
+          if (active) setCompareShowSeasons(res.seasons || []);
+        })
+        .finally(() => {
+          if (active) setLoadingCompare(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
+  }, [expandedReqId, requests, moviesByTmdb, showsByTmdb]);
+
+  // Fallback for <dialog closedby="any"> on browsers lacking closedBy (e.g. Safari)
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onClose = () => {
+      setDialogOpen(false);
+      setLangOpen(false);
+      setSeasonsOpen(false);
+    };
+    dialog.addEventListener('close', onClose);
+
+    let cleanupClick: (() => void) | undefined;
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const onBackdropClick = (event: MouseEvent) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      };
+      dialog.addEventListener('click', onBackdropClick);
+      cleanupClick = () => dialog.removeEventListener('click', onBackdropClick);
+    }
+    return () => {
+      dialog.removeEventListener('close', onClose);
+      cleanupClick?.();
+    };
+  }, []);
+
+  // Close inner multi-select dropdowns on outside click inside the modal
+  useEffect(() => {
+    if (!langOpen && !seasonsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (langOpen && langWrapRef.current && !langWrapRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
+      if (seasonsOpen && seasonsWrapRef.current && !seasonsWrapRef.current.contains(e.target as Node)) {
+        setSeasonsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [langOpen, seasonsOpen]);
+
+  // Live TMDB check inside the modal form
+  const formParsedTmdb = useMemo(
+    () => parseTmdbInput(formTmdbRaw, formMediaType),
+    [formTmdbRaw, formMediaType]
+  );
+
+  const formMatchedMovie = useMemo(
+    () => (formMediaType === 'movie' && formParsedTmdb.tmdbId ? moviesByTmdb.get(formParsedTmdb.tmdbId)?.[0] || null : null),
+    [formMediaType, formParsedTmdb.tmdbId, moviesByTmdb]
+  );
+
+  const formMatchedShow = useMemo(
+    () => (formMediaType === 'show' && formParsedTmdb.tmdbId ? showsByTmdb.get(formParsedTmdb.tmdbId) || null : null),
+    [formMediaType, formParsedTmdb.tmdbId, showsByTmdb]
+  );
+
+  // Auto-suggest action = 'replace' and pre-fill title if blank when TMDB matches an existing Plex item
+  useEffect(() => {
+    if (!dialogOpen || editingRequest) return;
+    const match = formMatchedMovie || formMatchedShow;
+    if (match) {
+      setFormAction('replace');
+      if (!formTitle.trim()) {
+        setFormTitle(match.title);
+      }
+    }
+  }, [formMatchedMovie, formMatchedShow, dialogOpen, editingRequest]);
+
+  function openNewDialog(mediaType: RequestMediaType) {
+    if (!user) {
+      onRequestSignIn();
+      return;
+    }
+    setEditingRequest(null);
+    setFormMediaType(mediaType);
+    setFormTitle('');
+    setFormPlatform('netflix');
+    setFormPlatformUrl('');
+    setFormTmdbRaw('');
+    setFormPriority('medium');
+    setFormLanguages(['ITA', 'ENG']);
+    setFormAction('new');
+    setFormSeasons([1]);
+    setFormError(null);
+    setLangOpen(false);
+    setLangSearch('');
+    setSeasonsOpen(false);
+    setDialogOpen(true);
+    dialogRef.current?.showModal();
+  }
+
+  function openEditDialog(req: MediaRequest) {
+    setEditingRequest(req);
+    setFormMediaType(req.mediaType);
+    setFormTitle(req.title);
+    setFormPlatform(req.platform);
+    setFormPlatformUrl(req.platformUrl);
+    setFormTmdbRaw(req.tmdbUrl || req.tmdbId);
+    setFormPriority(req.priority);
+    setFormLanguages(req.languages.length > 0 ? req.languages : ['ITA']);
+    setFormAction(req.action);
+    setFormSeasons(req.seasons.length > 0 ? req.seasons : [1]);
+    setFormError(null);
+    setLangOpen(false);
+    setLangSearch('');
+    setSeasonsOpen(false);
+    setDialogOpen(true);
+    dialogRef.current?.showModal();
+  }
+
+  function closeDialog() {
+    dialogRef.current?.close();
+  }
+
+  function toggleLanguage(iso3: string) {
+    setFormError(null);
+    setFormLanguages((prev) => {
+      if (prev.includes(iso3)) {
+        return prev.filter((l) => l !== iso3);
+      }
+      if (prev.length >= 2) return prev;
+      return [...prev, iso3];
+    });
+  }
+
+  function toggleSeason(num: number) {
+    setFormError(null);
+    setFormSeasons((prev) =>
+      prev.includes(num) ? prev.filter((n) => n !== num) : [...prev, num].toSorted((a, b) => a - b)
+    );
+  }
+
+  async function handleFormSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user || !canWrite || formSubmitting) return;
+
+    const cleanTitle = formTitle.trim();
+    if (!cleanTitle) {
+      setFormError('Title is required.');
+      return;
+    }
+
+    const cleanPlatformUrl = formPlatformUrl.trim();
+    if (formPlatform !== 'none') {
+      if (!cleanPlatformUrl || !/^https?:\/\/.+/i.test(cleanPlatformUrl)) {
+        setFormError('A valid http:// or https:// streaming URL is required when a platform is selected.');
+        return;
+      }
+    }
+
+    if (formTmdbRaw.trim() && !formParsedTmdb.tmdbUrl) {
+      setFormError('Enter a valid TMDB URL (https://www.themoviedb.org/...) or numeric TMDB ID.');
+      return;
+    }
+
+    if (formLanguages.length < 1 || formLanguages.length > 2) {
+      setFormError('Select 1 or 2 languages.');
+      return;
+    }
+
+    if (formMediaType === 'show' && formSeasons.length === 0) {
+      setFormError('Select at least 1 season for a TV show request.');
+      return;
+    }
+
+    const payload: MediaRequestInput = {
+      mediaType: formMediaType,
+      title: cleanTitle,
+      platform: formPlatform,
+      platformUrl: formPlatform === 'none' ? '' : cleanPlatformUrl,
+      tmdbUrl: formParsedTmdb.tmdbUrl,
+      tmdbId: formParsedTmdb.tmdbId,
+      priority: formPriority,
+      languages: formLanguages,
+      action: formAction,
+      seasons: formMediaType === 'show' ? formSeasons : [],
+    };
+
+    setFormSubmitting(true);
+    setFormError(null);
+    try {
+      if (editingRequest) {
+        await updateMediaRequest(editingRequest, payload, allProfiles, user);
+      } else {
+        const newId = await createMediaRequest(payload, allProfiles, user);
+        setStatusFilters((prev) => new Set(prev).add('IN_PROGRESS'));
+        setExpandedReqId(newId);
+      }
+      closeDialog();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save request.');
+    } finally {
+      setFormSubmitting(false);
+    }
+  }
+
+  function isRequestInLibrary(r: MediaRequest): boolean {
+    if (!r.tmdbId) return false;
+    return r.mediaType === 'movie' ? moviesByTmdb.has(r.tmdbId) : showsByTmdb.has(r.tmdbId);
+  }
+
+  const counts = useMemo(() => {
+    const c = {
+      inProgress: 0,
+      inProgressMovies: 0,
+      inProgressShows: 0,
+      done: 0,
+      archived: 0,
+      highActive: 0,
+      replaceActive: 0,
+      newActive: 0,
+      movies: 0,
+      shows: 0,
+      inLibrary: 0,
+      hasNotes: 0,
+    };
+    for (const r of requests) {
+      if (r.status === 'IN_PROGRESS') {
+        c.inProgress++;
+        if (r.mediaType === 'movie') c.inProgressMovies++;
+        else c.inProgressShows++;
+        if (r.priority === 'high') c.highActive++;
+        if (r.action === 'replace') c.replaceActive++;
+        else c.newActive++;
+      } else if (r.status === 'DONE') {
+        c.done++;
+      } else if (r.status === 'ARCHIVED') {
+        c.archived++;
+      }
+      if (statusFilters.has(r.status)) {
+        if (r.mediaType === 'movie') c.movies++;
+        else c.shows++;
+        if (isRequestInLibrary(r)) c.inLibrary++;
+        if (notesByKey.has(`request:${r.id}`)) c.hasNotes++;
+      }
+    }
+    return c;
+  }, [requests, statusFilters, moviesByTmdb, showsByTmdb, notesByKey]);
+
+  const filteredRequests = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const prioRank: Record<RequestPriority, number> = { high: 3, medium: 2, low: 1 };
+
+    const list = requests.filter((r) => {
+      if (!statusFilters.has(r.status)) return false;
+      if (extraFilters.has('movies') && !extraFilters.has('shows') && r.mediaType !== 'movie') return false;
+      if (extraFilters.has('shows') && !extraFilters.has('movies') && r.mediaType !== 'show') return false;
+      if (extraFilters.has('high') && r.priority !== 'high') return false;
+      if (extraFilters.has('replace') && r.action !== 'replace') return false;
+      if (extraFilters.has('in_library') && !isRequestInLibrary(r)) return false;
+      if (extraFilters.has('has_notes') && !notesByKey.has(`request:${r.id}`)) return false;
+
+      if (q) {
+        const hay = `${r.title} ${PLATFORM_LABELS[r.platform]} ${r.languages.join(' ')} ${r.authorName} ${r.tmdbId}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return list.toSorted((a, b) => {
+      switch (sortKey) {
+        case 'title':
+          return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) * dir;
+        case 'mediaType':
+          return a.mediaType.localeCompare(b.mediaType) * dir;
+        case 'platform':
+          return PLATFORM_LABELS[a.platform].localeCompare(PLATFORM_LABELS[b.platform]) * dir;
+        case 'priority':
+          return (prioRank[a.priority] - prioRank[b.priority]) * dir;
+        case 'action':
+          return a.action.localeCompare(b.action) * dir;
+        case 'status':
+          return a.status.localeCompare(b.status) * dir;
+        default: {
+          const ta = a.createdAt?.getTime() ?? 0;
+          const tb = b.createdAt?.getTime() ?? 0;
+          return (ta - tb) * dir;
+        }
+      }
+    });
+  }, [requests, statusFilters, extraFilters, search, sortKey, sortDir, moviesByTmdb, showsByTmdb, notesByKey]);
+
+  function toggleStatusChip(st: RequestStatus) {
+    setStatusFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(st)) {
+        if (next.size === 1) return prev; // keep at least one status visible
+        next.delete(st);
+      } else {
+        next.add(st);
+      }
+      return next;
+    });
+  }
+
+  function toggleExtraFilter(k: RequestExtraFilter) {
+    setExtraFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
+  }
+
+  function handleSort(key: string) {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortKey(key);
+      setSortDir(key === 'title' ? 'asc' : 'desc');
+    }
+  }
+
+  const columns: ColumnDef<MediaRequest>[] = useMemo(
+    () =>
+      isMobile
+        ? [
+            {
+              key: 'title',
+              label: 'REQUEST',
+              width: '52%',
+              render: (r) => {
+                const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
+                return (
+                  <span title={r.title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {r.mediaType === 'movie' ? (
+                      <Film size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
+                    ) : (
+                      <Tv size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
+                    )}
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</span>
+                    {noteCnt > 0 && (
+                      <span className="note-badge-icon">
+                        <MessageSquare size={10} />
+                        {noteCnt}
+                      </span>
+                    )}
+                  </span>
+                );
+              },
+            },
+            {
+              key: 'priority',
+              label: 'PRIO',
+              width: '20%',
+              render: (r) => <span className={`req-prio-badge ${r.priority}`}>{r.priority}</span>,
+            },
+            {
+              key: 'status',
+              label: 'STATUS',
+              width: '28%',
+              align: 'right',
+              render: (r) => <span className={statusBadgeClass(r.status)}>{statusLabel(r.status)}</span>,
+            },
+          ]
+        : [
+            {
+              key: 'mediaType',
+              label: 'TYPE',
+              width: '8%',
+              render: (r) => (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12 }}>
+                  {r.mediaType === 'movie' ? (
+                    <>
+                      <Film size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+                      Movie
+                    </>
+                  ) : (
+                    <>
+                      <Tv size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+                      TV
+                    </>
+                  )}
+                </span>
+              ),
+            },
+            {
+              key: 'title',
+              label: 'TITLE',
+              width: '25%',
+              render: (r) => {
+                const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
+                const inLib = isRequestInLibrary(r);
+                return (
+                  <span title={r.title}>
+                    <strong style={{ fontWeight: 600 }}>{r.title}</strong>
+                    {r.mediaType === 'show' && r.seasons.length > 0 && (
+                      <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                        ({formatSeasonsCompact(r.seasons)})
+                      </span>
+                    )}
+                    {inLib && (
+                      <span
+                        className="check-chip warn"
+                        style={{ marginLeft: 7, padding: '1px 7px', fontSize: 10.5 }}
+                        title="Matched in Plex library via TMDB ID"
+                      >
+                        In Plex
+                      </span>
+                    )}
+                    {noteCnt > 0 && (
+                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                        <MessageSquare size={10} />
+                        {noteCnt}
+                      </span>
+                    )}
+                  </span>
+                );
+              },
+            },
+            {
+              key: 'platform',
+              label: 'PLATFORM',
+              width: '12%',
+              render: (r) => PLATFORM_LABELS[r.platform],
+            },
+            {
+              key: 'languages',
+              label: 'LANGS',
+              width: '11%',
+              render: (r) => (
+                <span style={{ display: 'inline-flex', gap: 4 }}>
+                  {r.languages.map((l) => (
+                    <span key={l} className="badge-codec c-h264" style={{ padding: '1px 7px', fontSize: 11 }}>
+                      {l}
+                    </span>
+                  ))}
+                </span>
+              ),
+            },
+            {
+              key: 'action',
+              label: 'ACTION',
+              width: '11%',
+              render: (r) => (
+                <span className={`check-chip ${r.action === 'replace' ? 'warn' : 'ok'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
+                  {r.action === 'replace' ? 'Replace' : 'New Upload'}
+                </span>
+              ),
+            },
+            {
+              key: 'priority',
+              label: 'PRIORITY',
+              width: '9%',
+              render: (r) => <span className={`req-prio-badge ${r.priority}`}>{r.priority}</span>,
+            },
+            {
+              key: 'authorName',
+              label: 'BY',
+              width: '10%',
+              render: (r) => (
+                <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
+                  {r.authorName}
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              label: 'STATUS',
+              width: '14%',
+              render: (r) => <span className={statusBadgeClass(r.status)}>{statusLabel(r.status)}</span>,
+            },
+          ],
+    [isMobile, notesByKey, moviesByTmdb, showsByTmdb]
+  );
+
+  function renderComparisonSection(req: MediaRequest) {
+    if (!req.tmdbId) return null;
+
+    if (req.mediaType === 'movie') {
+      const matched = moviesByTmdb.get(req.tmdbId)?.[0];
+      if (!matched) {
+        return (
+          <div className="req-compare-card">
+            <div style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <CheckCircle2 size={14} style={{ color: 'var(--md-sys-color-tertiary)' }} />
+              <span>Plex Library Check (TMDB #{req.tmdbId})</span>
+            </div>
+            <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+              Not currently in your Plex library — ready for a fresh upload.
+            </div>
+          </div>
+        );
+      }
+
+      const existingIso3 = new Set<string>();
+      if (matched.audio_langs) {
+        for (const raw of matched.audio_langs.split(',')) {
+          const iso = normalizeDbLangToIso3(raw);
+          if (iso) existingIso3.add(iso);
+        }
+      }
+      for (const tr of compareMovieTracks) {
+        if (tr.track_type === 'audio') {
+          const iso = normalizeDbLangToIso3(tr.language);
+          if (iso) existingIso3.add(iso);
+        }
+      }
+
+      const missingReqLangs = req.languages.filter((l) => !existingIso3.has(l));
+      const isLowRes = matched.resolution === 'SD' || matched.resolution === 'HD';
+      const diagnostics = describeMovieIssues(matched, loadingCompare ? undefined : compareMovieTracks);
+
+      return (
+        <div className="req-compare-card">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
+              <AlertTriangle size={15} style={{ color: 'var(--status-dot-amber)' }} />
+              <span>
+                Already in Plex: <strong>{matched.title}</strong> {matched.year ? `(${matched.year})` : ''}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span className={`badge-quality q-${matched.resolution.toLowerCase()}`}>{matched.resolution}</span>
+              {matched.video_codec && <span className="badge-codec c-other">{matched.video_codec}</span>}
+              <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                {matched.size_gb.toFixed(2)} GB · {matched.file}
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {req.languages.map((lang) => {
+              const present = existingIso3.has(lang);
+              return (
+                <span key={lang} className={`check-chip ${present ? 'ok' : 'bad'}`}>
+                  {lang} audio: {present ? 'Present in Plex' : 'Missing in Plex'}
+                </span>
+              );
+            })}
+            {isLowRes && (
+              <span className="check-chip warn">
+                Low resolution ({matched.resolution} — upgrade candidate)
+              </span>
+            )}
+            {missingReqLangs.length === 0 && !isLowRes && (
+              <span className="check-chip ok">
+                Requested languages &amp; {matched.resolution} resolution already present
+              </span>
+            )}
+          </div>
+
+          <div className="diagnostic-box" style={{ margin: 0 }}>
+            {diagnostics.map((d, idx) => (
+              <div key={idx} className={`diagnostic-item ${d.severity}`}>
+                <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+                <span>{d.text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // TV Show comparison
+    const matchedShow = showsByTmdb.get(req.tmdbId);
+    if (!matchedShow) {
+      return (
+        <div className="req-compare-card">
+          <div style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <CheckCircle2 size={14} style={{ color: 'var(--md-sys-color-tertiary)' }} />
+            <span>Plex Library Check (TMDB #{req.tmdbId})</span>
+          </div>
+          <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+            Not currently in your Plex library — ready for a fresh upload.
+          </div>
+        </div>
+      );
+    }
+
+    const seasonMap = new Map<number, ShowSeasonAnalytics>();
+    for (const s of compareShowSeasons) {
+      seasonMap.set(s.season_num, s);
+    }
+    const missingSeasons = loadingCompare ? [] : req.seasons.filter((sNum) => !seasonMap.has(sNum));
+    const presentSeasons = loadingCompare ? [] : req.seasons.filter((sNum) => seasonMap.has(sNum));
+    const isLowResShow = matchedShow.resolution === 'SD' || matchedShow.resolution === 'HD' || matchedShow.min_resolution === 'SD' || matchedShow.min_resolution === 'HD';
+    const showDiagnostics = describeShowIssues(matchedShow);
+
+    return (
+      <div className="req-compare-card">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
+            <AlertTriangle size={15} style={{ color: 'var(--status-dot-amber)' }} />
+            <span>
+              Already in Plex: <strong>{matchedShow.title}</strong> ({matchedShow.seasons}S · {matchedShow.episodes}E · {matchedShow.size_gb.toFixed(1)} GB)
+            </span>
+          </div>
+          <button
+            type="button"
+            className="m3-tonal-btn"
+            style={{ height: 28, fontSize: 12, padding: '0 12px' }}
+            onClick={() => onOpenShow(matchedShow)}
+          >
+            Inspect Show in Plex Analytics
+          </button>
+        </div>
+
+        {!loadingCompare && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {missingSeasons.length > 0 && (
+              <span className="check-chip bad">
+                Missing in Plex: {formatSeasonsCompact(missingSeasons)}
+              </span>
+            )}
+            {presentSeasons.map((sNum) => {
+              const sData = seasonMap.get(sNum)!;
+              const audioSet = new Set<string>();
+              for (const st of sData.streams) {
+                if (st.track_type === 'audio') {
+                  const iso = normalizeDbLangToIso3(st.language);
+                  if (iso) audioSet.add(iso);
+                }
+              }
+              const missingLangs = req.languages.filter((l) => !audioSet.has(l));
+              return (
+                <span
+                  key={sNum}
+                  className={`check-chip ${missingLangs.length > 0 ? 'bad' : 'warn'}`}
+                >
+                  S{sNum} in Plex ({sData.episodes} eps
+                  {missingLangs.length > 0 ? ` · missing ${missingLangs.join(', ')}` : ' · langs OK'})
+                </span>
+              );
+            })}
+            {isLowResShow && (
+              <span className="check-chip warn">
+                Contains {matchedShow.min_resolution || matchedShow.resolution} episodes (upgrade candidate)
+              </span>
+            )}
+          </div>
+        )}
+
+        <div className="diagnostic-box" style={{ margin: 0 }}>
+          {showDiagnostics.map((d, idx) => (
+            <div key={idx} className={`diagnostic-item ${d.severity}`}>
+              <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+              <span>{d.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderExpandedRequest(req: MediaRequest) {
+    const isOwnerOrAdmin = Boolean(user && canWrite && (req.authorUid === user.uid || isAdminUser(user)));
+    const matchedMovie = req.mediaType === 'movie' && req.tmdbId ? moviesByTmdb.get(req.tmdbId)?.[0] : undefined;
+    const matchedShow = req.mediaType === 'show' && req.tmdbId ? showsByTmdb.get(req.tmdbId) : undefined;
+    const matchedPlexId = matchedMovie?.metadata_id ?? matchedShow?.metadata_id;
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+        {/* Top Action & Status Bar */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
+              Requested by <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>{req.authorName}</strong>
+              {req.createdAt
+                ? ` on ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                : ''}
+            </span>
+            {req.mediaType === 'show' && req.seasons.length > 0 && (
+              <span className="check-chip ok">Seasons: {formatSeasonsCompact(req.seasons)}</span>
+            )}
+            {req.languages.map((l) => (
+              <span key={l} className="check-chip ok">
+                {getLanguageLabel(l)}
+              </span>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {user && canWrite && (
+              <div className="m3-segmented" role="group" aria-label="Change request status">
+                {(['IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
+                    onClick={() =>
+                      updateMediaRequestStatus({
+                        request: req,
+                        nextStatus: st,
+                        allProfiles,
+                        user,
+                      })
+                    }
+                  >
+                    {req.status === st && <Check size={13} />}
+                    <span>{statusLabel(st)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {req.platform !== 'none' && req.platformUrl && (
+              <a
+                href={req.platformUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="m3-tonal-btn"
+              >
+                <ExternalLink size={14} />
+                Open on {PLATFORM_LABELS[req.platform]}
+              </a>
+            )}
+
+            {req.tmdbUrl && (
+              <a
+                href={req.tmdbUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="m3-tmdb-btn"
+              >
+                <ExternalLink size={14} />
+                Open in TMDB
+              </a>
+            )}
+
+            {plexServerId && matchedPlexId && (
+              <a
+                href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="m3-plex-btn"
+              >
+                <ExternalLink size={14} />
+                Open in Plex
+              </a>
+            )}
+
+            {isOwnerOrAdmin && (
+              <>
+                <button type="button" className="m3-tonal-btn" onClick={() => openEditDialog(req)}>
+                  <Pencil size={13} />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="m3-text-btn"
+                  style={{ color: 'var(--md-sys-color-error)' }}
+                  onClick={() => {
+                    deleteMediaRequest(req.id);
+                    setExpandedReqId(null);
+                  }}
+                >
+                  <Trash2 size={13} />
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Live Library Comparison if TMDB ID was provided */}
+        {renderComparisonSection(req)}
+
+        {/* Request Conversation / Notes */}
+        <NotesSection
+          itemType="request"
+          itemId={0}
+          requestId={req.id}
+          ownerEmail={req.authorEmail}
+          itemTitle={req.title}
+          notes={notesByKey.get(`request:${req.id}`) || []}
+          user={user}
+          canWrite={canWrite}
+          allProfiles={allProfiles}
+          onRequestSignIn={onRequestSignIn}
+        />
+      </div>
+    );
+  }
+
+  const filteredLanguageOptions = useMemo(() => {
+    const q = langSearch.trim().toLowerCase();
+    if (!q) return LIBRARY_LANGUAGES;
+    return LIBRARY_LANGUAGES.filter(
+      (l) =>
+        l.iso3.toLowerCase().includes(q) ||
+        l.name.toLowerCase().includes(q) ||
+        l.dbCodes.some((c) => c.includes(q))
+    );
+  }, [langSearch]);
+
+  const hasNonDefaultFilters =
+    search.trim().length > 0 ||
+    extraFilters.size > 0 ||
+    statusFilters.size !== 1 ||
+    !statusFilters.has('IN_PROGRESS');
+
+  return (
+    <>
+      <header className="m3-top-bar">
+        <h1 className="m3-page-title">Requests</h1>
+
+        <div className="m3-search-bar">
+          <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
+          <input
+            type="text"
+            placeholder="Search requested title, platform, language, author, TMDB..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button type="button" className="m3-search-clear" onClick={() => setSearch('')} aria-label="Clear search">
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifySelf: 'end', flexWrap: 'wrap' }}>
+          {user && canWrite ? (
+            <>
+              <button type="button" className="m3-primary-btn" onClick={() => openNewDialog('movie')}>
+                <Plus size={15} />
+                <Film size={14} />
+                <span>Add Movie</span>
+              </button>
+              <button type="button" className="m3-primary-btn" onClick={() => openNewDialog('show')}>
+                <Plus size={15} />
+                <Tv size={14} />
+                <span>Add TV Show</span>
+              </button>
+            </>
+          ) : !user ? (
+            <button type="button" className="m3-tonal-btn" onClick={onRequestSignIn}>
+              Sign in to add request
+            </button>
+          ) : null}
+
+          {user && canWrite && (
+            <NotificationBell
+              notifications={notifications}
+              onSelectNotification={onSelectNotification}
+            />
+          )}
+        </div>
+      </header>
+
+      {/* 4 M3 Expressive KPI Cards */}
+      <section className="m3-kpi-grid">
+        <div className="m3-kpi-card primary-tonal">
+          <div className="m3-kpi-label">
+            <Clock size={14} /> In Progress
+          </div>
+          <div className="m3-kpi-value">{counts.inProgress}</div>
+          <div className="m3-kpi-sub">
+            {counts.inProgressMovies} movies · {counts.inProgressShows} TV shows
+          </div>
+        </div>
+
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">
+            <Flame size={14} /> High Priority
+          </div>
+          <div className="m3-kpi-value">{counts.highActive}</div>
+          <div className="m3-kpi-sub">Active urgent requests</div>
+        </div>
+
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">
+            <RefreshCw size={14} /> Action Split
+          </div>
+          <div className="m3-kpi-value">{counts.replaceActive} Replace</div>
+          <div className="m3-kpi-sub">{counts.newActive} new uploads pending</div>
+        </div>
+
+        <div className="m3-kpi-card tertiary-tonal">
+          <div className="m3-kpi-label">
+            <CheckCircle2 size={14} /> Completed
+          </div>
+          <div className="m3-kpi-value">{counts.done}</div>
+          <div className="m3-kpi-sub">{counts.archived} archived</div>
+        </div>
+      </section>
+
+      {/* Status & Attribute Filter Chips */}
+      <section className="m3-chips-bar">
+        <button
+          type="button"
+          className={`m3-filter-chip ${statusFilters.has('IN_PROGRESS') ? 'selected' : ''}`}
+          onClick={() => toggleStatusChip('IN_PROGRESS')}
+        >
+          {statusFilters.has('IN_PROGRESS') && <Check size={14} />}
+          <span>In Progress</span>
+          <span className="chip-count">{counts.inProgress}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`m3-filter-chip ${statusFilters.has('DONE') ? 'selected' : ''}`}
+          onClick={() => toggleStatusChip('DONE')}
+        >
+          {statusFilters.has('DONE') && <Check size={14} />}
+          <span>Done</span>
+          <span className="chip-count">{counts.done}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`m3-filter-chip ${statusFilters.has('ARCHIVED') ? 'selected' : ''}`}
+          onClick={() => toggleStatusChip('ARCHIVED')}
+        >
+          {statusFilters.has('ARCHIVED') ? <Check size={14} /> : <Archive size={13} />}
+          <span>Archived</span>
+          <span className="chip-count">{counts.archived}</span>
+        </button>
+
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+
+        {(
+          [
+            { key: 'movies', label: 'Movies', count: counts.movies },
+            { key: 'shows', label: 'TV Shows', count: counts.shows },
+            { key: 'high', label: 'High Priority', count: counts.highActive },
+            { key: 'replace', label: 'Replace', count: counts.replaceActive },
+            { key: 'in_library', label: 'Already in Plex', count: counts.inLibrary },
+            { key: 'has_notes', label: 'Has Notes', count: counts.hasNotes },
+          ] as { key: RequestExtraFilter; label: string; count: number }[]
+        ).map((chip) => {
+          const active = extraFilters.has(chip.key);
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              className={`m3-filter-chip ${active ? 'selected' : ''}`}
+              onClick={() => toggleExtraFilter(chip.key)}
+            >
+              {active && <Check size={14} />}
+              <span>{chip.label}</span>
+              <span className="chip-count">{chip.count}</span>
+            </button>
+          );
+        })}
+
+        {hasNonDefaultFilters && (
+          <button
+            type="button"
+            className="m3-text-btn"
+            onClick={() => {
+              setSearch('');
+              setExtraFilters(new Set());
+              setStatusFilters(new Set(['IN_PROGRESS']));
+            }}
+          >
+            <X size={14} /> Reset filters
+          </button>
+        )}
+      </section>
+
+      <VirtualTable<MediaRequest>
+        rows={filteredRequests}
+        columns={columns}
+        rowKey={(r) => r.id}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={handleSort}
+        onRowClick={(r) => setExpandedReqId((prev) => (prev === r.id ? null : r.id))}
+        expandedRowKey={expandedReqId}
+        renderExpandedRow={renderExpandedRequest}
+        emptyMessage="No requests match the selected filters."
+      />
+
+      {/* Native Top-Layer Modal Dialog for Creating / Editing a Request */}
+      <dialog
+        ref={dialogRef}
+        className="m3-dialog"
+        aria-labelledby={dialogTitleId}
+        {...({ closedby: 'any' } as Record<string, unknown>)}
+      >
+        <div className="m3-dialog-header">
+          <h1 id={dialogTitleId} className="m3-dialog-title">
+            {formMediaType === 'movie' ? (
+              <Film size={20} style={{ color: 'var(--md-sys-color-primary)' }} />
+            ) : (
+              <Tv size={20} style={{ color: 'var(--md-sys-color-primary)' }} />
+            )}
+            <span>
+              {editingRequest
+                ? `Edit ${formMediaType === 'movie' ? 'Movie' : 'TV Show'} Request`
+                : `Request ${formMediaType === 'movie' ? 'Movie' : 'TV Show'}`}
+            </span>
+          </h1>
+          <button
+            type="button"
+            className="note-icon-btn"
+            aria-label="Close dialog"
+            onClick={closeDialog}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+          <div className="m3-dialog-body">
+            {/* TMDB Link/ID first or right below Title — placing Title & TMDB side-by-side or stacked */}
+            <div className="m3-field">
+              <label htmlFor={`${dialogId}-title-input`} className="m3-field-label">
+                Title <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+              </label>
+              <input
+                id={`${dialogId}-title-input`}
+                name="title"
+                type="text"
+                className="m3-text-field"
+                required
+                maxLength={200}
+                placeholder={formMediaType === 'movie' ? 'e.g. Anatomy of a Fall' : 'e.g. Severance'}
+                value={formTitle}
+                onChange={(e) => {
+                  setFormTitle(e.target.value);
+                  setFormError(null);
+                }}
+              />
+            </div>
+
+            <div className="m3-field">
+              <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
+                TMDB Link or ID (optional — auto-checks your Plex library)
+              </label>
+              <input
+                id={`${dialogId}-tmdb`}
+                name="tmdb"
+                type="text"
+                className="m3-text-field"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={
+                  formMediaType === 'movie'
+                    ? 'https://www.themoviedb.org/movie/915935 or 915935'
+                    : 'https://www.themoviedb.org/tv/95396 or 95396'
+                }
+                value={formTmdbRaw}
+                onChange={(e) => {
+                  setFormTmdbRaw(e.target.value);
+                  setFormError(null);
+                }}
+              />
+              {formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow) && (
+                <div
+                  style={{
+                    marginTop: 4,
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    background: 'var(--md-sys-color-primary-container)',
+                    color: 'var(--md-sys-color-on-primary-container)',
+                    fontSize: 12,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 7,
+                  }}
+                >
+                  <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                  <span>
+                    {formMatchedMovie
+                      ? `Found in Plex: "${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
+                      : `Found in Plex: "${formMatchedShow!.title}" (${formMatchedShow!.seasons}S · ${formMatchedShow!.episodes}E · ${formMatchedShow!.resolution})`}
+                  </span>
+                </div>
+              )}
+              {formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow && (
+                <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-tertiary)', marginTop: 2 }}>
+                  ✓ TMDB #{formParsedTmdb.tmdbId} is not currently in your Plex library
+                </div>
+              )}
+            </div>
+
+            <div className="m3-form-grid">
+              <div className="m3-field">
+                <label htmlFor={`${dialogId}-platform`} className="m3-field-label">
+                  Streaming Platform <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                </label>
+                <select
+                  id={`${dialogId}-platform`}
+                  name="platform"
+                  className="m3-select"
+                  value={formPlatform}
+                  onChange={(e) => {
+                    const next = e.target.value as StreamingPlatform;
+                    setFormPlatform(next);
+                    if (next === 'none') setFormPlatformUrl('');
+                    setFormError(null);
+                  }}
+                >
+                  {PLATFORM_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="m3-field">
+                <label htmlFor={`${dialogId}-platform-url`} className="m3-field-label">
+                  Streaming URL{' '}
+                  {formPlatform !== 'none' && (
+                    <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                  )}
+                </label>
+                <input
+                  id={`${dialogId}-platform-url`}
+                  name="platformUrl"
+                  type="url"
+                  className="m3-text-field"
+                  required={formPlatform !== 'none'}
+                  disabled={formPlatform === 'none'}
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder={formPlatform === 'none' ? 'No platform selected' : 'https://...'}
+                  value={formPlatformUrl}
+                  onChange={(e) => {
+                    setFormPlatformUrl(e.target.value);
+                    setFormError(null);
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="m3-form-grid">
+              {/* Searchable Language Multi-Select (up to 2, from DB languages) */}
+              <div className="m3-field">
+                <span className="m3-field-label">
+                  Languages (max 2) <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                </span>
+                <div
+                  className="m3-multi-wrap"
+                  ref={langWrapRef}
+                  onKeyDown={(e) => {
+                    if (langOpen && e.key === 'Escape') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setLangOpen(false);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="m3-multi-trigger"
+                    aria-expanded={langOpen}
+                    onClick={() => {
+                      setLangOpen((v) => !v);
+                      setSeasonsOpen(false);
+                    }}
+                  >
+                    <span style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                      {formLanguages.length === 0 ? (
+                        <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>Select 1–2 languages...</span>
+                      ) : (
+                        formLanguages.map((l) => (
+                          <span key={l} className="badge-codec c-h264" style={{ padding: '1px 8px', fontSize: 11.5 }}>
+                            {l}
+                          </span>
+                        ))
+                      )}
+                    </span>
+                    <ChevronDown size={15} style={{ flexShrink: 0, color: 'var(--md-sys-color-on-surface-variant)' }} />
+                  </button>
+
+                  {langOpen && (
+                    <div className="m3-multi-panel">
+                      <input
+                        type="text"
+                        className="m3-text-field"
+                        style={{ height: 32, fontSize: 12.5, padding: '0 10px' }}
+                        placeholder="Search ISO code or language (ITA, ENG...)"
+                        autoFocus
+                        value={langSearch}
+                        onChange={(e) => setLangSearch(e.target.value)}
+                      />
+                      <div className="m3-multi-list">
+                        {filteredLanguageOptions.map((opt) => {
+                          const checked = formLanguages.includes(opt.iso3);
+                          const disabled = !checked && formLanguages.length >= 2;
+                          return (
+                            <label
+                              key={opt.iso3}
+                              className={`m3-multi-option ${disabled ? 'disabled' : ''}`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                disabled={disabled}
+                                onChange={() => toggleLanguage(opt.iso3)}
+                                style={{ accentColor: 'var(--md-sys-color-primary)' }}
+                              />
+                              <strong style={{ width: 36, fontSize: 12 }}>{opt.iso3}</strong>
+                              <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
+                                {opt.name}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* TV Show Seasons Multi-Select (1..30) */}
+              {formMediaType === 'show' ? (
+                <div className="m3-field">
+                  <span className="m3-field-label">
+                    Seasons (1–30) <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
+                  </span>
+                  <div
+                    className="m3-multi-wrap"
+                    ref={seasonsWrapRef}
+                    onKeyDown={(e) => {
+                      if (seasonsOpen && e.key === 'Escape') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSeasonsOpen(false);
+                      }
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="m3-multi-trigger"
+                      aria-expanded={seasonsOpen}
+                      onClick={() => {
+                        setSeasonsOpen((v) => !v);
+                        setLangOpen(false);
+                      }}
+                    >
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {formSeasons.length === 0
+                          ? 'Select seasons...'
+                          : `${formatSeasonsCompact(formSeasons)} (${formSeasons.length})`}
+                      </span>
+                      <ChevronDown size={15} style={{ flexShrink: 0, color: 'var(--md-sys-color-on-surface-variant)' }} />
+                    </button>
+
+                    {seasonsOpen && (
+                      <div className="m3-multi-panel">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px' }}>
+                          <span style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                            Tap seasons to toggle
+                          </span>
+                          {formSeasons.length > 0 && (
+                            <button
+                              type="button"
+                              className="m3-text-btn"
+                              style={{ height: 22, fontSize: 11, padding: '0 6px' }}
+                              onClick={() => setFormSeasons([])}
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                        <div className="m3-seasons-grid">
+                          {ALL_SEASONS.map((num) => {
+                            const selected = formSeasons.includes(num);
+                            return (
+                              <button
+                                key={num}
+                                type="button"
+                                className={`m3-season-chip ${selected ? 'selected' : ''}`}
+                                onClick={() => toggleSeason(num)}
+                              >
+                                S{num}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="m3-field">
+                  <span className="m3-field-label">Action to Do</span>
+                  <div className="m3-segmented" style={{ width: '100%' }} role="group" aria-label="Action to do">
+                    <button
+                      type="button"
+                      className={`m3-seg-btn ${formAction === 'new' ? 'active' : ''}`}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      onClick={() => setFormAction('new')}
+                    >
+                      {formAction === 'new' && <Check size={13} />}
+                      <span>New Upload</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`m3-seg-btn ${formAction === 'replace' ? 'active' : ''}`}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      onClick={() => setFormAction('replace')}
+                    >
+                      {formAction === 'replace' && <Check size={13} />}
+                      <span>Replace</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="m3-form-grid">
+              <div className="m3-field">
+                <span className="m3-field-label">Priority</span>
+                <div className="m3-segmented" style={{ width: '100%' }} role="group" aria-label="Priority">
+                  {(['low', 'medium', 'high'] as RequestPriority[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`m3-seg-btn ${formPriority === p ? 'active' : ''}`}
+                      style={{ flex: 1, justifyContent: 'center', textTransform: 'capitalize' }}
+                      onClick={() => setFormPriority(p)}
+                    >
+                      {formPriority === p && <Check size={13} />}
+                      <span>{p}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {formMediaType === 'show' && (
+                <div className="m3-field">
+                  <span className="m3-field-label">Action to Do</span>
+                  <div className="m3-segmented" style={{ width: '100%' }} role="group" aria-label="Action to do">
+                    <button
+                      type="button"
+                      className={`m3-seg-btn ${formAction === 'new' ? 'active' : ''}`}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      onClick={() => setFormAction('new')}
+                    >
+                      {formAction === 'new' && <Check size={13} />}
+                      <span>New Upload</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`m3-seg-btn ${formAction === 'replace' ? 'active' : ''}`}
+                      style={{ flex: 1, justifyContent: 'center' }}
+                      onClick={() => setFormAction('replace')}
+                    >
+                      {formAction === 'replace' && <Check size={13} />}
+                      <span>Replace</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {formError && (
+              <div
+                role="alert"
+                style={{
+                  fontSize: 12.5,
+                  color: 'var(--md-sys-color-on-error-container)',
+                  background: 'var(--md-sys-color-error-container)',
+                  padding: '8px 12px',
+                  borderRadius: 10,
+                }}
+              >
+                {formError}
+              </div>
+            )}
+          </div>
+
+          <div className="m3-dialog-footer">
+            <button type="button" className="m3-text-btn" onClick={closeDialog}>
+              Cancel
+            </button>
+            <button type="submit" className="m3-primary-btn" disabled={formSubmitting}>
+              <Inbox size={14} />
+              <span>{formSubmitting ? 'Saving...' : editingRequest ? 'Save Changes' : 'Submit Request'}</span>
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+};

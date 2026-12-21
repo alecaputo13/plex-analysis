@@ -24,7 +24,17 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { AccentColor, ThemeMode, TvQualityMode } from '../types';
+import {
+  AccentColor,
+  MediaRequest,
+  RequestAction,
+  RequestMediaType,
+  RequestPriority,
+  RequestStatus,
+  StreamingPlatform,
+  ThemeMode,
+  TvQualityMode,
+} from '../types';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyArdMzW9Q8ci1vfFR1nfj6k-l1RWQIcP4w',
@@ -47,8 +57,9 @@ const BUILTIN_ALLOWED_EMAILS = new Set([
 
 export interface MediaNote {
   id: string;
-  itemType: 'movie' | 'show';
+  itemType: 'movie' | 'show' | 'request';
   itemId: number;
+  requestId?: string;
   text: string;
   authorUid: string;
   authorName: string;
@@ -103,10 +114,14 @@ export function subscribeToAllNotes(
         const data = d.data();
         const createdTs = data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null;
         const updatedTs = data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null;
+        const rawType = data.itemType;
+        const itemType: 'movie' | 'show' | 'request' =
+          rawType === 'show' ? 'show' : rawType === 'request' ? 'request' : 'movie';
         return {
           id: d.id,
-          itemType: data.itemType === 'show' ? 'show' : 'movie',
+          itemType,
           itemId: Number(data.itemId) || 0,
+          requestId: typeof data.requestId === 'string' && data.requestId ? data.requestId : undefined,
           text: String(data.text || ''),
           authorUid: String(data.authorUid || ''),
           authorName: String(data.authorName || 'User'),
@@ -125,10 +140,11 @@ export function subscribeToAllNotes(
 }
 
 export async function addMediaNote(
-  itemType: 'movie' | 'show',
+  itemType: 'movie' | 'show' | 'request',
   itemId: number,
   text: string,
-  user: User
+  user: User,
+  requestId?: string
 ): Promise<void> {
   const clean = text.trim();
   if (!clean) return;
@@ -136,9 +152,9 @@ export async function addMediaNote(
   const displayName = (user.displayName || email.split('@')[0] || 'User').slice(0, 100);
   const photo = (user.photoURL || '').slice(0, 500);
 
-  await addDoc(collection(db, 'notes'), {
+  const payload: Record<string, unknown> = {
     itemType,
-    itemId,
+    itemId: itemType === 'request' ? 0 : itemId,
     text: clean.slice(0, 1000),
     authorUid: user.uid,
     authorName: displayName,
@@ -146,7 +162,11 @@ export async function addMediaNote(
     authorPhoto: photo,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
+  };
+  if (itemType === 'request' && requestId) {
+    payload.requestId = requestId.slice(0, 128);
+  }
+  await addDoc(collection(db, 'notes'), payload);
 }
 
 export async function updateMediaNote(noteId: string, text: string, user: User): Promise<void> {
@@ -235,9 +255,10 @@ export interface AppNotification {
   senderEmail: string;
   senderName: string;
   senderPhoto: string;
-  type: 'reply' | 'mention';
-  itemType: 'movie' | 'show';
+  type: 'reply' | 'mention' | 'status';
+  itemType: 'movie' | 'show' | 'request';
   itemId: number;
+  requestId?: string;
   itemTitle: string;
   notePreview: string;
   read: boolean;
@@ -317,6 +338,12 @@ export function subscribeToNotifications(
       const list: AppNotification[] = snap.docs
         .map((d) => {
           const data = d.data();
+          const rawNotifType = data.type;
+          const notifType: 'reply' | 'mention' | 'status' =
+            rawNotifType === 'mention' ? 'mention' : rawNotifType === 'status' ? 'status' : 'reply';
+          const rawItemType = data.itemType;
+          const itemType: 'movie' | 'show' | 'request' =
+            rawItemType === 'show' ? 'show' : rawItemType === 'request' ? 'request' : 'movie';
           return {
             id: d.id,
             recipientEmail: String(data.recipientEmail || ''),
@@ -324,9 +351,10 @@ export function subscribeToNotifications(
             senderEmail: String(data.senderEmail || ''),
             senderName: String(data.senderName || 'Someone'),
             senderPhoto: String(data.senderPhoto || ''),
-            type: (data.type === 'mention' ? 'mention' : 'reply') as 'reply' | 'mention',
-            itemType: (data.itemType === 'show' ? 'show' : 'movie') as 'movie' | 'show',
+            type: notifType,
+            itemType,
             itemId: Number(data.itemId) || 0,
+            requestId: typeof data.requestId === 'string' && data.requestId ? data.requestId : undefined,
             itemTitle: String(data.itemTitle || ''),
             notePreview: String(data.notePreview || ''),
             read: Boolean(data.read),
@@ -373,15 +401,17 @@ export async function deleteNotification(notifId: string): Promise<void> {
 }
 
 export async function dispatchNoteNotifications(params: {
-  itemType: 'movie' | 'show';
+  itemType: 'movie' | 'show' | 'request';
   itemId: number;
+  requestId?: string;
+  ownerEmail?: string;
   itemTitle: string;
   noteText: string;
   existingNotes: MediaNote[];
   allProfiles: UserProfile[];
   user: User;
 }): Promise<void> {
-  const { itemType, itemId, itemTitle, noteText, existingNotes, allProfiles, user } = params;
+  const { itemType, itemId, requestId, ownerEmail, itemTitle, noteText, existingNotes, allProfiles, user } = params;
   if (!user.email) return;
   const senderEmail = user.email.toLowerCase();
 
@@ -395,10 +425,18 @@ export async function dispatchNoteNotifications(params: {
   ).slice(0, 100);
   const senderPhoto = (user.photoURL || '').slice(0, 500);
   const preview = noteText.trim().slice(0, 200);
-  const safeTitle = (itemTitle || (itemType === 'movie' ? 'Movie' : 'TV Show')).slice(0, 200);
+  const safeTitle = (
+    itemTitle || (itemType === 'movie' ? 'Movie' : itemType === 'show' ? 'TV Show' : 'Request')
+  ).slice(0, 200);
 
-  // 1. Thread participants (anyone who already left a note on this item, except sender)
+  // 1. Thread participants (anyone who already left a note on this item + request owner, except sender)
   const recipients = new Map<string, 'reply' | 'mention'>();
+  if (ownerEmail) {
+    const cleanOwner = ownerEmail.toLowerCase();
+    if (cleanOwner && cleanOwner !== senderEmail) {
+      recipients.set(cleanOwner, 'reply');
+    }
+  }
   for (const n of existingNotes) {
     const email = (n.authorEmail || '').toLowerCase();
     if (email && email !== senderEmail) {
@@ -427,8 +465,8 @@ export async function dispatchNoteNotifications(params: {
   if (recipients.size === 0) return;
 
   await Promise.all(
-    Array.from(recipients.entries()).map(([recipientEmail, type]) =>
-      addDoc(collection(db, 'notifications'), {
+    Array.from(recipients.entries()).map(([recipientEmail, type]) => {
+      const payload: Record<string, unknown> = {
         recipientEmail,
         senderUid: user.uid,
         senderEmail,
@@ -436,12 +474,193 @@ export async function dispatchNoteNotifications(params: {
         senderPhoto,
         type,
         itemType,
-        itemId,
+        itemId: itemType === 'request' ? 0 : itemId,
         itemTitle: safeTitle,
         notePreview: preview,
         read: false,
         createdAt: serverTimestamp(),
-      }).catch(() => {})
-    )
+      };
+      if (itemType === 'request' && requestId) {
+        payload.requestId = requestId.slice(0, 128);
+      }
+      return addDoc(collection(db, 'notifications'), payload).catch(() => {});
+    })
   );
+}
+
+export interface MediaRequestInput {
+  mediaType: RequestMediaType;
+  title: string;
+  platform: StreamingPlatform;
+  platformUrl: string;
+  tmdbUrl: string;
+  tmdbId: string;
+  priority: RequestPriority;
+  languages: string[];
+  action: RequestAction;
+  seasons: number[];
+}
+
+export function subscribeToAllRequests(
+  onData: (requests: MediaRequest[]) => void
+): () => void {
+  return onSnapshot(
+    collection(db, 'requests'),
+    (snap) => {
+      const list: MediaRequest[] = snap.docs
+        .map((d) => {
+          const data = d.data();
+          const mediaType: RequestMediaType = data.mediaType === 'show' ? 'show' : 'movie';
+          const validPlatforms: StreamingPlatform[] = ['netflix', 'prime', 'apple', 'disney', 'nowtv', 'none'];
+          const platform: StreamingPlatform = validPlatforms.includes(data.platform) ? data.platform : 'none';
+          const validPriorities: RequestPriority[] = ['low', 'medium', 'high'];
+          const priority: RequestPriority = validPriorities.includes(data.priority) ? data.priority : 'medium';
+          const action: RequestAction = data.action === 'replace' ? 'replace' : 'new';
+          const validStatuses: RequestStatus[] = ['IN_PROGRESS', 'DONE', 'ARCHIVED'];
+          const status: RequestStatus = validStatuses.includes(data.status) ? data.status : 'IN_PROGRESS';
+          return {
+            id: d.id,
+            mediaType,
+            title: String(data.title || ''),
+            platform,
+            platformUrl: String(data.platformUrl || ''),
+            tmdbUrl: String(data.tmdbUrl || ''),
+            tmdbId: String(data.tmdbId || ''),
+            priority,
+            languages: Array.isArray(data.languages) ? data.languages.map((l: unknown) => String(l)) : [],
+            action,
+            seasons: Array.isArray(data.seasons)
+              ? data.seasons.map((s: unknown) => Number(s)).filter((n: number) => Number.isInteger(n) && n >= 1 && n <= 30)
+              : [],
+            status,
+            authorUid: String(data.authorUid || ''),
+            authorEmail: String(data.authorEmail || ''),
+            authorName: String(data.authorName || 'User'),
+            authorPhoto: String(data.authorPhoto || ''),
+            createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
+            updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
+          };
+        })
+        .toSorted((a, b) => (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now()));
+      onData(list);
+    },
+    (err) => {
+      console.error('Requests listener error:', err);
+    }
+  );
+}
+
+export async function createMediaRequest(
+  input: MediaRequestInput,
+  allProfiles: UserProfile[],
+  user: User
+): Promise<string> {
+  const email = (user.email || '').toLowerCase();
+  const myProfile = allProfiles.find((p) => p.email === email);
+  const authorName = (myProfile?.username || user.displayName || email.split('@')[0] || 'User').slice(0, 100);
+  const authorPhoto = (user.photoURL || '').slice(0, 500);
+
+  const ref = await addDoc(collection(db, 'requests'), {
+    mediaType: input.mediaType,
+    title: input.title.trim().slice(0, 200),
+    platform: input.platform,
+    platformUrl: input.platform === 'none' ? '' : input.platformUrl.trim().slice(0, 1000),
+    tmdbUrl: input.tmdbUrl.trim().slice(0, 500),
+    tmdbId: input.tmdbId.trim().slice(0, 32),
+    priority: input.priority,
+    languages: input.languages.slice(0, 2),
+    action: input.action,
+    seasons: input.mediaType === 'show' ? input.seasons.slice().sort((a, b) => a - b) : [],
+    status: 'IN_PROGRESS',
+    authorUid: user.uid,
+    authorEmail: email,
+    authorName,
+    authorPhoto,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function updateMediaRequest(
+  existing: MediaRequest,
+  input: MediaRequestInput,
+  allProfiles: UserProfile[],
+  user: User
+): Promise<void> {
+  const email = (user.email || '').toLowerCase();
+  const isOwner = existing.authorUid === user.uid;
+  const myProfile = allProfiles.find((p) => p.email === email);
+  const authorName = isOwner
+    ? (myProfile?.username || user.displayName || email.split('@')[0] || 'User').slice(0, 100)
+    : existing.authorName;
+  const authorPhoto = isOwner ? (user.photoURL || '').slice(0, 500) : existing.authorPhoto;
+
+  await updateDoc(doc(db, 'requests', existing.id), {
+    title: input.title.trim().slice(0, 200),
+    platform: input.platform,
+    platformUrl: input.platform === 'none' ? '' : input.platformUrl.trim().slice(0, 1000),
+    tmdbUrl: input.tmdbUrl.trim().slice(0, 500),
+    tmdbId: input.tmdbId.trim().slice(0, 32),
+    priority: input.priority,
+    languages: input.languages.slice(0, 2),
+    action: input.action,
+    seasons: existing.mediaType === 'show' ? input.seasons.slice().sort((a, b) => a - b) : [],
+    authorName,
+    authorPhoto,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+function formatStatusLabel(st: RequestStatus): string {
+  if (st === 'IN_PROGRESS') return 'IN PROGRESS';
+  return st;
+}
+
+export async function updateMediaRequestStatus(params: {
+  request: MediaRequest;
+  nextStatus: RequestStatus;
+  allProfiles: UserProfile[];
+  user: User;
+}): Promise<void> {
+  const { request, nextStatus, allProfiles, user } = params;
+  if (request.status === nextStatus) return;
+
+  await updateDoc(doc(db, 'requests', request.id), {
+    status: nextStatus,
+    updatedAt: serverTimestamp(),
+  });
+
+  const senderEmail = (user.email || '').toLowerCase();
+  const ownerEmail = (request.authorEmail || '').toLowerCase();
+  if (!senderEmail || !ownerEmail || senderEmail === ownerEmail) return;
+
+  const myProfile = allProfiles.find((p) => p.email === senderEmail);
+  const senderName = (
+    myProfile?.username ||
+    user.displayName ||
+    senderEmail.split('@')[0] ||
+    'User'
+  ).slice(0, 100);
+  const senderPhoto = (user.photoURL || '').slice(0, 500);
+
+  await addDoc(collection(db, 'notifications'), {
+    recipientEmail: ownerEmail,
+    senderUid: user.uid,
+    senderEmail,
+    senderName,
+    senderPhoto,
+    type: 'status',
+    itemType: 'request',
+    itemId: 0,
+    requestId: request.id.slice(0, 128),
+    itemTitle: request.title.slice(0, 200),
+    notePreview: `Status changed: ${formatStatusLabel(request.status)} → ${formatStatusLabel(nextStatus)}`,
+    read: false,
+    createdAt: serverTimestamp(),
+  }).catch(() => {});
+}
+
+export async function deleteMediaRequest(requestId: string): Promise<void> {
+  await deleteDoc(doc(db, 'requests', requestId));
 }

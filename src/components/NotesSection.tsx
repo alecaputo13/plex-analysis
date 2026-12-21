@@ -13,8 +13,10 @@ import {
 } from '../utils/firebase';
 
 interface NotesSectionProps {
-  itemType: 'movie' | 'show';
+  itemType: 'movie' | 'show' | 'request';
   itemId: number;
+  requestId?: string;
+  ownerEmail?: string;
   itemTitle: string;
   notes: MediaNote[];
   user: AuthUser | null;
@@ -98,6 +100,8 @@ function renderNoteText(text: string): React.ReactNode[] {
 export const NotesSection: React.FC<NotesSectionProps> = ({
   itemType,
   itemId,
+  requestId,
+  ownerEmail,
   itemTitle,
   notes,
   user,
@@ -175,10 +179,12 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
     setError(null);
     setMentionQuery(null);
     try {
-      await addMediaNote(itemType, itemId, textToPost, user);
+      await addMediaNote(itemType, itemId, textToPost, user, requestId);
       await dispatchNoteNotifications({
         itemType,
         itemId,
+        requestId,
+        ownerEmail,
         itemTitle,
         noteText: textToPost,
         existingNotes: notes,

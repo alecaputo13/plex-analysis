@@ -1,4 +1,4 @@
-export type PageType = 'movies' | 'tv' | 'optimizer' | 'settings';
+export type PageType = 'movies' | 'tv' | 'optimizer' | 'requests' | 'settings';
 export type TvViewLevel = 'show' | 'season' | 'episode';
 export type TvQualityMode = 'mixed' | 'min' | 'max';
 export type BreakdownMode = 'resolution' | 'codec' | 'decade';
@@ -225,3 +225,30 @@ export type TvFilterKey =
   | '4k'
   | 'multi_season'
   | 'has_notes';
+
+export type RequestMediaType = 'movie' | 'show';
+export type StreamingPlatform = 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'none';
+export type RequestPriority = 'low' | 'medium' | 'high';
+export type RequestAction = 'new' | 'replace';
+export type RequestStatus = 'IN_PROGRESS' | 'DONE' | 'ARCHIVED';
+
+export interface MediaRequest {
+  id: string;
+  mediaType: RequestMediaType;
+  title: string;
+  platform: StreamingPlatform;
+  platformUrl: string;
+  tmdbUrl: string;
+  tmdbId: string;
+  priority: RequestPriority;
+  languages: string[];
+  action: RequestAction;
+  seasons: number[];
+  status: RequestStatus;
+  authorUid: string;
+  authorEmail: string;
+  authorName: string;
+  authorPhoto: string;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}

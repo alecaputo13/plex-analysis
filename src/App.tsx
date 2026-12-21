@@ -6,6 +6,7 @@ import {
   Film,
   HardDrive,
   HeartPulse,
+  Inbox,
   MessageSquare,
   Search,
   Settings,
@@ -19,6 +20,7 @@ import {
   BreakdownMode,
   DbMeta,
   H264TvCandidate,
+  MediaRequest,
   MediaStreamRow,
   MovieFilterKey,
   MovieRow,
@@ -33,6 +35,7 @@ import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel, getTopBreakdown
 import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
+import { RequestsView } from './components/RequestsView';
 import { SettingsView } from './components/SettingsView';
 import { NotesSection } from './components/NotesSection';
 import { NotificationBell } from './components/NotificationBell';
@@ -48,6 +51,7 @@ import {
   signInWithGoogle,
   signOutUser,
   subscribeToAllNotes,
+  subscribeToAllRequests,
   subscribeToNotifications,
   subscribeToUserProfiles,
   UserProfile,
@@ -146,6 +150,8 @@ export default function App() {
   const [canWriteNotes, setCanWriteNotes] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [allNotes, setAllNotes] = useState<MediaNote[]>([]);
+  const [allRequests, setAllRequests] = useState<MediaRequest[]>([]);
+  const [focusedRequestId, setFocusedRequestId] = useState<string | null>(null);
   const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
@@ -175,16 +181,18 @@ export default function App() {
       }
     });
     const unsubNotes = subscribeToAllNotes((notes) => setAllNotes(notes));
+    const unsubRequests = subscribeToAllRequests((reqs) => setAllRequests(reqs));
     return () => {
       unsubAuth();
       unsubNotes();
+      unsubRequests();
     };
   }, []);
 
   const notesByKey = useMemo(() => {
     const map = new Map<string, MediaNote[]>();
     for (const n of allNotes) {
-      const k = `${n.itemType}:${n.itemId}`;
+      const k = n.itemType === 'request' && n.requestId ? `request:${n.requestId}` : `${n.itemType}:${n.itemId}`;
       const arr = map.get(k);
       if (arr) arr.push(n);
       else map.set(k, [n]);
@@ -220,6 +228,14 @@ export default function App() {
   }
 
   function handleSelectNotification(notif: AppNotification) {
+    if (notif.itemType === 'request') {
+      setPage('requests');
+      setActiveShow(null);
+      if (notif.requestId) {
+        setFocusedRequestId(notif.requestId);
+      }
+      return;
+    }
     if (notif.itemType === 'movie') {
       const m = movies.find((row) => row.metadata_id === notif.itemId);
       setPage('movies');
@@ -1305,6 +1321,17 @@ export default function App() {
             </span>
             <span className="m3-rail-label">H.265</span>
           </button>
+
+          <button
+            type="button"
+            className={`m3-rail-btn ${page === 'requests' ? 'active' : ''}`}
+            onClick={() => switchPage('requests')}
+          >
+            <span className="m3-rail-indicator">
+              <Inbox size={20} />
+            </span>
+            <span className="m3-rail-label">Requests</span>
+          </button>
         </nav>
 
         <button
@@ -1364,6 +1391,26 @@ export default function App() {
             onSaveUsername={handleSaveUsername}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
+          />
+        ) : page === 'requests' ? (
+          <RequestsView
+            requests={allRequests}
+            movies={movies}
+            tvShows={tvShows}
+            notesByKey={notesByKey}
+            user={user}
+            canWrite={canWriteNotes}
+            allProfiles={allProfiles}
+            plexServerId={plexServerId}
+            notifications={notifications}
+            onSelectNotification={handleSelectNotification}
+            onRequestSignIn={handleSignIn}
+            onOpenShow={(sh) => {
+              setPage('tv');
+              setActiveShow(sh);
+            }}
+            focusedRequestId={focusedRequestId}
+            onClearFocusedRequest={() => setFocusedRequestId(null)}
           />
         ) : page === 'optimizer' ? (
           <SpaceSaverView

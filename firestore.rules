@@ -9,20 +9,49 @@ rules_version = '2';
 // Access: Client read-only for own document (get only); list and writes denied.
 //         Managed exclusively via Firebase Console / Admin SDK.
 //
-// Collection: notes
-// Document ID: {noteId} (auto-generated)
-// Access: Publicly readable (movie and TV show notes visible to all visitors).
-//         Create/update/delete restricted to verified allowlisted users.
+// Collection: requests
+// Document ID: {requestId} (auto-generated)
+// Access: Publicly readable (media requests visible to all visitors).
+//         Create restricted to verified allowlisted users (initial status 'IN_PROGRESS').
+//         Update restricted to verified allowlisted users:
+//           (a) Any allowlisted user may update ['status', 'updatedAt'] only.
+//           (b) Request author or admin may perform a full edit (preserving immutable fields).
+//         Delete restricted to verified allowlisted request author or admin.
 // Fields (all required, no extraneous fields allowed):
-//   - itemType:    string    (immutable, enum: 'movie' | 'show')
-//   - itemId:      int       (immutable, > 0)
-//   - text:        string    (1..1000 chars)
-//   - authorUid:   string    (immutable, == request.auth.uid)
+//   - mediaType:   string    (immutable, enum: 'movie' | 'show')
+//   - title:       string    (1..200 chars)
+//   - platform:    string    (enum: 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'none')
+//   - platformUrl: string    (<= 1000 chars; if platform == 'none': '' or valid http/https URL;
+//                             if platform != 'none': 8..1000 chars and valid http/https URL)
+//   - tmdbUrl:     string    (0..500 chars, '' or valid http/https URL)
+//   - tmdbId:      string    (0..32 chars, '' or digits ^[0-9]+$)
+//   - priority:    string    (enum: 'low' | 'medium' | 'high')
+//   - languages:   list      (1..2 items, each string 2..8 chars)
+//   - action:      string    (enum: 'new' | 'replace')
+//   - seasons:     list      (size == 0 when mediaType == 'movie'; 1..30 when mediaType == 'show')
+//   - status:      string    (enum: 'IN_PROGRESS' | 'DONE' | 'ARCHIVED'; 'IN_PROGRESS' on create)
+//   - authorUid:   string    (immutable, 1..128 chars, == request.auth.uid on create)
+//   - authorEmail: string    (immutable, 3..320 chars, lowercase == auth token email on create)
 //   - authorName:  string    (1..100 chars)
-//   - authorEmail: string    (immutable, <= 320 chars, lowercase == auth token email)
-//   - authorPhoto: string    (0..500 chars, empty string or valid http/https URL)
+//   - authorPhoto: string    (0..500 chars, '' or valid http/https URL)
 //   - createdAt:   timestamp (immutable, == request.time on create)
 //   - updatedAt:   timestamp (== request.time on create and update)
+//
+// Collection: notes
+// Document ID: {noteId} (auto-generated)
+// Access: Publicly readable (movie, TV show, and request notes visible to all visitors).
+//         Create/update/delete restricted to verified allowlisted users.
+// Fields (no extraneous fields allowed):
+//   - itemType:    string    (required, immutable, enum: 'movie' | 'show' | 'request')
+//   - itemId:      int       (required, immutable, > 0 for 'movie'/'show'; == 0 for 'request')
+//   - requestId:   string    (optional/empty for 'movie'/'show'; required 1..128 chars for 'request'; immutable)
+//   - text:        string    (required, 1..1000 chars)
+//   - authorUid:   string    (required, immutable, == request.auth.uid)
+//   - authorName:  string    (required, 1..100 chars)
+//   - authorEmail: string    (required, immutable, <= 320 chars, lowercase == auth token email)
+//   - authorPhoto: string    (required, 0..500 chars, empty string or valid http/https URL)
+//   - createdAt:   timestamp (required, immutable, == request.time on create)
+//   - updatedAt:   timestamp (required, == request.time on create and update)
 //
 // Collection: user_settings
 // Document ID: {uid} (Firebase Auth UID)
@@ -53,19 +82,20 @@ rules_version = '2';
 // Access: Read/delete restricted to verified allowlisted recipient.
 //         Create restricted to verified allowlisted sender (cannot notify self).
 //         Update restricted to verified allowlisted recipient, 'read' boolean only.
-// Fields (all required, no extraneous fields allowed):
-//   - recipientEmail: string    (immutable, 3..320 chars, lowercase, != sender email)
-//   - senderUid:      string    (immutable, == request.auth.uid)
-//   - senderEmail:    string    (immutable, <= 320 chars, lowercase == auth token email)
-//   - senderName:     string    (immutable, 1..100 chars)
-//   - senderPhoto:    string    (immutable, 0..500 chars, empty string or valid http/https URL)
-//   - type:           string    (immutable, enum: 'reply' | 'mention')
-//   - itemType:       string    (immutable, enum: 'movie' | 'show')
-//   - itemId:         int       (immutable, > 0)
-//   - itemTitle:      string    (immutable, 1..200 chars)
-//   - notePreview:    string    (immutable, 1..200 chars)
-//   - read:           bool      (false on create; only mutable field on update)
-//   - createdAt:      timestamp (immutable, == request.time on create)
+// Fields (no extraneous fields allowed):
+//   - recipientEmail: string    (required, immutable, 3..320 chars, lowercase, != sender email)
+//   - senderUid:      string    (required, immutable, == request.auth.uid)
+//   - senderEmail:    string    (required, immutable, <= 320 chars, lowercase == auth token email)
+//   - senderName:     string    (required, immutable, 1..100 chars)
+//   - senderPhoto:    string    (required, immutable, 0..500 chars, empty string or valid http/https URL)
+//   - type:           string    (required, immutable, enum: 'reply' | 'mention' | 'status')
+//   - itemType:       string    (required, immutable, enum: 'movie' | 'show' | 'request')
+//   - itemId:         int       (required, immutable, > 0 for 'movie'/'show'; == 0 for 'request')
+//   - requestId:      string    (optional/empty for 'movie'/'show'; required 1..128 chars for 'request'; immutable)
+//   - itemTitle:      string    (required, immutable, 1..200 chars)
+//   - notePreview:    string    (required, immutable, 1..200 chars)
+//   - read:           bool      (required, false on create; only mutable field on update)
+//   - createdAt:      timestamp (required, immutable, == request.time on create)
 //
 // ===============================================================
 
@@ -131,8 +161,103 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
+    function isValidRequestData(data) {
+      let requestFields = [
+        'mediaType',
+        'title',
+        'platform',
+        'platformUrl',
+        'tmdbUrl',
+        'tmdbId',
+        'priority',
+        'languages',
+        'action',
+        'seasons',
+        'status',
+        'authorUid',
+        'authorEmail',
+        'authorName',
+        'authorPhoto',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(requestFields) &&
+             hasRequiredFields(requestFields) &&
+             data.mediaType is string &&
+             data.mediaType in ['movie', 'show'] &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 200 &&
+             data.platform is string &&
+             data.platform in ['netflix', 'prime', 'apple', 'disney', 'nowtv', 'none'] &&
+             data.platformUrl is string &&
+             data.platformUrl.size() <= 1000 &&
+             (
+               (data.platform == 'none' && (data.platformUrl == '' || isValidUrl(data.platformUrl))) ||
+               (data.platform != 'none' && data.platformUrl.size() >= 8 && isValidUrl(data.platformUrl))
+             ) &&
+             data.tmdbUrl is string &&
+             data.tmdbUrl.size() <= 500 &&
+             (data.tmdbUrl == '' || isValidUrl(data.tmdbUrl)) &&
+             data.tmdbId is string &&
+             data.tmdbId.size() <= 32 &&
+             (data.tmdbId == '' || data.tmdbId.matches('^[0-9]+$')) &&
+             data.priority is string &&
+             data.priority in ['low', 'medium', 'high'] &&
+             data.languages is list &&
+             data.languages.size() >= 1 &&
+             data.languages.size() <= 2 &&
+             data.languages[0] is string &&
+             data.languages[0].size() >= 2 &&
+             data.languages[0].size() <= 8 &&
+             (
+               data.languages.size() == 1 ||
+               (
+                 data.languages[1] is string &&
+                 data.languages[1].size() >= 2 &&
+                 data.languages[1].size() <= 8
+               )
+             ) &&
+             data.action is string &&
+             data.action in ['new', 'replace'] &&
+             data.seasons is list &&
+             (
+               (data.mediaType == 'movie' && data.seasons.size() == 0) ||
+               (data.mediaType == 'show' && data.seasons.size() >= 1 && data.seasons.size() <= 30)
+             ) &&
+             data.status is string &&
+             data.status in ['IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
+             data.authorUid is string &&
+             data.authorUid.size() >= 1 &&
+             data.authorUid.size() <= 128 &&
+             data.authorEmail is string &&
+             data.authorEmail.size() >= 3 &&
+             data.authorEmail.size() <= 320 &&
+             data.authorName is string &&
+             data.authorName.size() >= 1 &&
+             data.authorName.size() <= 100 &&
+             data.authorPhoto is string &&
+             data.authorPhoto.size() <= 500 &&
+             (data.authorPhoto == '' || isValidUrl(data.authorPhoto)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
     function isValidNote(data) {
-      let noteFields = [
+      let allowedNoteFields = [
+        'itemType',
+        'itemId',
+        'requestId',
+        'text',
+        'authorUid',
+        'authorName',
+        'authorEmail',
+        'authorPhoto',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredNoteFields = [
         'itemType',
         'itemId',
         'text',
@@ -143,12 +268,26 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(noteFields) &&
-             hasRequiredFields(noteFields) &&
+      return hasOnlyAllowedFields(allowedNoteFields) &&
+             hasRequiredFields(requiredNoteFields) &&
              data.itemType is string &&
-             data.itemType in ['movie', 'show'] &&
+             data.itemType in ['movie', 'show', 'request'] &&
              data.itemId is int &&
-             data.itemId > 0 &&
+             (
+               (
+                 data.itemType in ['movie', 'show'] &&
+                 data.itemId > 0 &&
+                 (!('requestId' in data) || (data.requestId is string && data.requestId == ''))
+               ) ||
+               (
+                 data.itemType == 'request' &&
+                 data.itemId == 0 &&
+                 ('requestId' in data) &&
+                 data.requestId is string &&
+                 data.requestId.size() >= 1 &&
+                 data.requestId.size() <= 128
+               )
+             ) &&
              data.text is string &&
              data.text.size() >= 1 &&
              data.text.size() <= 1000 &&
@@ -231,7 +370,22 @@ service cloud.firestore {
     }
 
     function isValidNotificationCreate(data) {
-      let notifFields = [
+      let allowedNotifFields = [
+        'recipientEmail',
+        'senderUid',
+        'senderEmail',
+        'senderName',
+        'senderPhoto',
+        'type',
+        'itemType',
+        'itemId',
+        'requestId',
+        'itemTitle',
+        'notePreview',
+        'read',
+        'createdAt'
+      ];
+      let requiredNotifFields = [
         'recipientEmail',
         'senderUid',
         'senderEmail',
@@ -245,8 +399,8 @@ service cloud.firestore {
         'read',
         'createdAt'
       ];
-      return hasOnlyAllowedFields(notifFields) &&
-             hasRequiredFields(notifFields) &&
+      return hasOnlyAllowedFields(allowedNotifFields) &&
+             hasRequiredFields(requiredNotifFields) &&
              data.recipientEmail is string &&
              data.recipientEmail.size() >= 3 &&
              data.recipientEmail.size() <= 320 &&
@@ -264,11 +418,25 @@ service cloud.firestore {
              data.senderPhoto.size() <= 500 &&
              (data.senderPhoto == '' || isValidUrl(data.senderPhoto)) &&
              data.type is string &&
-             data.type in ['reply', 'mention'] &&
+             data.type in ['reply', 'mention', 'status'] &&
              data.itemType is string &&
-             data.itemType in ['movie', 'show'] &&
+             data.itemType in ['movie', 'show', 'request'] &&
              data.itemId is int &&
-             data.itemId > 0 &&
+             (
+               (
+                 data.itemType in ['movie', 'show'] &&
+                 data.itemId > 0 &&
+                 (!('requestId' in data) || (data.requestId is string && data.requestId == ''))
+               ) ||
+               (
+                 data.itemType == 'request' &&
+                 data.itemId == 0 &&
+                 ('requestId' in data) &&
+                 data.requestId is string &&
+                 data.requestId.size() >= 1 &&
+                 data.requestId.size() <= 128
+               )
+             ) &&
              data.itemTitle is string &&
              data.itemTitle.size() >= 1 &&
              data.itemTitle.size() <= 200 &&
@@ -297,8 +465,41 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    match /requests/{requestId} {
+      // Explicitly requested public read access for media requests
+      allow read: if true;
+
+      allow create: if isAllowedUser() &&
+                       isValidRequestData(request.resource.data) &&
+                       request.resource.data.status == 'IN_PROGRESS' &&
+                       request.resource.data.authorUid == request.auth.uid &&
+                       request.resource.data.authorEmail.lower() == request.auth.token.email.lower() &&
+                       request.resource.data.createdAt == request.time;
+
+      allow update: if isAllowedUser() && (
+                       (
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                         request.resource.data.status is string &&
+                         request.resource.data.status in ['IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
+                         request.resource.data.updatedAt is timestamp &&
+                         request.resource.data.updatedAt == request.time
+                       ) ||
+                       (
+                         (resource.data.authorUid == request.auth.uid || isAdmin()) &&
+                         isValidRequestData(request.resource.data) &&
+                         request.resource.data.authorUid == resource.data.authorUid &&
+                         request.resource.data.authorEmail == resource.data.authorEmail &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         request.resource.data.mediaType == resource.data.mediaType
+                       )
+                     );
+
+      allow delete: if isAllowedUser() &&
+                       (resource.data.authorUid == request.auth.uid || isAdmin());
+    }
+
     match /notes/{noteId} {
-      // Explicitly requested public read access for movie/show notes
+      // Explicitly requested public read access for movie/show/request notes
       allow read: if true;
 
       allow create: if isAllowedUser() &&
@@ -312,10 +513,18 @@ service cloud.firestore {
                        areImmutableFieldsUnchanged([
                          'itemType',
                          'itemId',
+                         'requestId',
                          'authorUid',
                          'authorEmail',
                          'createdAt'
                        ]) &&
+                       (
+                         ('requestId' in resource.data &&
+                          'requestId' in request.resource.data &&
+                          request.resource.data.requestId == resource.data.requestId) ||
+                         (!('requestId' in resource.data) &&
+                          !('requestId' in request.resource.data))
+                       ) &&
                        request.resource.data.updatedAt == request.time;
 
       allow delete: if isAllowedUser() &&
