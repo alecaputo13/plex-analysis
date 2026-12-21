@@ -524,8 +524,8 @@ export function subscribeToAllRequests(
           const validPriorities: RequestPriority[] = ['low', 'medium', 'high'];
           const priority: RequestPriority = validPriorities.includes(data.priority) ? data.priority : 'medium';
           const action: RequestAction = data.action === 'replace' ? 'replace' : 'new';
-          const validStatuses: RequestStatus[] = ['IN_PROGRESS', 'DONE', 'ARCHIVED'];
-          const status: RequestStatus = validStatuses.includes(data.status) ? data.status : 'IN_PROGRESS';
+          const validStatuses: RequestStatus[] = ['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'];
+          const status: RequestStatus = validStatuses.includes(data.status) ? data.status : 'OPEN';
           return {
             id: d.id,
             mediaType,
@@ -579,7 +579,7 @@ export async function createMediaRequest(
     languages: input.languages.slice(0, 2),
     action: input.action,
     seasons: input.mediaType === 'show' ? input.seasons.slice().sort((a, b) => a - b) : [],
-    status: 'IN_PROGRESS',
+    status: 'OPEN',
     authorUid: user.uid,
     authorEmail: email,
     authorName,
@@ -621,6 +621,7 @@ export async function updateMediaRequest(
 }
 
 function formatStatusLabel(st: RequestStatus): string {
+  if (st === 'OPEN') return 'OPEN';
   if (st === 'IN_PROGRESS') return 'IN PROGRESS';
   return st;
 }

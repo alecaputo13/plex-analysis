@@ -12,7 +12,7 @@ rules_version = '2';
 // Collection: requests
 // Document ID: {requestId} (auto-generated)
 // Access: Publicly readable (media requests visible to all visitors).
-//         Create restricted to verified allowlisted users (initial status 'IN_PROGRESS').
+//         Create restricted to verified allowlisted users (initial status 'OPEN').
 //         Update restricted to verified allowlisted users:
 //           (a) Any allowlisted user may update ['status', 'updatedAt'] only.
 //           (b) Request author or admin may perform a full edit (preserving immutable fields).
@@ -29,7 +29,7 @@ rules_version = '2';
 //   - languages:   list      (1..2 items, each string 2..8 chars)
 //   - action:      string    (enum: 'new' | 'replace')
 //   - seasons:     list      (size == 0 when mediaType == 'movie'; 1..30 when mediaType == 'show')
-//   - status:      string    (enum: 'IN_PROGRESS' | 'DONE' | 'ARCHIVED'; 'IN_PROGRESS' on create)
+//   - status:      string    (enum: 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'ARCHIVED'; 'OPEN' on create)
 //   - authorUid:   string    (immutable, 1..128 chars, == request.auth.uid on create)
 //   - authorEmail: string    (immutable, 3..320 chars, lowercase == auth token email on create)
 //   - authorName:  string    (1..100 chars)
@@ -226,7 +226,7 @@ service cloud.firestore {
                (data.mediaType == 'show' && data.seasons.size() >= 1 && data.seasons.size() <= 30)
              ) &&
              data.status is string &&
-             data.status in ['IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
              data.authorUid is string &&
              data.authorUid.size() >= 1 &&
              data.authorUid.size() <= 128 &&
@@ -471,7 +471,7 @@ service cloud.firestore {
 
       allow create: if isAllowedUser() &&
                        isValidRequestData(request.resource.data) &&
-                       request.resource.data.status == 'IN_PROGRESS' &&
+                       request.resource.data.status == 'OPEN' &&
                        request.resource.data.authorUid == request.auth.uid &&
                        request.resource.data.authorEmail.lower() == request.auth.token.email.lower() &&
                        request.resource.data.createdAt == request.time;
@@ -480,7 +480,7 @@ service cloud.firestore {
                        (
                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
                          request.resource.data.status is string &&
-                         request.resource.data.status in ['IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
+                         request.resource.data.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
                          request.resource.data.updatedAt is timestamp &&
                          request.resource.data.updatedAt == request.time
                        ) ||

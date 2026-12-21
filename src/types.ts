@@ -230,7 +230,7 @@ export type RequestMediaType = 'movie' | 'show';
 export type StreamingPlatform = 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'raiplay' | 'none';
 export type RequestPriority = 'low' | 'medium' | 'high';
 export type RequestAction = 'new' | 'replace';
-export type RequestStatus = 'IN_PROGRESS' | 'DONE' | 'ARCHIVED';
+export type RequestStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'ARCHIVED';
 
 export interface MediaRequest {
   id: string;

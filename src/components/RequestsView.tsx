@@ -6,6 +6,9 @@ import {
   ArrowDown,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CircleDot,
   Clock,
   ExternalLink,
   Film,
@@ -34,7 +37,7 @@ import {
   StreamingPlatform,
   TvShowRow,
 } from '../types';
-import { ColumnDef, VirtualTable } from './VirtualTable';
+import { ColumnDef } from './VirtualTable';
 import { NotesSection } from './NotesSection';
 import { NotificationBell } from './NotificationBell';
 import {
@@ -150,13 +153,29 @@ function renderPriorityIcon(p: RequestPriority, size = 11): React.ReactNode {
   return <ArrowDown size={size} />;
 }
 
+const STATUS_SECTIONS: { status: RequestStatus; label: string; emptyText: string }[] = [
+  { status: 'OPEN', label: 'Open', emptyText: 'No open requests.' },
+  { status: 'IN_PROGRESS', label: 'In Progress', emptyText: 'No requests in progress.' },
+  { status: 'DONE', label: 'Done', emptyText: 'No completed requests.' },
+  { status: 'ARCHIVED', label: 'Archived', emptyText: 'No archived requests.' },
+];
+
+function renderStatusIcon(st: RequestStatus, size = 13): React.ReactNode {
+  if (st === 'OPEN') return <CircleDot size={size} />;
+  if (st === 'IN_PROGRESS') return <Clock size={size} />;
+  if (st === 'DONE') return <CheckCircle2 size={size} />;
+  return <Archive size={size} />;
+}
+
 function statusBadgeClass(st: RequestStatus): string {
+  if (st === 'OPEN') return 'req-status-badge open';
   if (st === 'DONE') return 'req-status-badge done';
   if (st === 'ARCHIVED') return 'req-status-badge archived';
   return 'req-status-badge in-progress';
 }
 
 function statusLabel(st: RequestStatus): string {
+  if (st === 'OPEN') return 'OPEN';
   if (st === 'IN_PROGRESS') return 'IN PROGRESS';
   return st;
 }
@@ -202,8 +221,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [search, setSearch] = useState('');
-  // Default: Show only IN_PROGRESS (chips for Done and Archived)
-  const [statusFilters, setStatusFilters] = useState<Set<RequestStatus>>(() => new Set(['IN_PROGRESS']));
+  // Default: Open and In Progress expanded; Done and Archived collapsed
+  const [expandedSections, setExpandedSections] = useState<Set<RequestStatus>>(
+    () => new Set<RequestStatus>(['OPEN', 'IN_PROGRESS'])
+  );
   const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(new Set());
   const [sortKey, setSortKey] = useState<string>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
@@ -263,7 +284,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (!focusedRequestId) return;
     const target = requests.find((r) => r.id === focusedRequestId);
     if (!target) return;
-    setStatusFilters((prev) => {
+    setExpandedSections((prev) => {
       if (prev.has(target.status)) return prev;
       const next = new Set(prev);
       next.add(target.status);
@@ -521,7 +542,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             user,
           });
         }
-        setStatusFilters((prev) => new Set(prev).add('IN_PROGRESS'));
+        setExpandedSections((prev) => new Set(prev).add('OPEN'));
 
         if (keepOpenForAnother) {
           setFormTitle('');
@@ -560,9 +581,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
   const counts = useMemo(() => {
     const c = {
+      open: 0,
       inProgress: 0,
-      inProgressMovies: 0,
-      inProgressShows: 0,
       done: 0,
       archived: 0,
       highActive: 0,
@@ -570,14 +590,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       newActive: 0,
       movies: 0,
       shows: 0,
+      highAll: 0,
+      replaceAll: 0,
       inLibrary: 0,
       hasNotes: 0,
     };
     for (const r of requests) {
-      if (r.status === 'IN_PROGRESS') {
-        c.inProgress++;
-        if (r.mediaType === 'movie') c.inProgressMovies++;
-        else c.inProgressShows++;
+      if (r.status === 'OPEN' || r.status === 'IN_PROGRESS') {
+        if (r.status === 'OPEN') c.open++;
+        else c.inProgress++;
         if (r.priority === 'high') c.highActive++;
         if (r.action === 'replace') c.replaceActive++;
         else c.newActive++;
@@ -586,22 +607,21 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       } else if (r.status === 'ARCHIVED') {
         c.archived++;
       }
-      if (statusFilters.has(r.status)) {
-        if (r.mediaType === 'movie') c.movies++;
-        else c.shows++;
-        if (isRequestInLibrary(r)) c.inLibrary++;
-        if (notesByKey.has(`request:${r.id}`)) c.hasNotes++;
-      }
+      if (r.mediaType === 'movie') c.movies++;
+      else c.shows++;
+      if (r.priority === 'high') c.highAll++;
+      if (r.action === 'replace') c.replaceAll++;
+      if (isRequestInLibrary(r)) c.inLibrary++;
+      if (notesByKey.has(`request:${r.id}`)) c.hasNotes++;
     }
     return c;
-  }, [requests, statusFilters, moviesByTmdb, showsByTmdb, notesByKey]);
+  }, [requests, moviesByTmdb, showsByTmdb, notesByKey]);
 
-  const filteredRequests = useMemo(() => {
+  const requestsByStatus = useMemo(() => {
     const q = search.trim().toLowerCase();
     const prioRank: Record<RequestPriority, number> = { high: 3, medium: 2, low: 1 };
 
     const list = requests.filter((r) => {
-      if (!statusFilters.has(r.status)) return false;
       if (extraFilters.has('movies') && !extraFilters.has('shows') && r.mediaType !== 'movie') return false;
       if (extraFilters.has('shows') && !extraFilters.has('movies') && r.mediaType !== 'show') return false;
       if (extraFilters.has('high') && r.priority !== 'high') return false;
@@ -617,7 +637,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     });
 
     const dir = sortDir === 'asc' ? 1 : -1;
-    return list.toSorted((a, b) => {
+    const sorted = list.toSorted((a, b) => {
       switch (sortKey) {
         case 'title':
           return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) * dir;
@@ -629,8 +649,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           return (prioRank[a.priority] - prioRank[b.priority]) * dir;
         case 'action':
           return a.action.localeCompare(b.action) * dir;
-        case 'status':
-          return a.status.localeCompare(b.status) * dir;
+        case 'authorName':
+          return a.authorName.localeCompare(b.authorName, undefined, { sensitivity: 'base' }) * dir;
         default: {
           const ta = a.createdAt?.getTime() ?? 0;
           const tb = b.createdAt?.getTime() ?? 0;
@@ -638,17 +658,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         }
       }
     });
-  }, [requests, statusFilters, extraFilters, search, sortKey, sortDir, moviesByTmdb, showsByTmdb, notesByKey]);
 
-  function toggleStatusChip(st: RequestStatus) {
-    setStatusFilters((prev) => {
+    const grouped: Record<RequestStatus, MediaRequest[]> = {
+      OPEN: [],
+      IN_PROGRESS: [],
+      DONE: [],
+      ARCHIVED: [],
+    };
+    for (const r of sorted) {
+      grouped[r.status].push(r);
+    }
+    return grouped;
+  }, [requests, extraFilters, search, sortKey, sortDir, moviesByTmdb, showsByTmdb, notesByKey]);
+
+  function toggleSection(st: RequestStatus) {
+    setExpandedSections((prev) => {
       const next = new Set(prev);
-      if (next.has(st)) {
-        if (next.size === 1) return prev; // keep at least one status visible
-        next.delete(st);
-      } else {
-        next.add(st);
-      }
+      if (next.has(st)) next.delete(st);
+      else next.add(st);
       return next;
     });
   }
@@ -677,7 +704,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'REQUEST',
-              width: '52%',
+              width: '72%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
@@ -701,20 +728,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'priority',
               label: 'PRIO',
-              width: '20%',
+              width: '28%',
+              align: 'right',
               render: (r) => (
                 <span className={`req-prio-badge ${r.priority}`}>
                   {renderPriorityIcon(r.priority, 11)}
                   {r.priority}
                 </span>
               ),
-            },
-            {
-              key: 'status',
-              label: 'STATUS',
-              width: '28%',
-              align: 'right',
-              render: (r) => <span className={statusBadgeClass(r.status)}>{statusLabel(r.status)}</span>,
             },
           ]
         : [
@@ -741,7 +762,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'TITLE',
-              width: '25%',
+              width: '34%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 const inLib = isRequestInLibrary(r);
@@ -775,7 +796,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'platform',
               label: 'PLATFORM',
-              width: '12%',
+              width: '13%',
               render: (r) =>
                 r.platform !== 'none' ? (
                   <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
@@ -790,7 +811,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'languages',
               label: 'LANGS',
-              width: '11%',
+              width: '13%',
               render: (r) => (
                 <span style={{ display: 'inline-flex', gap: 4 }}>
                   {r.languages.map((l) => {
@@ -812,7 +833,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'action',
               label: 'ACTION',
-              width: '11%',
+              width: '12%',
               render: (r) => (
                 <span
                   className={`check-chip ${r.action === 'replace' ? 'warn' : 'ok'}`}
@@ -826,7 +847,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'priority',
               label: 'PRIORITY',
-              width: '9%',
+              width: '10%',
               render: (r) => (
                 <span className={`req-prio-badge ${r.priority}`}>
                   {renderPriorityIcon(r.priority, 11)}
@@ -843,12 +864,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   {r.authorName}
                 </span>
               ),
-            },
-            {
-              key: 'status',
-              label: 'STATUS',
-              width: '14%',
-              render: (r) => <span className={statusBadgeClass(r.status)}>{statusLabel(r.status)}</span>,
             },
           ],
     [isMobile, notesByKey, moviesByTmdb, showsByTmdb]
@@ -1067,7 +1082,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {user && canWrite && (
               <div className="m3-segmented" role="group" aria-label="Change request status">
-                {(['IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
+                {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
                   <button
                     key={st}
                     type="button"
@@ -1241,11 +1256,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     });
   }
 
-  const hasNonDefaultFilters =
-    search.trim().length > 0 ||
-    extraFilters.size > 0 ||
-    statusFilters.size !== 1 ||
-    !statusFilters.has('IN_PROGRESS');
+  const hasNonDefaultFilters = search.trim().length > 0 || extraFilters.size > 0;
 
   return (
     <>
@@ -1300,11 +1311,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       <section className="m3-kpi-grid">
         <div className="m3-kpi-card primary-tonal">
           <div className="m3-kpi-label">
-            <Clock size={14} /> In Progress
+            <CircleDot size={14} /> Active Requests
           </div>
-          <div className="m3-kpi-value">{counts.inProgress}</div>
+          <div className="m3-kpi-value">{counts.open + counts.inProgress}</div>
           <div className="m3-kpi-sub">
-            {counts.inProgressMovies} movies · {counts.inProgressShows} TV shows
+            {counts.open} open · {counts.inProgress} in progress
           </div>
         </div>
 
@@ -1313,7 +1324,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             <Flame size={14} /> High Priority
           </div>
           <div className="m3-kpi-value">{counts.highActive}</div>
-          <div className="m3-kpi-sub">Active urgent requests</div>
+          <div className="m3-kpi-sub">Open & in-progress urgent</div>
         </div>
 
         <div className="m3-kpi-card">
@@ -1333,46 +1344,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
       </section>
 
-      {/* Status & Attribute Filter Chips */}
+      {/* Attribute Filter Chips */}
       <section className="m3-chips-bar">
-        <button
-          type="button"
-          className={`m3-chip ${statusFilters.has('IN_PROGRESS') ? 'selected' : ''}`}
-          onClick={() => toggleStatusChip('IN_PROGRESS')}
-        >
-          {statusFilters.has('IN_PROGRESS') && <Check size={14} />}
-          <span>In Progress</span>
-          <span className="m3-chip-count">{counts.inProgress}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`m3-chip ${statusFilters.has('DONE') ? 'selected' : ''}`}
-          onClick={() => toggleStatusChip('DONE')}
-        >
-          {statusFilters.has('DONE') && <Check size={14} />}
-          <span>Done</span>
-          <span className="m3-chip-count">{counts.done}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`m3-chip ${statusFilters.has('ARCHIVED') ? 'selected' : ''}`}
-          onClick={() => toggleStatusChip('ARCHIVED')}
-        >
-          {statusFilters.has('ARCHIVED') ? <Check size={14} /> : <Archive size={13} />}
-          <span>Archived</span>
-          <span className="m3-chip-count">{counts.archived}</span>
-        </button>
-
-        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
-
         {(
           [
             { key: 'movies', label: 'Movies', count: counts.movies },
             { key: 'shows', label: 'TV Shows', count: counts.shows },
-            { key: 'high', label: 'High Priority', count: counts.highActive },
-            { key: 'replace', label: 'Replace', count: counts.replaceActive },
+            { key: 'high', label: 'High Priority', count: counts.highAll },
+            { key: 'replace', label: 'Replace', count: counts.replaceAll },
             { key: 'in_library', label: 'Already in Plex', count: counts.inLibrary },
             { key: 'has_notes', label: 'Has Notes', count: counts.hasNotes },
           ] as { key: RequestExtraFilter; label: string; count: number }[]
@@ -1399,7 +1378,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             onClick={() => {
               setSearch('');
               setExtraFilters(new Set());
-              setStatusFilters(new Set(['IN_PROGRESS']));
             }}
           >
             <X size={14} /> Reset filters
@@ -1407,18 +1385,87 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         )}
       </section>
 
-      <VirtualTable<MediaRequest>
-        rows={filteredRequests}
-        columns={columns}
-        rowKey={(r) => r.id}
-        sortKey={sortKey}
-        sortDir={sortDir}
-        onSort={handleSort}
-        onRowClick={(r) => setExpandedReqId((prev) => (prev === r.id ? null : r.id))}
-        expandedRowKey={expandedReqId}
-        renderExpandedRow={renderExpandedRequest}
-        emptyMessage="No requests match the selected filters."
-      />
+      {/* Collapsible Status Sections (Open & In Progress open by default; Done & Archived collapsed) */}
+      <div className="req-sections-stack">
+        {STATUS_SECTIONS.map((sec) => {
+          const rows = requestsByStatus[sec.status];
+          const isOpen = expandedSections.has(sec.status);
+          return (
+            <section key={sec.status} className="req-status-section">
+              <button
+                type="button"
+                className="req-section-header"
+                aria-expanded={isOpen}
+                onClick={() => toggleSection(sec.status)}
+              >
+                <span className="req-section-header-left">
+                  {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  <span className={statusBadgeClass(sec.status)}>
+                    {renderStatusIcon(sec.status, 12)}
+                    {sec.label.toUpperCase()}
+                  </span>
+                  <span className="req-section-count">{rows.length}</span>
+                </span>
+              </button>
+
+              {isOpen && (
+                <div className="req-section-body">
+                  {rows.length === 0 ? (
+                    <div className="req-section-empty">{sec.emptyText}</div>
+                  ) : (
+                    <div className="req-table-wrap">
+                      <table className="req-table">
+                        <thead>
+                          <tr>
+                            {columns.map((col) => (
+                              <th
+                                key={col.key}
+                                style={{ width: col.width }}
+                                className={col.align === 'right' ? 'align-right' : undefined}
+                                onClick={() => handleSort(col.key)}
+                              >
+                                {col.label}
+                                {sortKey === col.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((r) => {
+                            const isRowExpanded = expandedReqId === r.id;
+                            return (
+                              <React.Fragment key={r.id}>
+                                <tr
+                                  className={`req-row ${isRowExpanded ? 'expanded' : ''}`}
+                                  onClick={() => setExpandedReqId((prev) => (prev === r.id ? null : r.id))}
+                                >
+                                  {columns.map((col) => (
+                                    <td
+                                      key={col.key}
+                                      className={col.align === 'right' ? 'align-right' : undefined}
+                                    >
+                                      {col.render(r)}
+                                    </td>
+                                  ))}
+                                </tr>
+                                {isRowExpanded && (
+                                  <tr className="req-expanded-row">
+                                    <td colSpan={columns.length}>{renderExpandedRequest(r)}</td>
+                                  </tr>
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
 
       {/* Native Top-Layer Modal Dialog for Creating / Editing a Request */}
       <dialog
