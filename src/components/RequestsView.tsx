@@ -190,6 +190,16 @@ function renderStatusIcon(st: RequestStatus, size = 13): React.ReactNode {
   return <Archive size={size} />;
 }
 
+function codecBadgeClass(codec: string | null | undefined): string {
+  const c = (codec || '').toLowerCase();
+  if (c === 'hevc' || c === 'h265') return 'badge-codec c-hevc';
+  if (c === 'h264') return 'badge-codec c-h264';
+  if (c === 'vp9') return 'badge-codec c-vp9';
+  if (c === 'av1') return 'badge-codec c-av1';
+  if (c === 'mixed') return 'badge-codec c-mixed';
+  return 'badge-codec c-other';
+}
+
 function statusBadgeClass(st: RequestStatus): string {
   if (st === 'OPEN') return 'req-status-badge open';
   if (st === 'DONE') return 'req-status-badge done';
@@ -1011,16 +1021,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 Already in Plex: <strong>{matched.title}</strong> {matched.year ? `(${matched.year})` : ''}
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <span className={`badge-quality q-${matched.resolution.toLowerCase()}`}>{matched.resolution}</span>
-              {matched.video_codec && <span className="badge-codec c-other">{matched.video_codec}</span>}
-              <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                {matched.size_gb.toFixed(2)} GB · {matched.file}
-              </span>
-            </div>
+            <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+              {matched.size_gb.toFixed(2)} GB · {matched.file}
+            </span>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             {req.languages.map((lang) => {
               const present = existingIso3.has(lang);
               const flag = getLanguageFlagUrl(lang);
@@ -1035,24 +1041,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 </span>
               );
             })}
-            {isLowRes ? (
-              <span className="check-chip warn">
-                Low resolution ({matched.resolution} — upgrade candidate)
-              </span>
-            ) : (
-              <span className="check-chip ok">
-                Resolution: {matched.resolution}
-              </span>
-            )}
-            {isHevc ? (
-              <span className="check-chip ok">
-                Codec: HEVC (H.265)
-              </span>
-            ) : (
-              <span className="check-chip warn">
-                Codec: {matched.video_codec || 'unknown'} (H.265 upgrade candidate)
-              </span>
-            )}
+            <span className={`badge-quality q-${matched.resolution.toLowerCase()}`}>
+              {isLowRes ? `${matched.resolution} · upgrade candidate` : matched.resolution}
+            </span>
+            <span className={codecBadgeClass(matched.video_codec)}>
+              {isHevc
+                ? matched.video_codec || 'hevc'
+                : `${matched.video_codec || 'unknown'} · H.265 upgrade candidate`}
+            </span>
           </div>
 
           <div className="diagnostic-box" style={{ margin: 0 }}>
@@ -1140,24 +1136,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 </span>
               );
             })}
-            {isLowResShow ? (
-              <span className="check-chip warn">
-                Low resolution ({matchedShow.min_resolution || matchedShow.resolution} — upgrade candidate)
-              </span>
-            ) : (
-              <span className="check-chip ok">
-                Resolution: {matchedShow.resolution}
-              </span>
-            )}
-            {isHevcShow ? (
-              <span className="check-chip ok">
-                Codec: HEVC (H.265)
-              </span>
-            ) : (
-              <span className="check-chip warn">
-                Codec: {showCodec || 'unknown'} (H.265 upgrade candidate)
-              </span>
-            )}
+            <span className={`badge-quality q-${(matchedShow.min_resolution || matchedShow.resolution).toLowerCase()}`}>
+              {isLowResShow
+                ? `${matchedShow.min_resolution || matchedShow.resolution} · upgrade candidate`
+                : matchedShow.resolution}
+            </span>
+            <span className={codecBadgeClass(showCodec)}>
+              {isHevcShow
+                ? showCodec || 'hevc'
+                : `${showCodec || 'unknown'} · H.265 upgrade candidate`}
+            </span>
           </div>
         )}
 
