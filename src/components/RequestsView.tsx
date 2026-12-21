@@ -981,14 +981,21 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (req.mediaType === 'movie') {
       const matched = moviesByTmdb.get(req.tmdbId)?.[0];
       if (!matched) {
+        const isUnexpected = req.action === 'replace';
         return (
           <div className="req-compare-card">
             <div style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <CheckCircle2 size={14} style={{ color: 'var(--md-sys-color-tertiary)' }} />
+              {isUnexpected ? (
+                <AlertTriangle size={14} style={{ color: 'var(--status-dot-amber)' }} />
+              ) : (
+                <CheckCircle2 size={14} style={{ color: '#22c55e' }} />
+              )}
               <span>Plex Library Check (TMDB #{req.tmdbId})</span>
             </div>
             <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              Not currently in your Plex library — ready for a fresh upload.
+              {isUnexpected
+                ? 'Not currently in your Plex library — this Replace request may need to be a New Upload.'
+                : 'Not currently in your Plex library — ready for a fresh upload.'}
             </div>
           </div>
         );
@@ -998,12 +1005,19 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       const codecLower = (matched.video_codec || '').toLowerCase();
       const isHevc = codecLower === 'hevc' || codecLower === 'h265';
       const diagnostics = describeMovieIssues(matched, loadingCompare ? undefined : compareMovieTracks);
+      const hasUpgradeReason =
+        isLowRes || !isHevc || diagnostics.some((d) => d.severity !== 'ok');
+      const showGreenIcon = req.action === 'replace' && hasUpgradeReason;
 
       return (
         <div className="req-compare-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
             <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
-              <AlertTriangle size={15} style={{ color: 'var(--status-dot-amber)' }} />
+              {showGreenIcon ? (
+                <CheckCircle2 size={15} style={{ color: '#22c55e' }} />
+              ) : (
+                <AlertTriangle size={15} style={{ color: 'var(--status-dot-amber)' }} />
+              )}
               <span>
                 Already in Plex: <strong>{matched.title}</strong> {matched.year ? `(${matched.year})` : ''}
               </span>
@@ -1139,14 +1153,21 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     // TV Show comparison
     const matchedShow = showsByTmdb.get(req.tmdbId);
     if (!matchedShow) {
+      const isUnexpected = req.action === 'replace';
       return (
         <div className="req-compare-card">
           <div style={{ fontSize: 12.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CheckCircle2 size={14} style={{ color: 'var(--md-sys-color-tertiary)' }} />
+            {isUnexpected ? (
+              <AlertTriangle size={14} style={{ color: 'var(--status-dot-amber)' }} />
+            ) : (
+              <CheckCircle2 size={14} style={{ color: '#22c55e' }} />
+            )}
             <span>Plex Library Check (TMDB #{req.tmdbId})</span>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-            Not currently in your Plex library — ready for a fresh upload.
+            {isUnexpected
+              ? 'Not currently in your Plex library — this Replace request may need to be a New Upload.'
+              : 'Not currently in your Plex library — ready for a fresh upload.'}
           </div>
         </div>
       );
@@ -1162,12 +1183,22 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const showCodec = matchedShow.main_video_codec || matchedShow.video_codec || '';
     const isHevcShow = showCodec.toLowerCase() === 'hevc' || showCodec.toLowerCase() === 'h265';
     const showDiagnostics = describeShowIssues(matchedShow);
+    const hasShowUpgradeReason =
+      isLowResShow ||
+      !isHevcShow ||
+      missingSeasons.length > 0 ||
+      showDiagnostics.some((d) => d.severity !== 'ok');
+    const showGreenShowIcon = req.action === 'replace' && hasShowUpgradeReason;
 
     return (
       <div className="req-compare-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
-            <AlertTriangle size={15} style={{ color: 'var(--status-dot-amber)' }} />
+            {showGreenShowIcon ? (
+              <CheckCircle2 size={15} style={{ color: '#22c55e' }} />
+            ) : (
+              <AlertTriangle size={15} style={{ color: 'var(--status-dot-amber)' }} />
+            )}
             <span>
               Already in Plex: <strong>{matchedShow.title}</strong> ({matchedShow.seasons}S · {matchedShow.episodes}E · {matchedShow.size_gb.toFixed(1)} GB)
             </span>
