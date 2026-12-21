@@ -997,8 +997,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         }
       }
 
-      const missingReqLangs = req.languages.filter((l) => !existingIso3.has(l));
       const isLowRes = matched.resolution === 'SD' || matched.resolution === 'HD';
+      const codecLower = (matched.video_codec || '').toLowerCase();
+      const isHevc = codecLower === 'hevc' || codecLower === 'h265';
       const diagnostics = describeMovieIssues(matched, loadingCompare ? undefined : compareMovieTracks);
 
       return (
@@ -1022,20 +1023,34 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {req.languages.map((lang) => {
               const present = existingIso3.has(lang);
+              const flag = getLanguageFlagUrl(lang);
               return (
-                <span key={lang} className={`check-chip ${present ? 'ok' : 'bad'}`}>
-                  {lang} audio: {present ? 'Present in Plex' : 'Missing in Plex'}
+                <span
+                  key={lang}
+                  className={`check-chip ${present ? 'ok' : 'bad'}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  {flag && <img src={flag} alt="" className="lang-flag-img" />}
+                  {present ? lang : `${lang} (missing)`}
                 </span>
               );
             })}
-            {isLowRes && (
+            {isLowRes ? (
               <span className="check-chip warn">
                 Low resolution ({matched.resolution} — upgrade candidate)
               </span>
-            )}
-            {missingReqLangs.length === 0 && !isLowRes && (
+            ) : (
               <span className="check-chip ok">
-                Requested languages &amp; {matched.resolution} resolution already present
+                Resolution: {matched.resolution}
+              </span>
+            )}
+            {isHevc ? (
+              <span className="check-chip ok">
+                Codec: HEVC (H.265)
+              </span>
+            ) : (
+              <span className="check-chip warn">
+                Codec: {matched.video_codec || 'unknown'} (H.265 upgrade candidate)
               </span>
             )}
           </div>
@@ -1075,6 +1090,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const missingSeasons = loadingCompare ? [] : req.seasons.filter((sNum) => !seasonMap.has(sNum));
     const presentSeasons = loadingCompare ? [] : req.seasons.filter((sNum) => seasonMap.has(sNum));
     const isLowResShow = matchedShow.resolution === 'SD' || matchedShow.resolution === 'HD' || matchedShow.min_resolution === 'SD' || matchedShow.min_resolution === 'HD';
+    const showCodec = matchedShow.main_video_codec || matchedShow.video_codec || '';
+    const isHevcShow = showCodec.toLowerCase() === 'hevc' || showCodec.toLowerCase() === 'h265';
     const showDiagnostics = describeShowIssues(matchedShow);
 
     return (
@@ -1123,9 +1140,22 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 </span>
               );
             })}
-            {isLowResShow && (
+            {isLowResShow ? (
               <span className="check-chip warn">
-                Contains {matchedShow.min_resolution || matchedShow.resolution} episodes (upgrade candidate)
+                Low resolution ({matchedShow.min_resolution || matchedShow.resolution} — upgrade candidate)
+              </span>
+            ) : (
+              <span className="check-chip ok">
+                Resolution: {matchedShow.resolution}
+              </span>
+            )}
+            {isHevcShow ? (
+              <span className="check-chip ok">
+                Codec: HEVC (H.265)
+              </span>
+            ) : (
+              <span className="check-chip warn">
+                Codec: {showCodec || 'unknown'} (H.265 upgrade candidate)
               </span>
             )}
           </div>
