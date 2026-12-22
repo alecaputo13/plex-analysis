@@ -376,6 +376,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
   // Modal Form State
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [morphHiddenType, setMorphHiddenType] = useState<RequestMediaType | null>(null);
   const [editingRequest, setEditingRequest] = useState<MediaRequest | null>(null);
   const [formMediaType, setFormMediaType] = useState<RequestMediaType>('movie');
   const [formTitle, setFormTitle] = useState('');
@@ -538,6 +539,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (!dialog) return;
     const onClose = () => {
       setDialogOpen(false);
+      setMorphHiddenType(null);
     };
     const onCancel = (event: Event) => {
       if (morphOriginRef.current) {
@@ -630,6 +632,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       setSavedAnotherMsg(null);
       setLangSearch('');
       setDialogOpen(true);
+      setMorphHiddenType(mediaType);
     };
 
     const dialog = dialogRef.current;
@@ -674,6 +677,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
   function openEditDialog(req: MediaRequest) {
     morphOriginRef.current = null;
+    setMorphHiddenType(null);
     setEditingRequest(req);
     setFormMediaType(req.mediaType);
     setFormTitle(req.title);
@@ -713,6 +717,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           update: () => {
             dialog.style.viewTransitionName = '';
             dialog.close();
+            flushSync(() => {
+              setDialogOpen(false);
+              setMorphHiddenType(null);
+            });
             originBtn.style.viewTransitionName = 'req-morph';
           },
           types: ['morph'],
@@ -720,6 +728,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       } catch {
         dialog.style.viewTransitionName = '';
         root.classList.remove('vt-morphing');
+        setMorphHiddenType(null);
         dialog.close();
         return;
       }
@@ -2248,6 +2257,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             ref={movieFabRef}
             type="button"
             className="m3-primary-btn req-fab-btn"
+            style={morphHiddenType === 'movie' ? { visibility: 'hidden' } : undefined}
             onClick={() => openNewDialog('movie')}
           >
             <Film size={15} />
@@ -2257,6 +2267,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             ref={showFabRef}
             type="button"
             className="m3-primary-btn req-fab-btn"
+            style={morphHiddenType === 'show' ? { visibility: 'hidden' } : undefined}
             onClick={() => openNewDialog('show')}
           >
             <Tv size={15} />

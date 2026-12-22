@@ -3543,18 +3543,16 @@ html.vt-filtering .vt-row {
 }
 
 /* Request Movie / TV Show button ↔ modal container transform */
+html.vt-morphing,
+html.vt-morphing .m3-main,
+html.vt-morphing .m3-nav-rail,
+html.vt-morphing .req-fab-dock {
+  view-transition-name: none !important;
+}
+
 html.vt-morphing dialog.m3-native-dialog,
 html.vt-morphing dialog.m3-native-dialog::backdrop {
   transition: none !important;
-}
-
-html:active-view-transition-type(morph)::view-transition-old(main-content),
-html:active-view-transition-type(morph)::view-transition-new(main-content),
-html:active-view-transition-type(morph)::view-transition-old(nav-rail),
-html:active-view-transition-type(morph)::view-transition-new(nav-rail),
-html:active-view-transition-type(morph)::view-transition-old(req-fab-dock),
-html:active-view-transition-type(morph)::view-transition-new(req-fab-dock) {
-  animation: none;
 }
 
 ::view-transition-group(req-morph) {
@@ -3566,7 +3564,7 @@ html:active-view-transition-type(morph)::view-transition-new(req-fab-dock) {
 ::view-transition-old(req-morph),
 ::view-transition-new(req-morph) {
   height: 100%;
-  object-fit: none;
+  width: 100%;
   overflow: clip;
   border-radius: 22px;
 }
