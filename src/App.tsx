@@ -71,10 +71,13 @@ function runViewTransition(update: () => void): void {
   const prefersReduced =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const animationsDisabled =
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-animations') === 'off';
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => { finished: Promise<void> };
   };
-  if (!prefersReduced && typeof doc.startViewTransition === 'function') {
+  if (!prefersReduced && !animationsDisabled && typeof doc.startViewTransition === 'function') {
     doc.startViewTransition(() => {
       flushSync(update);
     });
@@ -185,6 +188,7 @@ export default function App() {
             if (saved.themeMode) setThemeMode(saved.themeMode);
             if (saved.accent) setAccent(saved.accent);
             if (typeof saved.ignoreSpecials === 'boolean') setIgnoreSpecials(saved.ignoreSpecials);
+            if (typeof saved.animationsEnabled === 'boolean') setAnimationsEnabled(saved.animationsEnabled);
             if (saved.tvQualityMode) setTvQualityMode(saved.tvQualityMode);
             if (typeof saved.plexServerId === 'string') {
               setPlexServerId(saved.plexServerId);
@@ -441,6 +445,25 @@ export default function App() {
     }
   }, [ignoreSpecials]);
 
+  // Smooth UI animations toggle (default: enabled)
+  const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('plexAnimationsEnabled');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-animations', animationsEnabled ? 'on' : 'off');
+    try {
+      window.localStorage.setItem('plexAnimationsEnabled', String(animationsEnabled));
+    } catch {
+      // Ignore if localStorage is blocked
+    }
+  }, [animationsEnabled]);
+
   // TV Show Quality calculation mode: mixed | min | max (default: mixed)
   const [tvQualityMode, setTvQualityMode] = useState<TvQualityMode>(() => {
     try {
@@ -511,8 +534,9 @@ export default function App() {
       ignoreSpecials,
       tvQualityMode,
       plexServerId,
+      animationsEnabled,
     });
-  }, [user, profileSyncedUid, themeMode, accent, ignoreSpecials, tvQualityMode, plexServerId]);
+  }, [user, profileSyncedUid, themeMode, accent, ignoreSpecials, tvQualityMode, plexServerId, animationsEnabled]);
 
   useEffect(() => {
     setLoading(true);
@@ -1408,6 +1432,8 @@ export default function App() {
             onAccentChange={setAccent}
             ignoreSpecials={ignoreSpecials}
             onIgnoreSpecialsChange={setIgnoreSpecials}
+            animationsEnabled={animationsEnabled}
+            onAnimationsEnabledChange={setAnimationsEnabled}
             tvQualityMode={tvQualityMode}
             onTvQualityModeChange={setTvQualityMode}
             plexServerId={plexServerId}
@@ -1419,15 +1445,6 @@ export default function App() {
             onSaveUsername={handleSaveUsername}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
-            notificationBell={
-              user && canWriteNotes ? (
-                <NotificationBell
-                  notifications={notifications}
-                  allProfiles={allProfiles}
-                  onSelectNotification={handleSelectNotification}
-                />
-              ) : null
-            }
           />
         ) : page === 'requests' ? (
           <RequestsView

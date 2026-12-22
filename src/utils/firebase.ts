@@ -194,6 +194,7 @@ export interface UserProfileSettings {
   ignoreSpecials: boolean;
   tvQualityMode: TvQualityMode;
   plexServerId: string;
+  animationsEnabled: boolean;
 }
 
 export async function loadUserSettings(uid: string): Promise<Partial<UserProfileSettings> | null> {
@@ -220,6 +221,9 @@ export async function loadUserSettings(uid: string): Promise<Partial<UserProfile
     if (typeof d.plexServerId === 'string') {
       out.plexServerId = d.plexServerId.slice(0, 128);
     }
+    if (typeof d.animationsEnabled === 'boolean') {
+      out.animationsEnabled = d.animationsEnabled;
+    }
     return out;
   } catch {
     return null;
@@ -234,6 +238,7 @@ export async function saveUserSettings(uid: string, settings: UserProfileSetting
       ignoreSpecials: settings.ignoreSpecials,
       tvQualityMode: settings.tvQualityMode,
       plexServerId: (settings.plexServerId || '').slice(0, 128),
+      animationsEnabled: settings.animationsEnabled,
       updatedAt: serverTimestamp(),
     });
   } catch {

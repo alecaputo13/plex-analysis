@@ -60,13 +60,14 @@ rules_version = '2';
 // Document ID: {uid} (Firebase Auth UID)
 // Access: Strictly owner-only (get, create, update, delete where request.auth.uid == uid);
 //         list denied.
-// Fields (all required, no extraneous fields allowed):
-//   - themeMode:      string    (enum: 'auto' | 'dark' | 'light')
-//   - accent:         string    (enum: 'amber' | 'blue' | 'emerald' | 'violet' | 'rose' | 'coral' | 'teal' | 'indigo' | 'fuchsia' | 'mono')
-//   - ignoreSpecials: bool
-//   - tvQualityMode:  string    (enum: 'mixed' | 'min' | 'max')
-//   - plexServerId:   string    (<= 128 chars)
-//   - updatedAt:      timestamp (== request.time on create and update)
+// Fields (no extraneous fields allowed):
+//   - themeMode:         string    (required, enum: 'auto' | 'dark' | 'light')
+//   - accent:            string    (required, enum: 'amber' | 'blue' | 'emerald' | 'violet' | 'rose' | 'coral' | 'teal' | 'indigo' | 'fuchsia' | 'mono')
+//   - ignoreSpecials:    bool      (required)
+//   - tvQualityMode:     string    (required, enum: 'mixed' | 'min' | 'max')
+//   - plexServerId:      string    (required, <= 128 chars)
+//   - animationsEnabled: bool      (optional)
+//   - updatedAt:         timestamp (required, == request.time on create and update)
 //
 // Collection: user_profiles
 // Document ID: {email} (lowercase email address)
@@ -356,10 +357,19 @@ service cloud.firestore {
         'ignoreSpecials',
         'tvQualityMode',
         'plexServerId',
+        'animationsEnabled',
+        'updatedAt'
+      ];
+      let requiredSettingsFields = [
+        'themeMode',
+        'accent',
+        'ignoreSpecials',
+        'tvQualityMode',
+        'plexServerId',
         'updatedAt'
       ];
       return hasOnlyAllowedFields(settingsFields) &&
-             hasRequiredFields(settingsFields) &&
+             hasRequiredFields(requiredSettingsFields) &&
              data.themeMode is string &&
              data.themeMode in ['auto', 'dark', 'light'] &&
              data.accent is string &&
@@ -380,6 +390,7 @@ service cloud.firestore {
              data.tvQualityMode in ['mixed', 'min', 'max'] &&
              data.plexServerId is string &&
              data.plexServerId.size() <= 128 &&
+             (!('animationsEnabled' in data) || data.animationsEnabled is bool) &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
     }

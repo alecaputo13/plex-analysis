@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AtSign, Check, Droplet, EyeOff, Link2, LogIn, LogOut, Monitor, Moon, Palette, Sun, SunMoon, Unlink, UserCheck } from 'lucide-react';
+import { AtSign, Check, Droplet, EyeOff, Link2, LogIn, LogOut, Monitor, Moon, Palette, Sparkles, Sun, SunMoon, Unlink, UserCheck } from 'lucide-react';
 import { AccentColor, ThemeMode, TvQualityMode } from '../types';
 import { AuthUser } from '../utils/firebase';
 import { extractServerId } from '../utils/plex';
@@ -25,6 +25,8 @@ interface SettingsViewProps {
   onAccentChange: (accent: AccentColor) => void;
   ignoreSpecials: boolean;
   onIgnoreSpecialsChange: (value: boolean) => void;
+  animationsEnabled: boolean;
+  onAnimationsEnabledChange: (value: boolean) => void;
   tvQualityMode: TvQualityMode;
   onTvQualityModeChange: (mode: TvQualityMode) => void;
   plexServerId: string;
@@ -36,7 +38,6 @@ interface SettingsViewProps {
   onSaveUsername: (username: string) => Promise<void>;
   onSignIn: () => void;
   onSignOut: () => void;
-  notificationBell?: React.ReactNode;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -47,6 +48,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onAccentChange,
   ignoreSpecials,
   onIgnoreSpecialsChange,
+  animationsEnabled,
+  onAnimationsEnabledChange,
   tvQualityMode,
   onTvQualityModeChange,
   plexServerId,
@@ -58,7 +61,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSaveUsername,
   onSignIn,
   onSignOut,
-  notificationBell,
 }) => {
   const [plexInput, setPlexInput] = useState(plexServerId);
   const [savedFeedback, setSavedFeedback] = useState(false);
@@ -109,20 +111,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 720, width: '100%' }}>
-      <header
-        className="m3-top-bar"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
-      >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
+      <header className="m3-top-bar" style={{ display: 'flex' }}>
         <div>
           <h1 className="m3-page-title">Settings</h1>
           <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 4 }}>
             Customize your Plex Analytics experience
           </div>
         </div>
-        {notificationBell}
       </header>
 
+      <div className="settings-columns">
+      <div className="settings-col">
       <section
         className="m3-card"
         style={{
@@ -361,6 +361,74 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           })}
         </div>
       </section>
+      </div>
+
+      <div className="settings-col">
+      <section
+        className="m3-card"
+        style={{
+          height: 'auto',
+          padding: '20px 22px',
+          gap: 16,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+          }}
+        >
+          <div>
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Sparkles size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Animations</span>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
+              Enable smooth page transitions and expand animations across tables, details, and dialogs.
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={animationsEnabled}
+            aria-label="Enable animations"
+            onClick={() => onAnimationsEnabledChange(!animationsEnabled)}
+            style={{
+              width: 52,
+              height: 32,
+              borderRadius: 999,
+              border: animationsEnabled ? '2px solid var(--md-sys-color-primary)' : '2px solid var(--md-sys-color-outline)',
+              background: animationsEnabled ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-container-highest)',
+              padding: 3,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: animationsEnabled ? 'flex-end' : 'flex-start',
+              transition: 'background 0.18s ease, border-color 0.18s ease',
+              flexShrink: 0,
+            }}
+          >
+            <span
+              style={{
+                width: animationsEnabled ? 22 : 16,
+                height: animationsEnabled ? 22 : 16,
+                borderRadius: '50%',
+                background: animationsEnabled ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--md-sys-color-primary)',
+                transition: 'all 0.18s ease',
+              }}
+            >
+              {animationsEnabled && <Check size={13} strokeWidth={3} />}
+            </span>
+          </button>
+        </div>
+      </section>
 
       <section
         className="m3-card"
@@ -528,6 +596,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
       </section>
+      </div>
+      </div>
     </div>
   );
 };
