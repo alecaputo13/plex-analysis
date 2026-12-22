@@ -1071,7 +1071,7 @@ body,
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1089,7 +1089,6 @@ body,
   background: var(--md-sys-color-secondary-container);
   border-color: transparent;
   color: var(--md-sys-color-on-secondary-container);
-  font-weight: 600;
 }
 
 .m3-chip-icon {
