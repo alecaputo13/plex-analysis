@@ -4,8 +4,8 @@ on:
   push:
     branches: ['main']
   schedule:
-    # 22:37 UTC = 23:37 CET / 00:37 CEST (off-peak minute + >4h buffer before 04:00 server shutdown)
-    - cron: '37 22 * * *'
+    # 08:15 UTC = 09:15 CET / 10:15 CEST (15m after 09:00 server boot, huge buffer before 04:00 shutdown)
+    - cron: '15 8 * * *'
   workflow_dispatch:
     inputs:
       refresh_db:
