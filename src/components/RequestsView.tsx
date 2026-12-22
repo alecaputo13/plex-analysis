@@ -1683,7 +1683,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => toggleExtraFilter(chip.key)}
             >
-              {active ? <Check size={14} /> : chip.icon}
+              <span className="m3-chip-icon">{active ? <Check size={13} /> : chip.icon}</span>
               <span>{chip.label}</span>
               <span className="m3-chip-count">{chip.count}</span>
             </button>
@@ -1706,7 +1706,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => toggleExtraFilter(chip.key)}
             >
-              {active ? <Check size={14} /> : chip.icon}
+              <span className="m3-chip-icon">{active ? <Check size={13} /> : chip.icon}</span>
               <span>{chip.label}</span>
               <span className="m3-chip-count">{chip.count}</span>
             </button>
@@ -1724,7 +1724,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => togglePriorityFilter(opt.value)}
             >
-              {active ? <Check size={14} /> : renderPriorityIcon(opt.value, 13)}
+              <span className="m3-chip-icon">{active ? <Check size={13} /> : renderPriorityIcon(opt.value, 13)}</span>
               <span>{opt.label}</span>
               <span className="m3-chip-count">{counts.byPriority[opt.value]}</span>
             </button>
@@ -1742,11 +1742,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => togglePlatformFilter(opt.value)}
             >
-              {active ? (
-                <Check size={14} />
-              ) : (
-                <span className="platform-dot" style={{ background: opt.dotColor }} />
-              )}
+              <span className="m3-chip-icon">
+                {active ? (
+                  <Check size={13} />
+                ) : (
+                  <span className="platform-dot" style={{ background: opt.dotColor }} />
+                )}
+              </span>
               <span>{opt.label}</span>
               <span className="m3-chip-count">{counts.byPlatform[opt.value]}</span>
             </button>

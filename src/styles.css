@@ -1092,6 +1092,15 @@ body,
   font-weight: 600;
 }
 
+.m3-chip-icon {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .m3-chip-count {
   font-size: 11px;
   font-weight: 700;
