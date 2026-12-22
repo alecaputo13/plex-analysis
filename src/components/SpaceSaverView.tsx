@@ -294,7 +294,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
                 className={`m3-seg-btn ${savingsRate === r ? 'active' : ''}`}
                 onClick={() => setSavingsRate(r)}
               >
-                {savingsRate === r && <Check size={13} />}
+                <span className="m3-seg-check" aria-hidden="true"><Check size={13} /></span>
                 {Math.round(r * 100)}%
               </button>
             ))}
@@ -358,7 +358,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               setSortDir('desc');
             }}
           >
-            {tab === 'tv' && <Check size={13} />}
+            <span className="m3-seg-check" aria-hidden="true"><Check size={13} /></span>
             TV Shows ({totals.tvCount.toLocaleString()})
           </button>
           <button
@@ -370,7 +370,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               setSortDir('desc');
             }}
           >
-            {tab === 'movies' && <Check size={13} />}
+            <span className="m3-seg-check" aria-hidden="true"><Check size={13} /></span>
             Movies ({totals.movCount.toLocaleString()})
           </button>
         </div>

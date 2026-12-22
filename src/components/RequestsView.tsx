@@ -1730,7 +1730,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       })
                     }
                   >
-                    {req.status === st && <Check size={13} />}
+                    <span className="m3-seg-check" aria-hidden="true">
+                      <Check size={13} />
+                    </span>
                     <span>{statusLabel(st)}</span>
                   </button>
                 ))}

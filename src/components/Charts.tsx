@@ -127,7 +127,9 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
                 onSelectSlice(null);
               }}
             >
-              {mode === m && <Check size={13} />}
+              <span className="m3-seg-check" aria-hidden="true">
+                <Check size={13} />
+              </span>
               <span style={{ textTransform: 'capitalize' }}>{m}</span>
             </button>
           ))}
@@ -138,7 +140,25 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
         <div className="pie-svg-wrap">
           <svg width="136" height="136" viewBox="0 0 136 136" style={{ flexShrink: 0, overflow: 'visible' }}>
             <g transform={`rotate(-90 ${cx} ${cy})`}>
-              {slices.map((s) => {
+              {Array.from({ length: 6 }, (_, idx) => {
+                const s = slices[idx];
+                if (!s) {
+                  return (
+                    <circle
+                      key={idx}
+                      className="pie-slice-arc"
+                      cx={cx}
+                      cy={cy}
+                      r={donutR}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={donutStroke}
+                      strokeDasharray={`0 ${circumference.toFixed(2)}`}
+                      strokeDashoffset={(-circumference).toFixed(2)}
+                      style={{ pointerEvents: 'none', opacity: 0 }}
+                    />
+                  );
+                }
                 const isSelected = selectedSlice === s.label;
                 const isHovered = hovered === s.label;
                 const dimmed = selectedSlice !== null && !isSelected;
@@ -148,7 +168,7 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
                 const dashOffset = -startFrac * circumference;
                 return (
                   <circle
-                    key={s.label}
+                    key={idx}
                     className="pie-slice-arc"
                     cx={cx}
                     cy={cy}

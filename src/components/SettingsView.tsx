@@ -538,7 +538,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className={`m3-seg-btn ${tvQualityMode === opt.value ? 'active' : ''}`}
                 onClick={() => onTvQualityModeChange(opt.value)}
               >
-                {tvQualityMode === opt.value && <Check size={14} />}
+                <span className="m3-seg-check" aria-hidden="true">
+                  <Check size={14} />
+                </span>
                 <span>{opt.label}</span>
               </button>
             ))}

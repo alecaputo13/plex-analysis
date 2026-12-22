@@ -985,7 +985,32 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background 0.15s ease;
+  transition: background 220ms cubic-bezier(0.2, 0, 0, 1), color 180ms ease;
+}
+
+.m3-seg-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 13px;
+  margin-right: -6px;
+  opacity: 0;
+  transform: scale(0.5);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition:
+    width 220ms cubic-bezier(0.2, 0, 0, 1),
+    margin-right 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.m3-seg-btn.active .m3-seg-check {
+  width: 13px;
+  margin-right: 0;
+  opacity: 1;
+  transform: scale(1);
 }
 
 .m3-seg-btn:focus-visible {
@@ -3934,6 +3959,7 @@ dialog.m3-native-dialog[open]::backdrop {
   transition:
     stroke-dasharray 420ms cubic-bezier(0.22, 1, 0.36, 1),
     stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 320ms ease,
     stroke-width 180ms cubic-bezier(0.2, 0, 0, 1),
     opacity 150ms ease;
 }
@@ -3972,6 +3998,7 @@ dialog.m3-native-dialog[open]::backdrop {
   animation: none !important;
 }
 [data-animations='off'] .m3-chip-check,
+[data-animations='off'] .m3-seg-check,
 [data-animations='off'] .odometer-strip,
 [data-animations='off'] .pie-slice-arc,
 [data-animations='off'] .row-expand-collapse,
@@ -3995,6 +4022,7 @@ dialog.m3-native-dialog[open]::backdrop {
   }
 
   .m3-chip-check,
+  .m3-seg-check,
   .odometer-strip,
   .pie-slice-arc {
     transition: none !important;

@@ -637,7 +637,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                       className={`m3-seg-btn ${barMode === 'codec' ? 'active' : ''}`}
                       onClick={() => setBarMode('codec')}
                     >
-                      {barMode === 'codec' && <Check size={13} />}
+                      <span className="m3-seg-check" aria-hidden="true"><Check size={13} /></span>
                       <span>Codec</span>
                     </button>
                     <button
@@ -645,7 +645,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                       className={`m3-seg-btn ${barMode === 'quality' ? 'active' : ''}`}
                       onClick={() => setBarMode('quality')}
                     >
-                      {barMode === 'quality' && <Check size={13} />}
+                      <span className="m3-seg-check" aria-hidden="true"><Check size={13} /></span>
                       <span>Resolution</span>
                     </button>
                   </div>
