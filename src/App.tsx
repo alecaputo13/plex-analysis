@@ -512,7 +512,13 @@ export default function App() {
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-animations', animationsEnabled ? 'on' : 'off');
+    document.documentElement.setAttribute(
+      'data-animations',
+      animationsEnabled && !isMobile ? 'on' : 'off'
+    );
+  }, [animationsEnabled, isMobile]);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem('plexAnimationsEnabled', String(animationsEnabled));
     } catch {

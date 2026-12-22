@@ -15,6 +15,7 @@ type DocWithVT = Document & {
 function animationsAllowed(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  if (window.matchMedia?.('(max-width: 640px)').matches) return false;
   if (document.documentElement.getAttribute('data-animations') === 'off') return false;
   return true;
 }
