@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Film, HardDriveDownload, Search, Sparkles, Tv, X } from 'lucide-react';
 import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
 import { ColumnDef, VirtualTable } from './VirtualTable';
+import { RollingNumber } from './RollingNumber';
 import { buildPlexUrl } from '../utils/plex';
 import { runFilterTransition } from '../utils/transitions';
 
@@ -308,7 +309,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           <div className="m3-kpi-label">
             <Sparkles size={14} /> Est. Reclaimable Space
           </div>
-          <div className="m3-kpi-value">{totals.totalEstSavings.toLocaleString()} GB</div>
+          <div className="m3-kpi-value">
+            <RollingNumber value={`${totals.totalEstSavings.toLocaleString()} GB`} />
+          </div>
           <div className="m3-kpi-sub">{(totals.totalEstSavings / 1024).toFixed(2)} TB at {Math.round(savingsRate * 100)}% reduction</div>
         </div>
 
@@ -316,7 +319,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           <div className="m3-kpi-label">
             <HardDriveDownload size={14} /> Total H.264 Footprint
           </div>
-          <div className="m3-kpi-value">{totals.totalH264Gb.toLocaleString()} GB</div>
+          <div className="m3-kpi-value">
+            <RollingNumber value={`${totals.totalH264Gb.toLocaleString()} GB`} />
+          </div>
           <div className="m3-kpi-sub">{(totals.totalH264Gb / 1024).toFixed(2)} TB currently in H.264</div>
         </div>
 
@@ -324,7 +329,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           <div className="m3-kpi-label">
             <Tv size={14} /> H.264 TV Shows
           </div>
-          <div className="m3-kpi-value">{totals.tvCount.toLocaleString()}</div>
+          <div className="m3-kpi-value">
+            <RollingNumber value={totals.tvCount.toLocaleString()} />
+          </div>
           <div className="m3-kpi-sub">{totals.tvEps.toLocaleString()} eps · {totals.tvGb.toLocaleString()} GB</div>
         </div>
 
@@ -332,7 +339,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           <div className="m3-kpi-label">
             <Film size={14} /> H.264 Movies
           </div>
-          <div className="m3-kpi-value">{totals.movCount.toLocaleString()}</div>
+          <div className="m3-kpi-value">
+            <RollingNumber value={totals.movCount.toLocaleString()} />
+          </div>
           <div className="m3-kpi-sub">{totals.movGb.toLocaleString()} GB across H.264 films</div>
         </div>
       </section>

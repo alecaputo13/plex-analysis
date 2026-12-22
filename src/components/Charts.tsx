@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BreakdownMode } from '../types';
+import { RollingNumber } from './RollingNumber';
 
 const PIE_COLORS: Record<string, string> = {
   FHD: '#dac4a0',
@@ -105,33 +106,9 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
 
   const cx = 68;
   const cy = 68;
-  const outerR = 58;
-  const innerR = 36;
-
-  function donutPath(start: number, end: number, rOut: number, rIn: number): string {
-    if (end - start >= Math.PI * 2 - 0.0001) {
-      return [
-        `M ${cx} ${cy - rOut}`,
-        `A ${rOut} ${rOut} 0 1 1 ${cx} ${cy + rOut}`,
-        `A ${rOut} ${rOut} 0 1 1 ${cx} ${cy - rOut}`,
-        'Z',
-        `M ${cx} ${cy - rIn}`,
-        `A ${rIn} ${rIn} 0 1 0 ${cx} ${cy + rIn}`,
-        `A ${rIn} ${rIn} 0 1 0 ${cx} ${cy - rIn}`,
-        'Z',
-      ].join(' ');
-    }
-    const x1 = cx + rOut * Math.cos(start);
-    const y1 = cy + rOut * Math.sin(start);
-    const x2 = cx + rOut * Math.cos(end);
-    const y2 = cy + rOut * Math.sin(end);
-    const x3 = cx + rIn * Math.cos(end);
-    const y3 = cy + rIn * Math.sin(end);
-    const x4 = cx + rIn * Math.cos(start);
-    const y4 = cy + rIn * Math.sin(start);
-    const largeArc = end - start > Math.PI ? 1 : 0;
-    return `M ${x1} ${y1} A ${rOut} ${rOut} 0 ${largeArc} 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 ${largeArc} 0 ${x4} ${y4} Z`;
-  }
+  const donutR = 47;
+  const donutStroke = 22;
+  const circumference = 2 * Math.PI * donutR;
 
   const activeSlice = slices.find((s) => s.label === (hovered || selectedSlice));
 
@@ -158,36 +135,47 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
       </div>
 
       <div className="pie-body">
-        <svg width="136" height="136" viewBox="0 0 136 136" style={{ flexShrink: 0 }}>
-          {slices.map((s) => {
-            const isSelected = selectedSlice === s.label;
-            const isHovered = hovered === s.label;
-            const dimmed = selectedSlice !== null && !isSelected;
-            const r = isSelected || isHovered ? outerR + 3 : outerR;
-            return (
-              <path
-                key={s.label}
-                d={donutPath(s.startAngle, s.endAngle, r, innerR)}
-                fill={s.color}
-                fillRule="evenodd"
-                stroke="var(--chart-donut-stroke)"
-                strokeWidth="1.5"
-                style={{ cursor: 'pointer', opacity: dimmed ? 0.3 : 1, transition: 'opacity 0.15s' }}
-                onMouseEnter={() => setHovered(s.label)}
-                onMouseLeave={() => setHovered(null)}
-                onClick={() => onSelectSlice(selectedSlice === s.label ? null : s.label)}
-              >
-                <title>{`${s.label}: ${s.count.toLocaleString()} (${(s.pct * 100).toFixed(1)}%)`}</title>
-              </path>
-            );
-          })}
-          <text x={cx} y={cy - 2} textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--md-sys-color-on-surface)">
-            {activeSlice ? `${(activeSlice.pct * 100).toFixed(1)}%` : items.length.toLocaleString()}
-          </text>
-          <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--md-sys-color-on-surface-variant)">
-            {activeSlice ? activeSlice.label : 'ITEMS'}
-          </text>
-        </svg>
+        <div className="pie-svg-wrap">
+          <svg width="136" height="136" viewBox="0 0 136 136" style={{ flexShrink: 0, overflow: 'visible' }}>
+            <g transform={`rotate(-90 ${cx} ${cy})`}>
+              {slices.map((s) => {
+                const isSelected = selectedSlice === s.label;
+                const isHovered = hovered === s.label;
+                const dimmed = selectedSlice !== null && !isSelected;
+                const gap = slices.length > 1 ? 1.6 : 0;
+                const segLen = Math.max(0, s.pct * circumference - gap);
+                const startFrac = (s.startAngle + Math.PI / 2) / (Math.PI * 2);
+                const dashOffset = -startFrac * circumference;
+                return (
+                  <circle
+                    key={s.label}
+                    className="pie-slice-arc"
+                    cx={cx}
+                    cy={cy}
+                    r={donutR}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={isSelected || isHovered ? donutStroke + 4 : donutStroke}
+                    strokeDasharray={`${segLen.toFixed(2)} ${circumference.toFixed(2)}`}
+                    strokeDashoffset={dashOffset.toFixed(2)}
+                    style={{ cursor: 'pointer', opacity: dimmed ? 0.3 : 1 }}
+                    onMouseEnter={() => setHovered(s.label)}
+                    onMouseLeave={() => setHovered(null)}
+                    onClick={() => onSelectSlice(selectedSlice === s.label ? null : s.label)}
+                  >
+                    <title>{`${s.label}: ${s.count.toLocaleString()} (${(s.pct * 100).toFixed(1)}%)`}</title>
+                  </circle>
+                );
+              })}
+            </g>
+          </svg>
+          <div className="pie-center-label">
+            <div className="pie-center-value">
+              <RollingNumber value={activeSlice ? `${(activeSlice.pct * 100).toFixed(1)}%` : items.length.toLocaleString()} />
+            </div>
+            <div className="pie-center-sub">{activeSlice ? activeSlice.label : 'ITEMS'}</div>
+          </div>
+        </div>
 
         <div className="pie-legend">
           {slices.map((s) => (
@@ -271,6 +259,82 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
+  const maxGb = series.length ? Math.max(...series.map((s) => s.totalGb), 1) : 1;
+  const niceStep =
+    maxGb > 80000 ? 30000 : maxGb > 40000 ? 20000 : maxGb > 15000 ? 10000 : maxGb > 4000 ? 2000 : Math.ceil(maxGb / 3);
+  const yMax = Math.ceil(maxGb / niceStep) * niceStep;
+  const yTicks = [0, niceStep, niceStep * 2, niceStep * 3, niceStep * 4].filter((v) => v <= yMax + niceStep * 0.1);
+
+  const minTs = series[0]?.ts ?? 0;
+  const maxTs = (series[series.length - 1]?.ts ?? 0) || minTs + 1;
+  const tsSpan = maxTs - minTs || 1;
+
+  const points = useMemo(
+    () =>
+      series.map((s) => ({
+        ...s,
+        x: padL + ((s.ts - minTs) / tsSpan) * plotW,
+        y: padT + plotH - (s.totalGb / yMax) * plotH,
+      })),
+    [series, minTs, tsSpan, plotW, yMax, plotH]
+  );
+
+  // Resample to fixed 48 control points so the area & line morph smoothly when filtering
+  const SAMPLES = 48;
+  const targetYs = useMemo(() => {
+    const baseY = padT + plotH;
+    if (points.length === 0) return Array(SAMPLES).fill(baseY);
+    if (points.length === 1) return Array(SAMPLES).fill(points[0].y);
+    const out: number[] = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      const targetX = padL + (i / (SAMPLES - 1)) * plotW;
+      let j = 0;
+      while (j < points.length - 2 && points[j + 1].x < targetX) j++;
+      const p0 = points[j];
+      const p1 = points[j + 1];
+      const segDx = p1.x - p0.x || 1;
+      const t = Math.max(0, Math.min(1, (targetX - p0.x) / segDx));
+      out.push(p0.y + (p1.y - p0.y) * t);
+    }
+    return out;
+  }, [points, plotW, plotH]);
+
+  const [renderedYs, setRenderedYs] = useState<number[]>(targetYs);
+  const renderedYsRef = useRef<number[]>(targetYs);
+
+  useEffect(() => {
+    const animOff =
+      typeof document !== 'undefined' &&
+      (document.documentElement.getAttribute('data-animations') === 'off' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    if (animOff || renderedYsRef.current.length !== targetYs.length) {
+      renderedYsRef.current = targetYs;
+      setRenderedYs(targetYs);
+      return;
+    }
+    const startYs = renderedYsRef.current.slice();
+    const startTime = performance.now();
+    const duration = 340;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const raw = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - raw, 3);
+      const next = new Array<number>(targetYs.length);
+      for (let i = 0; i < targetYs.length; i++) {
+        next[i] = startYs[i] + (targetYs[i] - startYs[i]) * eased;
+      }
+      renderedYsRef.current = next;
+      setRenderedYs(next);
+      if (raw < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [targetYs]);
+
   if (series.length === 0) {
     return (
       <div className="m3-card" style={{ justifyContent: 'center', alignItems: 'center', color: '#998f80', fontSize: 12 }}>
@@ -279,24 +343,13 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
     );
   }
 
-  const maxGb = Math.max(...series.map((s) => s.totalGb), 1);
-  const niceStep =
-    maxGb > 80000 ? 30000 : maxGb > 40000 ? 20000 : maxGb > 15000 ? 10000 : maxGb > 4000 ? 2000 : Math.ceil(maxGb / 3);
-  const yMax = Math.ceil(maxGb / niceStep) * niceStep;
-  const yTicks = [0, niceStep, niceStep * 2, niceStep * 3, niceStep * 4].filter((v) => v <= yMax + niceStep * 0.1);
-
-  const minTs = series[0].ts;
-  const maxTs = series[series.length - 1].ts || minTs + 1;
-  const tsSpan = maxTs - minTs || 1;
-
-  const points = series.map((s) => ({
-    ...s,
-    x: padL + ((s.ts - minTs) / tsSpan) * plotW,
-    y: padT + plotH - (s.totalGb / yMax) * plotH,
+  const sampledCoords = renderedYs.map((y, i) => ({
+    x: padL + (i / (SAMPLES - 1)) * plotW,
+    y,
   }));
 
-  const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
-  const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${padT + plotH} L ${points[0].x.toFixed(1)} ${padT + plotH} Z`;
+  const linePath = sampledCoords.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L ${(padL + plotW).toFixed(1)} ${padT + plotH} L ${padL.toFixed(1)} ${padT + plotH} Z`;
 
   const minYear = new Date(minTs * 1000).getUTCFullYear();
   const maxYear = new Date(maxTs * 1000).getUTCFullYear();

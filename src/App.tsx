@@ -32,6 +32,7 @@ import {
   TvShowRow,
 } from './types';
 import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel, getTopBreakdownKeys } from './components/Charts';
+import { RollingNumber } from './components/RollingNumber';
 import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
@@ -1686,7 +1687,9 @@ export default function App() {
                 <div className="m3-kpi-label">
                   <HardDrive size={14} /> Total Size
                 </div>
-                <div className="m3-kpi-value">{stats.totalGb.toLocaleString()} GB</div>
+                <div className="m3-kpi-value">
+                  <RollingNumber value={`${stats.totalGb.toLocaleString()} GB`} />
+                </div>
                 <div className="m3-kpi-sub">{(stats.totalGb / 1024).toFixed(2)} TB</div>
               </div>
 
@@ -1695,7 +1698,9 @@ export default function App() {
                   {page === 'movies' ? <Film size={14} /> : <Tv size={14} />}
                   {page === 'movies' ? 'Movies' : 'TV Shows'}
                 </div>
-                <div className="m3-kpi-value">{stats.count.toLocaleString()}</div>
+                <div className="m3-kpi-value">
+                  <RollingNumber value={stats.count.toLocaleString()} />
+                </div>
                 <div className="m3-kpi-sub">{stats.subCount}</div>
               </div>
 
@@ -1703,7 +1708,9 @@ export default function App() {
                 <div className="m3-kpi-label">
                   <Timer size={14} /> Total Duration
                 </div>
-                <div className="m3-kpi-value">{formatDurationCompact(stats.totalMs)}</div>
+                <div className="m3-kpi-value">
+                  <RollingNumber value={formatDurationCompact(stats.totalMs)} />
+                </div>
                 <div className="m3-kpi-sub">{formatDurationHours(stats.totalMs)}</div>
               </div>
 
@@ -1711,7 +1718,9 @@ export default function App() {
                 <div className="m3-kpi-label">
                   <HeartPulse size={14} /> Library Health
                 </div>
-                <div className="m3-kpi-value">{stats.healthPct}%</div>
+                <div className="m3-kpi-value">
+                  <RollingNumber value={`${stats.healthPct}%`} />
+                </div>
                 <div className="m3-kpi-sub">{stats.flaggedCount.toLocaleString()} with video/track errors</div>
               </div>
             </section>
