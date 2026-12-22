@@ -339,7 +339,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [formPlatformUrl, setFormPlatformUrl] = useState('');
   const [formTmdbRaw, setFormTmdbRaw] = useState('');
   const [formPriority, setFormPriority] = useState<RequestPriority>('medium');
-  const [formLanguages, setFormLanguages] = useState<string[]>(['ITA', 'ENG']);
+  const [formLanguages, setFormLanguages] = useState<string[]>(['ITA']);
   const [formAction, setFormAction] = useState<RequestAction>('new');
   const [formSeasons, setFormSeasons] = useState<number[]>([1]);
   const [seasonPage, setSeasonPage] = useState<0 | 1 | 2>(0);
@@ -536,7 +536,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormPlatformUrl('');
     setFormTmdbRaw('');
     setFormPriority('medium');
-    setFormLanguages(['ITA', 'ENG']);
+    setFormLanguages(['ITA']);
     setFormAction('new');
     setFormSeasons([1]);
     setSeasonPage(0);
@@ -666,6 +666,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           setFormTitle('');
           setFormTmdbRaw('');
           setFormPlatformUrl('');
+          setFormLanguages(['ITA']);
           setFormAction('new');
           setFormSeasons([1]);
           setSeasonPage(0);
@@ -2429,14 +2430,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           </div>
 
           <div className="m3-dialog-footer" style={{ flexWrap: 'wrap' }}>
-            {savedAnotherMsg && (
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--md-sys-color-tertiary)', marginRight: 'auto' }}>
-                {savedAnotherMsg}
-              </span>
-            )}
-            <button type="button" className="m3-text-btn" onClick={closeDialog}>
-              Cancel
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginRight: 'auto' }}>
+              <button type="button" className="m3-text-btn" onClick={closeDialog}>
+                Cancel
+              </button>
+              {savedAnotherMsg && (
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--md-sys-color-tertiary)' }}>
+                  {savedAnotherMsg}
+                </span>
+              )}
+            </div>
             {!editingRequest && (
               <button
                 type="button"
