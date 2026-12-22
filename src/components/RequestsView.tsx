@@ -1067,24 +1067,30 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'REQUEST',
-              width: '56%',
+              width: '74%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
-                  <span title={r.title} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    {user && canWrite && (
-                      <span className="req-drag-handle" title="Drag to change status" aria-hidden="true">
-                        <GripVertical size={13} />
-                      </span>
-                    )}
+                  <span
+                    title={r.title}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      minWidth: 0,
+                      maxWidth: '100%',
+                    }}
+                  >
                     {r.mediaType === 'movie' ? (
                       <Film size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
                     ) : (
                       <Tv size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
                     )}
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, fontWeight: 600 }}>
+                      {r.title}
+                    </span>
                     {noteCnt > 0 && (
-                      <span className="note-badge-icon">
+                      <span className="note-badge-icon" style={{ flexShrink: 0 }}>
                         <MessageSquare size={10} />
                         {noteCnt}
                       </span>
@@ -1096,41 +1102,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'priority',
               label: 'PRIO',
-              width: '22%',
-              render: (r) => (
-                <span className={`req-prio-badge ${r.priority}`}>
-                  {renderPriorityIcon(r.priority, 11)}
-                  {r.priority}
-                </span>
-              ),
-            },
-            {
-              key: 'createdAt',
-              label: 'OPENED',
-              width: '22%',
+              width: '26%',
               align: 'right',
               render: (r) => (
-                <span
-                  style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 11.5 }}
-                  title={
-                    r.createdAt
-                      ? r.createdAt.toLocaleString('en-GB', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : 'Just now'
-                  }
-                >
-                  {r.createdAt
-                    ? r.createdAt.toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: '2-digit',
-                      })
-                    : 'Now'}
+                <span className={`req-prio-badge ${r.priority}`}>
+                  {renderPriorityIcon(r.priority, 10)}
+                  {r.priority}
                 </span>
               ),
             },
@@ -1632,6 +1609,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+        {/* Mobile-only summary badges (hidden from the compact 2-column mobile table) */}
+        {isMobile && (
+          <div className="req-mobile-meta-row">
+            <span
+              className={`check-chip req-action-badge ${req.action === 'replace' ? 'warn' : 'ok'}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            >
+              {req.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
+              {req.action === 'replace' ? 'Replace' : 'New Upload'}
+            </span>
+            {req.platform !== 'none' && (
+              <span className={`platform-badge ${req.platform}`}>
+                {PLATFORM_LABELS[req.platform]}
+              </span>
+            )}
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
+              {req.mediaType === 'movie' ? 'Movie' : 'TV Show'}
+            </span>
+          </div>
+        )}
+
         {/* Top Action & Status Bar */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -1938,7 +1936,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
           <input
             type="text"
-            placeholder="Search requested title, platform, language, author, TMDB..."
+            placeholder={
+              isMobile
+                ? 'Search requests, platform, TMDB...'
+                : 'Search requested title, platform, language, author, TMDB...'
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -1983,7 +1985,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
 
-        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px', flexShrink: 0 }} />
 
         {(
           [
@@ -2006,7 +2008,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
 
-        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px', flexShrink: 0 }} />
 
         {PRIORITY_FILTER_OPTIONS.map((opt) => {
           const active = priorityFilters.has(opt.value);
@@ -2024,7 +2026,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
 
-        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px', flexShrink: 0 }} />
 
         {PLATFORM_FILTER_OPTIONS.map((opt) => {
           const active = platformFilters.has(opt.value);
@@ -2048,7 +2050,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
 
-        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px', flexShrink: 0 }} />
 
         <button
           type="button"
@@ -2190,7 +2192,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                                 style={{
                                   width: col.width,
                                   paddingLeft:
-                                    user && canWrite && (col.key === 'mediaType' || (isMobile && col.key === 'title'))
+                                    !isMobile && user && canWrite && col.key === 'mediaType'
                                       ? 30
                                       : undefined,
                                 }}
@@ -2215,7 +2217,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                                   id={`req-row-${r.id}`}
                                   className={`req-row vt-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
                                   style={{ '--vt-name': toVtRowName('vt-req', r.id) } as React.CSSProperties}
-                                  draggable={Boolean(user && canWrite)}
+                                  draggable={Boolean(!isMobile && user && canWrite)}
                                   onDragStart={(e) => {
                                     if (!user || !canWrite) return;
                                     setDraggingReqId(r.id);

@@ -3328,9 +3328,10 @@ dialog.m3-native-dialog::backdrop {
     flex-wrap: nowrap;
     overflow-x: auto;
     min-height: 40px;
-    padding: 4px 0;
+    padding: 4px 20px 4px 0;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
   }
 
   .m3-chips-bar::-webkit-scrollbar {
@@ -3373,6 +3374,64 @@ dialog.m3-native-dialog::backdrop {
 
   .row-expand-pad {
     padding: 12px;
+  }
+
+  .req-section-header {
+    padding: 10px 12px;
+  }
+
+  .req-table th {
+    padding: 7px 10px;
+    font-size: 10px;
+  }
+
+  .req-table tbody tr.req-row td {
+    padding: 10px 10px;
+    font-size: 13px;
+  }
+
+  .req-table .req-prio-badge {
+    min-width: 68px;
+    height: 22px;
+    padding: 0 8px !important;
+    font-size: 10.5px !important;
+  }
+
+  .req-mobile-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .req-mobile-meta-row .platform-badge:not(.none),
+  .req-mobile-meta-row .req-action-badge {
+    min-width: auto;
+    height: 22px;
+    padding: 0 10px !important;
+    font-size: 11px !important;
+  }
+
+  .req-expanded-row .m3-segmented {
+    width: 100%;
+    display: flex;
+  }
+
+  .req-expanded-row .m3-segmented .m3-seg-btn {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 11px;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .req-expanded-row .platform-btn,
+  .req-expanded-row .m3-tmdb-btn,
+  .req-expanded-row .m3-plex-btn,
+  .req-expanded-row .m3-tonal-btn {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 
   .table-footer {
