@@ -262,7 +262,7 @@ interface RequestsViewProps {
   plexServerId: string;
   notifications: AppNotification[];
   onSelectNotification: (notif: AppNotification) => void;
-  onOpenShow: (show: TvShowRow) => void;
+  onOpenShow: (show: TvShowRow, requestId?: string) => void;
   focusedRequestId: string | null;
   onClearFocusedRequest: () => void;
 }
@@ -1298,7 +1298,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             type="button"
             className="m3-tonal-btn"
             style={{ height: 28, fontSize: 12, padding: '0 12px' }}
-            onClick={() => onOpenShow(matchedShow)}
+            onClick={() => onOpenShow(matchedShow, req.id)}
           >
             Inspect Show in Plex Analytics
           </button>

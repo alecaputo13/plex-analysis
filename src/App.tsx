@@ -152,6 +152,7 @@ export default function App() {
   const [allNotes, setAllNotes] = useState<MediaNote[]>([]);
   const [allRequests, setAllRequests] = useState<MediaRequest[]>([]);
   const [focusedRequestId, setFocusedRequestId] = useState<string | null>(null);
+  const [returnToRequestId, setReturnToRequestId] = useState<string | null>(null);
   const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
@@ -1403,7 +1404,8 @@ export default function App() {
             plexServerId={plexServerId}
             notifications={notifications}
             onSelectNotification={handleSelectNotification}
-            onOpenShow={(sh) => {
+            onOpenShow={(sh, reqId) => {
+              setReturnToRequestId(reqId || null);
               setPage('tv');
               setActiveShow(sh);
             }}
@@ -1417,6 +1419,7 @@ export default function App() {
             tvShows={tvShows}
             plexServerId={plexServerId}
             onOpenShow={(sh) => {
+              setReturnToRequestId(null);
               setPage('tv');
               setActiveShow(sh);
             }}
@@ -1425,7 +1428,17 @@ export default function App() {
           <ShowAnalyticsView
             show={activeShow}
             plexServerId={plexServerId}
-            onBack={() => setActiveShow(null)}
+            onBack={() => {
+              if (returnToRequestId) {
+                const reqId = returnToRequestId;
+                setReturnToRequestId(null);
+                setActiveShow(null);
+                setFocusedRequestId(reqId);
+                setPage('requests');
+              } else {
+                setActiveShow(null);
+              }
+            }}
             notes={notesByKey.get(`show:${activeShow.metadata_id}`) || []}
             user={user}
             canWriteNotes={canWriteNotes}
