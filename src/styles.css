@@ -2183,7 +2183,7 @@ dialog.m3-native-dialog::backdrop {
 }
 
 .req-table tbody tr.req-row.expanded {
-  background: color-mix(in srgb, var(--md-sys-color-primary-container) 32%, transparent);
+  background: rgba(var(--md-sys-color-primary-rgb), 0.14);
 }
 
 .req-table tbody tr.req-row td {
@@ -2197,9 +2197,11 @@ dialog.m3-native-dialog::backdrop {
 }
 
 .req-table tbody tr.req-expanded-row td {
+  height: auto;
   padding: 14px 18px;
-  background: var(--md-sys-color-surface-container);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  border-bottom: 1px solid var(--md-sys-color-primary-container);
+  white-space: normal;
 }
 
 .req-prio-badge {
@@ -3340,7 +3342,8 @@ dialog.m3-native-dialog::backdrop {
     height: 42px;
   }
 
-  .inline-tracks-row td {
+  .inline-tracks-row td,
+  .req-table tbody tr.req-expanded-row td {
     padding: 12px;
   }
 
