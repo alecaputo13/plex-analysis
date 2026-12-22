@@ -244,7 +244,6 @@ interface RequestsViewProps {
   plexServerId: string;
   notifications: AppNotification[];
   onSelectNotification: (notif: AppNotification) => void;
-  onRequestSignIn: () => void;
   onOpenShow: (show: TvShowRow) => void;
   focusedRequestId: string | null;
   onClearFocusedRequest: () => void;
@@ -261,7 +260,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   plexServerId,
   notifications,
   onSelectNotification,
-  onRequestSignIn,
   onOpenShow,
   focusedRequestId,
   onClearFocusedRequest,
@@ -464,10 +462,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }, [formMatchedMovie, formMatchedShow, dialogOpen, editingRequest]);
 
   function openNewDialog(mediaType: RequestMediaType) {
-    if (!user) {
-      onRequestSignIn();
-      return;
-    }
+    if (!user || !canWrite) return;
     setEditingRequest(null);
     setFormMediaType(mediaType);
     setFormTitle('');
@@ -1454,7 +1449,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           user={user}
           canWrite={canWrite}
           allProfiles={allProfiles}
-          onRequestSignIn={onRequestSignIn}
         />
       </div>
     );
@@ -1774,24 +1768,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       </div>
 
       {/* Center-bottom Floating Action Dock */}
-      {((user && canWrite) || !user) && (
+      {user && canWrite && (
         <div className="req-fab-dock" role="region" aria-label="Create request">
-          {user && canWrite ? (
-            <>
-              <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('movie')}>
-                <Film size={15} />
-                <span>Request Movie</span>
-              </button>
-              <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('show')}>
-                <Tv size={15} />
-                <span>Request TV Show</span>
-              </button>
-            </>
-          ) : (
-            <button type="button" className="m3-tonal-btn req-fab-btn" onClick={onRequestSignIn}>
-              Sign in to add request
-            </button>
-          )}
+          <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('movie')}>
+            <Film size={15} />
+            <span>Request Movie</span>
+          </button>
+          <button type="button" className="m3-primary-btn req-fab-btn" onClick={() => openNewDialog('show')}>
+            <Tv size={15} />
+            <span>Request TV Show</span>
+          </button>
         </div>
       )}
 

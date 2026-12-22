@@ -15,7 +15,6 @@ interface ShowAnalyticsViewProps {
   user: AuthUser | null;
   canWriteNotes: boolean;
   allProfiles: UserProfile[];
-  onRequestSignIn: () => void;
 }
 
 const CODEC_COLORS: Record<string, string> = {
@@ -57,7 +56,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   user,
   canWriteNotes,
   allProfiles,
-  onRequestSignIn,
 }) => {
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
@@ -278,7 +276,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
         user={user}
         canWrite={canWriteNotes}
         allProfiles={allProfiles}
-        onRequestSignIn={onRequestSignIn}
       />
 
       {loading ? (

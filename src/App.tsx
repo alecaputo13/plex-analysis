@@ -1184,7 +1184,6 @@ export default function App() {
           user={user}
           canWrite={canWriteNotes}
           allProfiles={allProfiles}
-          onRequestSignIn={handleSignIn}
         />
       </div>
     );
@@ -1404,7 +1403,6 @@ export default function App() {
             plexServerId={plexServerId}
             notifications={notifications}
             onSelectNotification={handleSelectNotification}
-            onRequestSignIn={handleSignIn}
             onOpenShow={(sh) => {
               setPage('tv');
               setActiveShow(sh);
@@ -1432,7 +1430,6 @@ export default function App() {
             user={user}
             canWriteNotes={canWriteNotes}
             allProfiles={allProfiles}
-            onRequestSignIn={handleSignIn}
           />
         ) : (
           <>

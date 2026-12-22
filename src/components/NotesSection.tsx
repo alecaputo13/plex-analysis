@@ -22,7 +22,6 @@ interface NotesSectionProps {
   user: AuthUser | null;
   canWrite: boolean;
   allProfiles: UserProfile[];
-  onRequestSignIn: () => void;
 }
 
 function formatNoteDate(d: Date | null): string {
@@ -134,7 +133,6 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
   user,
   canWrite,
   allProfiles,
-  onRequestSignIn,
 }) => {
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -280,6 +278,10 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
     }
   }
 
+  if (notes.length === 0 && (!user || !canWrite)) {
+    return null;
+  }
+
   return (
     <div className="notes-section" onClick={(e) => e.stopPropagation()}>
       <div className="notes-header">
@@ -287,16 +289,6 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
           <MessageSquare size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
           <span>Notes{notes.length > 0 ? ` (${notes.length})` : ''}</span>
         </span>
-        {!user && (
-          <button type="button" className="m3-text-btn" style={{ height: 26, fontSize: 12 }} onClick={onRequestSignIn}>
-            Sign in to add a note
-          </button>
-        )}
-        {user && !canWrite && (
-          <span style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-            View-only account
-          </span>
-        )}
       </div>
 
       {groupedNotes.length > 0 && (
