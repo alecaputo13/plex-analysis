@@ -2484,11 +2484,18 @@ dialog.m3-native-dialog::backdrop {
   height: 32px;
 }
 
+.seasons-inline-grid.cols-11 {
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+}
+
 @media (max-width: 520px) {
   .seasons-inline-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: repeat(2, 30px);
     height: 65px;
+  }
+  .seasons-inline-grid.cols-11 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 

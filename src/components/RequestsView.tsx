@@ -1560,6 +1560,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const raw = seasonSearch.trim().toLowerCase();
     const q = raw.replace(/^s/, '');
     if (!raw) {
+      if (seasonPage === 0) {
+        return [0, ...ALL_SEASONS.slice(0, 10)];
+      }
       const start = seasonPage * 10;
       return ALL_SEASONS.slice(start, start + 10);
     }
@@ -2230,18 +2233,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <button
-                        type="button"
-                        aria-pressed={formSeasons.includes(0)}
-                        title="Season 0 (Specials)"
-                        className={`m3-season-chip ${formSeasons.includes(0) ? 'selected' : ''}`}
-                        style={{ height: 24, padding: '0 9px', fontSize: 11, borderRadius: 999 }}
-                        onClick={() => toggleSeason(0)}
-                      >
-                        S0 Specials
-                      </button>
                       {([0, 1, 2] as const).map((pg) => {
-                        const label = pg === 0 ? '1–10' : pg === 1 ? '11–20' : '21–30';
+                        const label = pg === 0 ? '0–10' : pg === 1 ? '11–20' : '21–30';
                         const isActive = !seasonSearch.trim() && seasonPage === pg;
                         return (
                           <button
@@ -2278,7 +2271,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="seasons-inline-grid" role="group" aria-label="Select seasons">
+                  <div
+                    className={`seasons-inline-grid ${visibleSeasons.length === 11 ? 'cols-11' : ''}`}
+                    role="group"
+                    aria-label="Select seasons"
+                  >
                     {visibleSeasons.map((num) => {
                       const selected = formSeasons.includes(num);
                       return (
