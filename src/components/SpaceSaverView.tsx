@@ -4,6 +4,8 @@ import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
 import { ColumnDef, VirtualTable } from './VirtualTable';
 import { buildPlexUrl } from '../utils/plex';
 import { runFilterTransition } from '../utils/transitions';
+
+const BASE_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 import { useIsMobile } from '../utils/useIsMobile';
 
 interface SpaceSaverViewProps {
@@ -123,7 +125,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
     });
     const dir = sortDir === 'asc' ? 1 : -1;
     return list.toSorted((a, b) => {
-      if (sortKey === 'title') return a.title.localeCompare(b.title) * dir;
+      if (sortKey === 'title') return BASE_COLLATOR.compare(a.title, b.title) * dir;
       if (sortKey === 'h264_eps') return (a.h264_eps - b.h264_eps) * dir;
       if (sortKey === 'h264_gb') return (a.h264_gb - b.h264_gb) * dir;
       if (sortKey === 'avg_ep_gb') return (a.avg_ep_gb - b.avg_ep_gb) * dir;
@@ -146,7 +148,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
     });
     const dir = sortDir === 'asc' ? 1 : -1;
     return list.toSorted((a, b) => {
-      if (sortKey === 'title') return a.movie.title.localeCompare(b.movie.title) * dir;
+      if (sortKey === 'title') return BASE_COLLATOR.compare(a.movie.title, b.movie.title) * dir;
       if (sortKey === 'size_gb') return (a.movie.size_gb - b.movie.size_gb) * dir;
       if (sortKey === 'bitrate_mbps') return (a.bitrate_mbps - b.bitrate_mbps) * dir;
       return (a.est_savings_gb - b.est_savings_gb) * dir;

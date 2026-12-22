@@ -67,6 +67,8 @@ import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
 import { runFilterTransition, runViewTransition } from './utils/transitions';
 
+const BASE_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
+
 function qualityBadgeClass(res: string): string {
   switch (res) {
     case '4K':
@@ -206,8 +208,10 @@ export default function App() {
   const [movieFilters, setMovieFilters] = useState<Set<MovieFilterKey>>(new Set());
   const [tvFilters, setTvFilters] = useState<Set<TvFilterKey>>(new Set());
 
-  const [sortKey, setSortKey] = useState<string>('title');
-  const [sortDir, setSortDir] = useState<SortDirection>('asc');
+  const [movieSortKey, setMovieSortKey] = useState<string>('title');
+  const [movieSortDir, setMovieSortDir] = useState<SortDirection>('asc');
+  const [tvSortKey, setTvSortKey] = useState<string>('size_gb');
+  const [tvSortDir, setTvSortDir] = useState<SortDirection>('desc');
 
   // Inline track inspector (always shows all tracks; video language never triggers alerts)
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
@@ -620,17 +624,24 @@ export default function App() {
       setSelectedSlice(null);
       setSearch('');
       setAppliedSearch('');
-      setSortKey(next === 'movies' ? 'title' : 'size_gb');
-      setSortDir(next === 'movies' ? 'asc' : 'desc');
     });
   }
 
-  function handleSort(key: string) {
-    if (sortKey === key) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+  function handleMovieSort(key: string) {
+    if (movieSortKey === key) {
+      setMovieSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
-      setSortKey(key);
-      setSortDir(
+      setMovieSortKey(key);
+      setMovieSortDir(['size_gb', 'added_at', 'year'].includes(key) ? 'desc' : 'asc');
+    }
+  }
+
+  function handleTvSort(key: string) {
+    if (tvSortKey === key) {
+      setTvSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setTvSortKey(key);
+      setTvSortDir(
         ['size_gb', 'avg_ep_gb', 'added_at', 'year', 'episodes', 'seasons'].includes(key) ? 'desc' : 'asc'
       );
     }
@@ -789,24 +800,25 @@ export default function App() {
     [moviesBaseFiltered, breakdownMode]
   );
 
-  const filteredMovies = useMemo(() => {
-    const list = selectedSlice
-      ? moviesBaseFiltered.filter((m) => {
-          const key =
-            breakdownMode === 'resolution'
-              ? m.resolution
-              : breakdownMode === 'codec'
-                ? m.video_codec || 'unknown'
-                : getDecadeLabel(m.year);
-          return selectedSlice === 'other' ? !movieTopSliceKeys.has(key) : key === selectedSlice;
-        })
-      : moviesBaseFiltered;
+  const moviesSliceFiltered = useMemo(() => {
+    if (!selectedSlice) return moviesBaseFiltered;
+    return moviesBaseFiltered.filter((m) => {
+      const key =
+        breakdownMode === 'resolution'
+          ? m.resolution
+          : breakdownMode === 'codec'
+            ? m.video_codec || 'unknown'
+            : getDecadeLabel(m.year);
+      return selectedSlice === 'other' ? !movieTopSliceKeys.has(key) : key === selectedSlice;
+    });
+  }, [moviesBaseFiltered, selectedSlice, breakdownMode, movieTopSliceKeys]);
 
-    const dir = sortDir === 'asc' ? 1 : -1;
-    return list.toSorted((a, b) => {
+  const filteredMovies = useMemo(() => {
+    const dir = movieSortDir === 'asc' ? 1 : -1;
+    return moviesSliceFiltered.toSorted((a, b) => {
       let av: string | number = '';
       let bv: string | number = '';
-      switch (sortKey) {
+      switch (movieSortKey) {
         case 'collection': av = a.collection || ''; bv = b.collection || ''; break;
         case 'year': av = a.year ?? 0; bv = b.year ?? 0; break;
         case 'file': av = a.file || ''; bv = b.file || ''; break;
@@ -817,9 +829,9 @@ export default function App() {
         default: av = a.title || ''; bv = b.title || '';
       }
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
-      return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' }) * dir;
+      return BASE_COLLATOR.compare(String(av), String(bv)) * dir;
     });
-  }, [moviesBaseFiltered, selectedSlice, breakdownMode, movieTopSliceKeys, sortKey, sortDir]);
+  }, [moviesSliceFiltered, movieSortKey, movieSortDir]);
 
   const tvBaseFiltered = useMemo(() => {
     const q = appliedSearch.trim().toLowerCase();
@@ -864,24 +876,25 @@ export default function App() {
     [tvBaseFiltered, breakdownMode, ignoreSpecials, tvQualityMode]
   );
 
-  const filteredTvShows = useMemo(() => {
-    const list = selectedSlice
-      ? tvBaseFiltered.filter((s) => {
-          const key =
-            breakdownMode === 'resolution'
-              ? getShowQuality(s)
-              : breakdownMode === 'codec'
-                ? getShowCodec(s)
-                : getDecadeLabel(s.year);
-          return selectedSlice === 'other' ? !tvTopSliceKeys.has(key) : key === selectedSlice;
-        })
-      : tvBaseFiltered;
+  const tvSliceFiltered = useMemo(() => {
+    if (!selectedSlice) return tvBaseFiltered;
+    return tvBaseFiltered.filter((s) => {
+      const key =
+        breakdownMode === 'resolution'
+          ? getShowQuality(s)
+          : breakdownMode === 'codec'
+            ? getShowCodec(s)
+            : getDecadeLabel(s.year);
+      return selectedSlice === 'other' ? !tvTopSliceKeys.has(key) : key === selectedSlice;
+    });
+  }, [tvBaseFiltered, selectedSlice, breakdownMode, tvTopSliceKeys, ignoreSpecials, tvQualityMode]);
 
-    const dir = sortDir === 'asc' ? 1 : -1;
-    return list.toSorted((a, b) => {
+  const filteredTvShows = useMemo(() => {
+    const dir = tvSortDir === 'asc' ? 1 : -1;
+    return tvSliceFiltered.toSorted((a, b) => {
       let av: string | number = '';
       let bv: string | number = '';
-      switch (sortKey) {
+      switch (tvSortKey) {
         case 'folder': av = a.folder || ''; bv = b.folder || ''; break;
         case 'seasons': av = a.seasons; bv = b.seasons; break;
         case 'episodes': av = a.episodes; bv = b.episodes; break;
@@ -893,47 +906,47 @@ export default function App() {
         default: av = a.title || ''; bv = b.title || '';
       }
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
-      return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' }) * dir;
+      return BASE_COLLATOR.compare(String(av), String(bv)) * dir;
     });
-  }, [tvBaseFiltered, selectedSlice, breakdownMode, tvTopSliceKeys, sortKey, sortDir, ignoreSpecials, tvQualityMode]);
+  }, [tvSliceFiltered, tvSortKey, tvSortDir, ignoreSpecials, tvQualityMode]);
 
   // Dynamic Stats
   const stats = useMemo(() => {
     if (page === 'movies') {
-      const totalGb = Math.round(filteredMovies.reduce((s, m) => s + (m.size_gb || 0), 0));
-      const totalMs = filteredMovies.reduce((s, m) => s + (m.length_ms || 0), 0);
-      const avgGb = filteredMovies.length ? (totalGb / filteredMovies.length).toFixed(2) : '0.00';
-      const clean = filteredMovies.filter(
+      const totalGb = Math.round(moviesSliceFiltered.reduce((s, m) => s + (m.size_gb || 0), 0));
+      const totalMs = moviesSliceFiltered.reduce((s, m) => s + (m.length_ms || 0), 0);
+      const avgGb = moviesSliceFiltered.length ? (totalGb / moviesSliceFiltered.length).toFixed(2) : '0.00';
+      const clean = moviesSliceFiltered.filter(
         (m) => !m.wrong_video && m.check_tracks === 'FALSE'
       ).length;
-      const healthPct = filteredMovies.length ? ((clean / filteredMovies.length) * 100).toFixed(1) : '100.0';
+      const healthPct = moviesSliceFiltered.length ? ((clean / moviesSliceFiltered.length) * 100).toFixed(1) : '100.0';
       return {
         totalGb,
         totalMs,
-        count: filteredMovies.length,
+        count: moviesSliceFiltered.length,
         subCount: `Avg ${avgGb} GB / film`,
         healthPct,
-        flaggedCount: filteredMovies.length - clean,
+        flaggedCount: moviesSliceFiltered.length - clean,
       };
     } else {
-      const totalGb = Math.round(filteredTvShows.reduce((s, sh) => s + (sh.size_gb || 0), 0));
-      const totalMs = filteredTvShows.reduce((s, sh) => s + (sh.duration_ms || 0), 0);
-      const totalEps = filteredTvShows.reduce((s, sh) => s + sh.episodes, 0);
-      const clean = filteredTvShows.filter((sh) => {
+      const totalGb = Math.round(tvSliceFiltered.reduce((s, sh) => s + (sh.size_gb || 0), 0));
+      const totalMs = tvSliceFiltered.reduce((s, sh) => s + (sh.duration_ms || 0), 0);
+      const totalEps = tvSliceFiltered.reduce((s, sh) => s + sh.episodes, 0);
+      const clean = tvSliceFiltered.filter((sh) => {
         const iss = getShowIssues(sh);
         return iss.wrong_video === 0 && iss.wrong_tracks === 0;
       }).length;
-      const healthPct = filteredTvShows.length ? ((clean / filteredTvShows.length) * 100).toFixed(1) : '100.0';
+      const healthPct = tvSliceFiltered.length ? ((clean / tvSliceFiltered.length) * 100).toFixed(1) : '100.0';
       return {
         totalGb,
         totalMs,
-        count: filteredTvShows.length,
+        count: tvSliceFiltered.length,
         subCount: `${totalEps.toLocaleString()} total episodes`,
         healthPct,
-        flaggedCount: filteredTvShows.length - clean,
+        flaggedCount: tvSliceFiltered.length - clean,
       };
     }
-  }, [page, filteredMovies, filteredTvShows, ignoreSpecials]);
+  }, [page, moviesSliceFiltered, tvSliceFiltered, ignoreSpecials]);
 
   const movieColumns: ColumnDef<MovieRow>[] = useMemo(
     () =>
@@ -1695,7 +1708,7 @@ export default function App() {
                 selectedSlice={selectedSlice}
                 onSelectSlice={setSelectedSlice}
               />
-              <CumulativeSizeChart items={page === 'movies' ? filteredMovies : filteredTvShows} />
+              <CumulativeSizeChart items={page === 'movies' ? moviesSliceFiltered : tvSliceFiltered} />
             </section>
 
             {/* M3 Filter Chips Row */}
@@ -1755,9 +1768,9 @@ export default function App() {
                 rows={filteredMovies}
                 columns={movieColumns}
                 rowKey={(m) => `${m.metadata_id}-${m.file}`}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
+                sortKey={movieSortKey}
+                sortDir={movieSortDir}
+                onSort={handleMovieSort}
                 onRowClick={handleMovieRowClick}
                 expandedRowKey={expandedRowKey}
                 renderExpandedRow={(m) => renderInlineTracksPanel(m)}
@@ -1779,9 +1792,9 @@ export default function App() {
                 rows={filteredTvShows}
                 columns={tvShowColumns}
                 rowKey={(s) => s.metadata_id}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
+                sortKey={tvSortKey}
+                sortDir={tvSortDir}
+                onSort={handleTvSort}
                 onRowClick={(s) => runViewTransition(() => setActiveShow(s), 'forward')}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>

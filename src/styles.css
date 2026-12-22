@@ -925,6 +925,14 @@ body,
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   flex-shrink: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+@supports not (content-visibility: auto) {
+  .m3-charts-row {
+    contain: layout style paint;
+  }
 }
 
 .m3-card {
@@ -2677,6 +2685,14 @@ dialog.m3-native-dialog::backdrop {
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-low);
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+@supports not (content-visibility: auto) {
+  .table-container {
+    contain: layout style paint;
+  }
 }
 
 .table-header-wrap {

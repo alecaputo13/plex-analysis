@@ -221,31 +221,28 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const series = useMemo(() => {
-    const valid = items
-      .filter((i) => i.added_at_ts > 0 && i.size_gb > 0)
-      .toSorted((a, b) => a.added_at_ts - b.added_at_ts);
-
-    if (valid.length === 0) return [];
-
-    const monthly = new Map<string, { ts: number; size: number }>();
-    for (const item of valid) {
+    const monthly = new Map<number, number>();
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.added_at_ts <= 0 || item.size_gb <= 0) continue;
       const d = new Date(item.added_at_ts * 1000);
-      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-      const existing = monthly.get(key);
-      if (existing) {
-        existing.size += item.size_gb;
-      } else {
-        monthly.set(key, {
-          ts: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 15) / 1000,
-          size: item.size_gb,
-        });
-      }
+      const ym = d.getUTCFullYear() * 12 + d.getUTCMonth();
+      monthly.set(ym, (monthly.get(ym) || 0) + item.size_gb);
     }
 
+    if (monthly.size === 0) return [];
+
+    const sortedMonths = Array.from(monthly.entries()).sort((a, b) => a[0] - b[0]);
     let running = 0;
-    return Array.from(monthly.entries()).map(([label, val]) => {
-      running += val.size;
-      return { label, ts: val.ts, totalGb: Math.round(running) };
+    return sortedMonths.map(([ym, size]) => {
+      const year = Math.floor(ym / 12);
+      const month = ym % 12;
+      running += size;
+      return {
+        label: `${year}-${String(month + 1).padStart(2, '0')}`,
+        ts: Date.UTC(year, month, 15) / 1000,
+        totalGb: Math.round(running),
+      };
     });
   }, [items]);
 
