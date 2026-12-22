@@ -234,6 +234,23 @@ const PLATFORM_FILTER_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; labe
 
 type RequestExtraFilter = 'movies' | 'shows' | 'new_upload' | 'replace';
 
+// Persist Requests tab filters, sorting, and section open/close state across tab switches
+const persistedRequestsState: {
+  search: string;
+  expandedSections: RequestStatus[];
+  extraFilters: RequestExtraFilter[];
+  platformFilters: StreamingPlatform[];
+  sortKey: string;
+  sortDir: 'asc' | 'desc';
+} = {
+  search: '',
+  expandedSections: ['OPEN', 'IN_PROGRESS'],
+  extraFilters: [],
+  platformFilters: [],
+  sortKey: 'createdAt',
+  sortDir: 'asc',
+};
+
 interface RequestsViewProps {
   requests: MediaRequest[];
   movies: MovieRow[];
@@ -270,15 +287,28 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const dialogTitleId = `${dialogId}-title`;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => persistedRequestsState.search);
   // Default: Open and In Progress expanded; Done and Archived collapsed
   const [expandedSections, setExpandedSections] = useState<Set<RequestStatus>>(
-    () => new Set<RequestStatus>(['OPEN', 'IN_PROGRESS'])
+    () => new Set<RequestStatus>(persistedRequestsState.expandedSections)
   );
-  const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(new Set());
-  const [platformFilters, setPlatformFilters] = useState<Set<StreamingPlatform>>(new Set());
-  const [sortKey, setSortKey] = useState<string>('createdAt');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(
+    () => new Set<RequestExtraFilter>(persistedRequestsState.extraFilters)
+  );
+  const [platformFilters, setPlatformFilters] = useState<Set<StreamingPlatform>>(
+    () => new Set<StreamingPlatform>(persistedRequestsState.platformFilters)
+  );
+  const [sortKey, setSortKey] = useState<string>(() => persistedRequestsState.sortKey);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>(() => persistedRequestsState.sortDir);
+
+  useEffect(() => {
+    persistedRequestsState.search = search;
+    persistedRequestsState.expandedSections = Array.from(expandedSections);
+    persistedRequestsState.extraFilters = Array.from(extraFilters);
+    persistedRequestsState.platformFilters = Array.from(platformFilters);
+    persistedRequestsState.sortKey = sortKey;
+    persistedRequestsState.sortDir = sortDir;
+  }, [search, expandedSections, extraFilters, platformFilters, sortKey, sortDir]);
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
