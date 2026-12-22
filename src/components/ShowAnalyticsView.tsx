@@ -62,7 +62,48 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
+  const [renderedSeason, setRenderedSeason] = useState<number | null>(null);
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
+  const [renderedEpId, setRenderedEpId] = useState<number | null>(null);
+
+  if (expandedSeason !== null && renderedSeason !== expandedSeason) {
+    setRenderedSeason(expandedSeason);
+  }
+  if (expandedEpId !== null && renderedEpId !== expandedEpId) {
+    setRenderedEpId(expandedEpId);
+  }
+
+  useEffect(() => {
+    if (expandedSeason === null && renderedSeason !== null) {
+      const animOff =
+        document.documentElement.getAttribute('data-animations') === 'off' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (animOff) {
+        setRenderedSeason(null);
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        setRenderedSeason(null);
+      }, 200);
+      return () => window.clearTimeout(timer);
+    }
+  }, [expandedSeason, renderedSeason]);
+
+  useEffect(() => {
+    if (expandedEpId === null && renderedEpId !== null) {
+      const animOff =
+        document.documentElement.getAttribute('data-animations') === 'off' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (animOff) {
+        setRenderedEpId(null);
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        setRenderedEpId(null);
+      }, 200);
+      return () => window.clearTimeout(timer);
+    }
+  }, [expandedEpId, renderedEpId]);
   const [epTracks, setEpTracks] = useState<MediaStreamRow[]>([]);
   const [hoveredSeason, setHoveredSeason] = useState<ShowSeasonAnalytics | null>(null);
   const [barMode, setBarMode] = useState<'codec' | 'quality'>('codec');
@@ -308,7 +349,10 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                 <tbody>
                   {seasons.map((s) => {
                     const isOpen = expandedSeason === s.season_num;
+                    const isSeasonRendered = renderedSeason === s.season_num;
+                    const isSeasonClosing = isSeasonRendered && !isOpen;
                     const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
+                    const sInfo = isSeasonRendered ? describeSeasonIssues(s) : null;
                     return (
                       <React.Fragment key={s.season_num}>
                         <tr
@@ -367,177 +411,194 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                             );
                           })}
                         </tr>
-                        {isOpen && (() => {
-                          const sInfo = describeSeasonIssues(s);
-                          return (
-                            <tr style={{ background: 'var(--season-note-bg)' }}>
-                              <td
-                                colSpan={matrixCols.length + 1}
-                                style={{
-                                  textAlign: 'left',
-                                  padding: '8px 26px',
-                                  color: sInfo.ok ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-primary)',
-                                  fontSize: 12,
-                                  whiteSpace: 'normal',
-                                }}
-                              >
-                                {sInfo.ok ? '✓ ' : '• '}
-                                {sInfo.text}
-                              </td>
-                            </tr>
-                          );
-                        })()}
-                        {isOpen &&
-                          seasonEps.map((ep) => {
-                            const epOpen = expandedEpId === ep.metadata_id;
-                            const issues = [
-                              ep.wrong_video ? '≠1 Video' : null,
-                              ep.check_tracks !== 'FALSE' ? 'Duplicate tracks' : null,
-                              ep.no_it_audio ? 'No IT audio' : null,
-                              ep.check_missingsub !== 'FALSE' ? 'No IT sub' : null,
-                              ep.en_sub_only ? 'EN sub only' : null,
-                            ].filter(Boolean);
-                            const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epTracks;
-                            const hasAnySub = visibleTracks.some((t) => t.track_type === 'subtitle');
+                        {isSeasonRendered && sInfo && (
+                          <tr className={`season-expand-row ${isSeasonClosing ? 'closing' : ''}`}>
+                            <td colSpan={matrixCols.length + 1} style={{ padding: 0, border: 'none' }}>
+                              <div className="row-expand-collapse">
+                                <div className="row-expand-inner">
+                                  <div
+                                    style={{
+                                      background: 'var(--season-note-bg)',
+                                      textAlign: 'left',
+                                      padding: '8px 26px',
+                                      color: sInfo.ok ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-primary)',
+                                      fontSize: 12,
+                                      whiteSpace: 'normal',
+                                      borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+                                    }}
+                                  >
+                                    {sInfo.ok ? '✓ ' : '• '}
+                                    {sInfo.text}
+                                  </div>
+                                  {seasonEps.map((ep) => {
+                                    const epOpen = expandedEpId === ep.metadata_id;
+                                    const epRendered = renderedEpId === ep.metadata_id;
+                                    const epClosing = epRendered && !epOpen;
+                                    const issues = [
+                                      ep.wrong_video ? '≠1 Video' : null,
+                                      ep.check_tracks !== 'FALSE' ? 'Duplicate tracks' : null,
+                                      ep.no_it_audio ? 'No IT audio' : null,
+                                      ep.check_missingsub !== 'FALSE' ? 'No IT sub' : null,
+                                      ep.en_sub_only ? 'EN sub only' : null,
+                                    ].filter(Boolean);
+                                    const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epTracks;
+                                    const hasAnySub = visibleTracks.some((t) => t.track_type === 'subtitle');
 
-                            return (
-                              <React.Fragment key={ep.metadata_id}>
-                                <tr
-                                  style={{ background: 'var(--ep-row-bg)', cursor: 'pointer' }}
-                                  onClick={() => toggleEpTracks(ep)}
-                                >
-                                  <td colSpan={matrixCols.length + 1} style={{ textAlign: 'left', paddingLeft: 26 }}>
-                                    <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
-                                      E{String(ep.ep_num).padStart(2, '0')}
-                                    </span>
-                                    <span>{ep.title}</span>
-                                    <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
-                                      {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {ep.video_codec}
-                                    </span>
-                                    {issues.length > 0 && (
-                                      <span style={{ color: 'var(--md-sys-color-error)', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
-                                        {issues.join(' · ')}
-                                      </span>
-                                    )}
-                                  </td>
-                                </tr>
-                                {epOpen && (
-                                  <tr className="ep-expand-row" style={{ background: 'var(--ep-detail-bg)' }}>
-                                    <td
-                                      colSpan={matrixCols.length + 1}
-                                      style={{
-                                        textAlign: 'left',
-                                        padding: '12px 16px',
-                                        whiteSpace: 'normal',
-                                        position: 'sticky',
-                                        left: 0,
-                                      }}
-                                    >
-                                      <div style={{ maxWidth: 'min(640px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                        <div className="diagnostic-box">
-                                          {describeEpisodeIssues(ep, visibleTracks).map((d, i) => (
-                                            <div key={i} className={`diagnostic-item ${d.severity}`}>
-                                              <span>{d.severity === 'ok' ? '✓' : '•'}</span>
-                                              <span>{d.text}</span>
-                                            </div>
-                                          ))}
-                                        </div>
-
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                                          <div className="check-grid">
-                                            <span className={`check-chip ${ep.wrong_video ? 'bad' : 'ok'}`}>
-                                              Video: {ep.wrong_video ? '≠ 1 track' : '1 track'}
+                                    return (
+                                      <div key={ep.metadata_id}>
+                                        <div
+                                          style={{
+                                            background: 'var(--ep-row-bg)',
+                                            cursor: 'pointer',
+                                            textAlign: 'left',
+                                            padding: '7px 14px 7px 26px',
+                                            borderBottom: '1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)',
+                                            whiteSpace: 'nowrap',
+                                          }}
+                                          onClick={() => toggleEpTracks(ep)}
+                                        >
+                                          <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
+                                            E{String(ep.ep_num).padStart(2, '0')}
+                                          </span>
+                                          <span>{ep.title}</span>
+                                          <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
+                                            {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {ep.video_codec}
+                                          </span>
+                                          {issues.length > 0 && (
+                                            <span style={{ color: 'var(--md-sys-color-error)', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
+                                              {issues.join(' · ')}
                                             </span>
-                                            <span className={`check-chip ${ep.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
-                                              {ep.check_tracks === 'FALSE' ? 'No duplicate tracks' : 'Duplicate tracks'}
-                                            </span>
-                                            <span className={`check-chip ${ep.no_it_audio || ep.check_missinglang === 'Missing lang' ? 'warn' : 'ok'}`}>
-                                              Audio:{' '}
-                                              {ep.no_it_audio
-                                                ? 'Original only (no Italian)'
-                                                : ep.check_missinglang === 'Missing lang'
-                                                  ? 'Italian only (missing original)'
-                                                  : 'Original + Italian'}
-                                            </span>
-                                            <span
-                                              className={`check-chip ${
-                                                !hasAnySub && visibleTracks.length > 0
-                                                  ? 'warn'
-                                                  : ep.check_missingsub === 'FALSE'
-                                                    ? 'ok'
-                                                    : ep.en_sub_only
-                                                      ? 'warn'
-                                                      : 'bad'
-                                              }`}
-                                            >
-                                              Subtitle:{' '}
-                                              {!hasAnySub && visibleTracks.length > 0
-                                                ? 'None'
-                                                : ep.check_missingsub === 'FALSE'
-                                                  ? 'Italian subtitle'
-                                                  : ep.en_sub_only
-                                                    ? 'English only'
-                                                    : 'Missing Italian subtitle'}
-                                            </span>
-                                          </div>
-
-                                          {plexServerId && (
-                                            <a
-                                              href={buildPlexUrl(ep.metadata_id, `${show.title} ${ep.title}`, plexServerId)}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="m3-plex-btn"
-                                              onClick={(e) => e.stopPropagation()}
-                                            >
-                                              <ExternalLink size={14} />
-                                              Open in Plex
-                                            </a>
                                           )}
                                         </div>
+                                        {epRendered && (
+                                          <div
+                                            className={`ep-expand-row ${epClosing ? 'closing' : ''}`}
+                                            style={{ background: 'var(--ep-detail-bg)' }}
+                                          >
+                                            <div className="row-expand-collapse">
+                                              <div className="row-expand-inner">
+                                                <div
+                                                  style={{
+                                                    textAlign: 'left',
+                                                    padding: '12px 16px',
+                                                    whiteSpace: 'normal',
+                                                    position: 'sticky',
+                                                    left: 0,
+                                                    borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+                                                  }}
+                                                >
+                                                  <div style={{ maxWidth: 'min(640px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                    <div className="diagnostic-box">
+                                                      {describeEpisodeIssues(ep, visibleTracks).map((d, i) => (
+                                                        <div key={i} className={`diagnostic-item ${d.severity}`}>
+                                                          <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+                                                          <span>{d.text}</span>
+                                                        </div>
+                                                      ))}
+                                                    </div>
 
-                                        <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)', wordBreak: 'break-all' }}>
-                                          {ep.file}
-                                        </div>
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                                                      <div className="check-grid">
+                                                        <span className={`check-chip ${ep.wrong_video ? 'bad' : 'ok'}`}>
+                                                          Video: {ep.wrong_video ? '≠ 1 track' : '1 track'}
+                                                        </span>
+                                                        <span className={`check-chip ${ep.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
+                                                          {ep.check_tracks === 'FALSE' ? 'No duplicate tracks' : 'Duplicate tracks'}
+                                                        </span>
+                                                        <span className={`check-chip ${ep.no_it_audio || ep.check_missinglang === 'Missing lang' ? 'warn' : 'ok'}`}>
+                                                          Audio:{' '}
+                                                          {ep.no_it_audio
+                                                            ? 'Original only (no Italian)'
+                                                            : ep.check_missinglang === 'Missing lang'
+                                                              ? 'Italian only (missing original)'
+                                                              : 'Original + Italian'}
+                                                        </span>
+                                                        <span
+                                                          className={`check-chip ${
+                                                            !hasAnySub && visibleTracks.length > 0
+                                                              ? 'warn'
+                                                              : ep.check_missingsub === 'FALSE'
+                                                                ? 'ok'
+                                                                : ep.en_sub_only
+                                                                  ? 'warn'
+                                                                  : 'bad'
+                                                          }`}
+                                                        >
+                                                          Subtitle:{' '}
+                                                          {!hasAnySub && visibleTracks.length > 0
+                                                            ? 'None'
+                                                            : ep.check_missingsub === 'FALSE'
+                                                              ? 'Italian subtitle'
+                                                              : ep.en_sub_only
+                                                                ? 'English only'
+                                                                : 'Missing Italian subtitle'}
+                                                        </span>
+                                                      </div>
 
-                                        {visibleTracks.length > 0 && (
-                                          <div style={{ overflowX: 'auto', width: '100%' }}>
-                                            <table className="mini-table">
-                                              <thead>
-                                                <tr>
-                                                  <th>ID</th>
-                                                  <th>TYPE</th>
-                                                  <th>LANGUAGE</th>
-                                                  <th>CODEC</th>
-                                                  <th>FORCED</th>
-                                                </tr>
-                                              </thead>
-                                              <tbody>
-                                                {visibleTracks.map((t) => (
-                                                  <tr key={`${t.index}-${t.track_type}`}>
-                                                    <td>{t.index}</td>
-                                                    <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
-                                                    <td>
-                                                      {t.track_type === 'video' ? (
-                                                        <span>{t.language || '—'}</span>
-                                                      ) : (
-                                                        t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
+                                                      {plexServerId && (
+                                                        <a
+                                                          href={buildPlexUrl(ep.metadata_id, `${show.title} ${ep.title}`, plexServerId)}
+                                                          target="_blank"
+                                                          rel="noopener noreferrer"
+                                                          className="m3-plex-btn"
+                                                          onClick={(e) => e.stopPropagation()}
+                                                        >
+                                                          <ExternalLink size={14} />
+                                                          Open in Plex
+                                                        </a>
                                                       )}
-                                                    </td>
-                                                    <td>{t.codec || '—'}</td>
-                                                    <td>{t.forced ? 'True' : 'False'}</td>
-                                                  </tr>
-                                                ))}
-                                              </tbody>
-                                            </table>
+                                                    </div>
+
+                                                    <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)', wordBreak: 'break-all' }}>
+                                                      {ep.file}
+                                                    </div>
+
+                                                    {visibleTracks.length > 0 && (
+                                                      <div style={{ overflowX: 'auto', width: '100%' }}>
+                                                        <table className="mini-table">
+                                                          <thead>
+                                                            <tr>
+                                                              <th>ID</th>
+                                                              <th>TYPE</th>
+                                                              <th>LANGUAGE</th>
+                                                              <th>CODEC</th>
+                                                              <th>FORCED</th>
+                                                            </tr>
+                                                          </thead>
+                                                          <tbody>
+                                                            {visibleTracks.map((t) => (
+                                                              <tr key={`${t.index}-${t.track_type}`}>
+                                                                <td>{t.index}</td>
+                                                                <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
+                                                                <td>
+                                                                  {t.track_type === 'video' ? (
+                                                                    <span>{t.language || '—'}</span>
+                                                                  ) : (
+                                                                    t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
+                                                                  )}
+                                                                </td>
+                                                                <td>{t.codec || '—'}</td>
+                                                                <td>{t.forced ? 'True' : 'False'}</td>
+                                                              </tr>
+                                                            ))}
+                                                          </tbody>
+                                                        </table>
+                                                      </div>
+                                                    )}
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            </div>
                                           </div>
                                         )}
                                       </div>
-                                    </td>
-                                  </tr>
-                                )}
-                              </React.Fragment>
-                            );
-                          })}
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
                       </React.Fragment>
                     );
                   })}
