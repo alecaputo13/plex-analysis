@@ -44,6 +44,32 @@ export function VirtualTable<T>({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportH, setViewportH] = useState(600);
   const [scrollbarW, setScrollbarW] = useState(0);
+  const [closingKey, setClosingKey] = useState<string | number | null>(null);
+  const prevExpandedKeyRef = useRef<string | number | null>(expandedRowKey ?? null);
+
+  useEffect(() => {
+    const prev = prevExpandedKeyRef.current;
+    const curr = expandedRowKey ?? null;
+    prevExpandedKeyRef.current = curr;
+
+    if (prev !== null && curr === null) {
+      const animOff =
+        document.documentElement.getAttribute('data-animations') === 'off' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (animOff) {
+        setClosingKey(null);
+        return;
+      }
+      setClosingKey(prev);
+      const timer = window.setTimeout(() => {
+        setClosingKey((cur) => (cur === prev ? null : cur));
+      }, 150);
+      return () => window.clearTimeout(timer);
+    }
+    if (curr !== null) {
+      setClosingKey(null);
+    }
+  }, [expandedRowKey]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -150,6 +176,7 @@ export function VirtualTable<T>({
                 {visibleRows.map((row) => {
                   const k = rowKey(row);
                   const isExpanded = expandedRowKey !== null && expandedRowKey === k;
+                  const isClosing = !isExpanded && closingKey !== null && closingKey === k;
                   return (
                     <React.Fragment key={k}>
                       <tr
@@ -162,8 +189,8 @@ export function VirtualTable<T>({
                           </td>
                         ))}
                       </tr>
-                      {isExpanded && renderExpandedRow && (
-                        <tr className="inline-tracks-row">
+                      {(isExpanded || isClosing) && renderExpandedRow && (
+                        <tr className={`inline-tracks-row ${isClosing ? 'closing' : ''}`}>
                           <td colSpan={columns.length}>{renderExpandedRow(row)}</td>
                         </tr>
                       )}

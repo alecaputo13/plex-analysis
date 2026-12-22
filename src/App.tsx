@@ -67,7 +67,9 @@ import {
 import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
 
-function runViewTransition(update: () => void): void {
+type ViewTransitionKind = 'tab' | 'forward' | 'backward';
+
+function runViewTransition(update: () => void, type: ViewTransitionKind = 'tab'): void {
   const prefersReduced =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -75,12 +77,23 @@ function runViewTransition(update: () => void): void {
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-animations') === 'off';
   const doc = document as Document & {
-    startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    startViewTransition?: (
+      arg: (() => void) | { update: () => void; types?: string[] }
+    ) => { finished: Promise<void> };
   };
   if (!prefersReduced && !animationsDisabled && typeof doc.startViewTransition === 'function') {
-    doc.startViewTransition(() => {
-      flushSync(update);
-    });
+    try {
+      doc.startViewTransition({
+        update: () => {
+          flushSync(update);
+        },
+        types: [type],
+      });
+    } catch {
+      doc.startViewTransition(() => {
+        flushSync(update);
+      });
+    }
   } else {
     update();
   }
@@ -284,15 +297,18 @@ export default function App() {
       }
     } else {
       const sh = tvShows.find((row) => row.metadata_id === notif.itemId);
-      runViewTransition(() => {
-        setPage('tv');
-        if (sh) {
-          setActiveShow(sh);
-        } else {
-          setActiveShow(null);
-          setSearch(notif.itemTitle);
-        }
-      });
+      runViewTransition(
+        () => {
+          setPage('tv');
+          if (sh) {
+            setActiveShow(sh);
+          } else {
+            setActiveShow(null);
+            setSearch(notif.itemTitle);
+          }
+        },
+        sh ? 'forward' : 'tab'
+      );
     }
   }
 
@@ -1463,7 +1479,7 @@ export default function App() {
                 setReturnToRequestId(reqId || null);
                 setPage('tv');
                 setActiveShow(sh);
-              });
+              }, 'forward');
             }}
             focusedRequestId={focusedRequestId}
             onClearFocusedRequest={() => setFocusedRequestId(null)}
@@ -1479,7 +1495,7 @@ export default function App() {
                 setReturnToRequestId(null);
                 setPage('tv');
                 setActiveShow(sh);
-              });
+              }, 'forward');
             }}
             notificationBell={
               user && canWriteNotes ? (
@@ -1506,7 +1522,7 @@ export default function App() {
                 } else {
                   setActiveShow(null);
                 }
-              });
+              }, 'backward');
             }}
             notes={notesByKey.get(`show:${activeShow.metadata_id}`) || []}
             user={user}
@@ -1703,7 +1719,7 @@ export default function App() {
                 sortKey={sortKey}
                 sortDir={sortDir}
                 onSort={handleSort}
-                onRowClick={(s) => runViewTransition(() => setActiveShow(s))}
+                onRowClick={(s) => runViewTransition(() => setActiveShow(s), 'forward')}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>

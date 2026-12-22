@@ -77,8 +77,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         )}
       </button>
 
-      {open && (
-        <div className="notif-popover" role="dialog" aria-label="Notifications">
+      <div className="notif-popover" role="dialog" aria-label="Notifications" hidden={!open}>
           <div className="notif-popover-header">
             <span>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</span>
             {unreadCount > 0 && (
@@ -206,8 +205,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
               })}
             </div>
           )}
-        </div>
-      )}
+      </div>
     </div>
   );
 };

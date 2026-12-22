@@ -330,6 +330,30 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     persistedRequestsState.sortDir = sortDir;
   }, [search, expandedSections, extraFilters, priorityFilters, platformFilters, assigneeFilters, sortKey, sortDir]);
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
+  const [closingReqId, setClosingReqId] = useState<string | null>(null);
+  const prevExpandedReqRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const prev = prevExpandedReqRef.current;
+    prevExpandedReqRef.current = expandedReqId;
+    if (prev !== null && expandedReqId === null) {
+      const animOff =
+        document.documentElement.getAttribute('data-animations') === 'off' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (animOff) {
+        setClosingReqId(null);
+        return;
+      }
+      setClosingReqId(prev);
+      const timer = window.setTimeout(() => {
+        setClosingReqId((cur) => (cur === prev ? null : cur));
+      }, 150);
+      return () => window.clearTimeout(timer);
+    }
+    if (expandedReqId !== null) {
+      setClosingReqId(null);
+    }
+  }, [expandedReqId]);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<RequestStatus | null>(null);
@@ -2059,6 +2083,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         <tbody>
                           {rows.map((r) => {
                             const isRowExpanded = expandedReqId === r.id;
+                            const isRowClosing = !isRowExpanded && closingReqId === r.id;
                             const isDragging = draggingReqId === r.id;
                             return (
                               <React.Fragment key={r.id}>
@@ -2087,8 +2112,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                                     </td>
                                   ))}
                                 </tr>
-                                {isRowExpanded && (
-                                  <tr className="req-expanded-row">
+                                {(isRowExpanded || isRowClosing) && (
+                                  <tr className={`req-expanded-row ${isRowClosing ? 'closing' : ''}`}>
                                     <td colSpan={columns.length}>{renderExpandedRequest(r)}</td>
                                   </tr>
                                 )}
