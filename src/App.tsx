@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Check,
   Clock,
@@ -65,6 +66,22 @@ import {
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
+
+function runViewTransition(update: () => void): void {
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+  };
+  if (!prefersReduced && typeof doc.startViewTransition === 'function') {
+    doc.startViewTransition(() => {
+      flushSync(update);
+    });
+  } else {
+    update();
+  }
+}
 
 function qualityBadgeClass(res: string): string {
   switch (res) {
@@ -230,40 +247,48 @@ export default function App() {
 
   function handleSelectNotification(notif: AppNotification) {
     if (notif.itemType === 'request') {
-      setPage('requests');
-      setActiveShow(null);
-      if (notif.requestId) {
-        setFocusedRequestId(notif.requestId);
-      }
+      runViewTransition(() => {
+        setPage('requests');
+        setActiveShow(null);
+        if (notif.requestId) {
+          setFocusedRequestId(notif.requestId);
+        }
+      });
       return;
     }
     if (notif.itemType === 'movie') {
       const m = movies.find((row) => row.metadata_id === notif.itemId);
-      setPage('movies');
-      setActiveShow(null);
-      setSelectedSlice(null);
-      setMovieFilters(new Set());
+      runViewTransition(() => {
+        setPage('movies');
+        setActiveShow(null);
+        setSelectedSlice(null);
+        setMovieFilters(new Set());
+        if (m) {
+          setSearch(m.tmdb_id || m.title);
+          const key = `${m.metadata_id}-${m.file}`;
+          setExpandedRowKey(key);
+          setInlineTracks([]);
+          setLoadingTracks(true);
+        } else {
+          setSearch(notif.itemTitle);
+        }
+      });
       if (m) {
-        setSearch(m.tmdb_id || m.title);
-        const key = `${m.metadata_id}-${m.file}`;
-        setExpandedRowKey(key);
-        setInlineTracks([]);
-        setLoadingTracks(true);
         fetchMediaTracks(m.metadata_id)
           .then((tracks) => setInlineTracks(tracks))
           .finally(() => setLoadingTracks(false));
-      } else {
-        setSearch(notif.itemTitle);
       }
     } else {
       const sh = tvShows.find((row) => row.metadata_id === notif.itemId);
-      setPage('tv');
-      if (sh) {
-        setActiveShow(sh);
-      } else {
-        setActiveShow(null);
-        setSearch(notif.itemTitle);
-      }
+      runViewTransition(() => {
+        setPage('tv');
+        if (sh) {
+          setActiveShow(sh);
+        } else {
+          setActiveShow(null);
+          setSearch(notif.itemTitle);
+        }
+      });
     }
   }
 
@@ -510,13 +535,16 @@ export default function App() {
 
   function switchPage(next: PageType) {
     if (next === page && !activeShow) return;
-    setPage(next);
-    setActiveShow(null);
-    setExpandedRowKey(null);
-    setSelectedSlice(null);
-    setSearch('');
-    setSortKey(next === 'movies' ? 'title' : 'size_gb');
-    setSortDir(next === 'movies' ? 'asc' : 'desc');
+    runViewTransition(() => {
+      setReturnToRequestId(null);
+      setPage(next);
+      setActiveShow(null);
+      setExpandedRowKey(null);
+      setSelectedSlice(null);
+      setSearch('');
+      setSortKey(next === 'movies' ? 'title' : 'size_gb');
+      setSortDir(next === 'movies' ? 'asc' : 'desc');
+    });
   }
 
   function handleSort(key: string) {
@@ -1414,9 +1442,11 @@ export default function App() {
             notifications={notifications}
             onSelectNotification={handleSelectNotification}
             onOpenShow={(sh, reqId) => {
-              setReturnToRequestId(reqId || null);
-              setPage('tv');
-              setActiveShow(sh);
+              runViewTransition(() => {
+                setReturnToRequestId(reqId || null);
+                setPage('tv');
+                setActiveShow(sh);
+              });
             }}
             focusedRequestId={focusedRequestId}
             onClearFocusedRequest={() => setFocusedRequestId(null)}
@@ -1428,9 +1458,11 @@ export default function App() {
             tvShows={tvShows}
             plexServerId={plexServerId}
             onOpenShow={(sh) => {
-              setReturnToRequestId(null);
-              setPage('tv');
-              setActiveShow(sh);
+              runViewTransition(() => {
+                setReturnToRequestId(null);
+                setPage('tv');
+                setActiveShow(sh);
+              });
             }}
             notificationBell={
               user && canWriteNotes ? (
@@ -1447,15 +1479,17 @@ export default function App() {
             show={activeShow}
             plexServerId={plexServerId}
             onBack={() => {
-              if (returnToRequestId) {
-                const reqId = returnToRequestId;
-                setReturnToRequestId(null);
-                setActiveShow(null);
-                setFocusedRequestId(reqId);
-                setPage('requests');
-              } else {
-                setActiveShow(null);
-              }
+              runViewTransition(() => {
+                if (returnToRequestId) {
+                  const reqId = returnToRequestId;
+                  setReturnToRequestId(null);
+                  setActiveShow(null);
+                  setFocusedRequestId(reqId);
+                  setPage('requests');
+                } else {
+                  setActiveShow(null);
+                }
+              });
             }}
             notes={notesByKey.get(`show:${activeShow.metadata_id}`) || []}
             user={user}
@@ -1652,7 +1686,7 @@ export default function App() {
                 sortKey={sortKey}
                 sortDir={sortDir}
                 onSort={handleSort}
-                onRowClick={(s) => setActiveShow(s)}
+                onRowClick={(s) => runViewTransition(() => setActiveShow(s))}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>

@@ -3357,3 +3357,139 @@ dialog.m3-native-dialog::backdrop {
     max-height: 440px;
   }
 }
+
+/* ============================================================
+   Smooth View Transitions & Fast Compositor Entry Animations
+   ============================================================ */
+
+.m3-nav-rail {
+  view-transition-name: nav-rail;
+}
+
+.m3-main {
+  view-transition-name: main-content;
+}
+
+.req-fab-dock {
+  view-transition-name: req-fab-dock;
+}
+
+@keyframes m3-view-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -5px;
+  }
+}
+
+@keyframes m3-view-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+::view-transition-old(main-content) {
+  animation: m3-view-out 135ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+::view-transition-new(main-content) {
+  animation: m3-view-in 175ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+::view-transition-old(nav-rail),
+::view-transition-new(nav-rail),
+::view-transition-old(req-fab-dock),
+::view-transition-new(req-fab-dock) {
+  animation-duration: 140ms;
+}
+
+/* Expanding table rows (Movies, H.265, Requests, Episodes), sections & popovers */
+.inline-tracks-row > td > *,
+.req-expanded-row > td > *,
+.ep-expand-row > td > *,
+.req-section-body,
+.notif-popover {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 165ms cubic-bezier(0.2, 0, 0, 1),
+    translate 165ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@starting-style {
+  .inline-tracks-row > td > *,
+  .req-expanded-row > td > *,
+  .ep-expand-row > td > *,
+  .req-section-body,
+  .notif-popover {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+/* Native <dialog> modal entry */
+dialog.m3-native-dialog[open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  transition:
+    opacity 170ms cubic-bezier(0.2, 0, 0, 1),
+    scale 170ms cubic-bezier(0.2, 0, 0, 1),
+    translate 170ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+dialog.m3-native-dialog::backdrop {
+  opacity: 1;
+  transition: opacity 170ms ease-out;
+}
+
+@starting-style {
+  dialog.m3-native-dialog[open] {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 8px;
+  }
+  dialog.m3-native-dialog::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .inline-tracks-row > td > *,
+  .req-expanded-row > td > *,
+  .ep-expand-row > td > *,
+  .req-section-body,
+  .notif-popover,
+  dialog.m3-native-dialog[open] {
+    translate: none;
+    scale: 1;
+    transition-duration: 90ms;
+  }
+
+  @starting-style {
+    .inline-tracks-row > td > *,
+    .req-expanded-row > td > *,
+    .ep-expand-row > td > *,
+    .req-section-body,
+    .notif-popover,
+    dialog.m3-native-dialog[open] {
+      translate: none;
+      scale: 1;
+    }
+  }
+}

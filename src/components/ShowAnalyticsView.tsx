@@ -422,7 +422,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                   </td>
                                 </tr>
                                 {epOpen && (
-                                  <tr style={{ background: 'var(--ep-detail-bg)' }}>
+                                  <tr className="ep-expand-row" style={{ background: 'var(--ep-detail-bg)' }}>
                                     <td
                                       colSpan={matrixCols.length + 1}
                                       style={{
