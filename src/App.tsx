@@ -628,48 +628,59 @@ export default function App() {
   }
 
   function handleMovieSort(key: string) {
-    if (movieSortKey === key) {
-      setMovieSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setMovieSortKey(key);
-      setMovieSortDir(['size_gb', 'added_at', 'year'].includes(key) ? 'desc' : 'asc');
-    }
+    runFilterTransition(() => {
+      if (movieSortKey === key) {
+        setMovieSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setMovieSortKey(key);
+        setMovieSortDir(['size_gb', 'added_at', 'year'].includes(key) ? 'desc' : 'asc');
+      }
+    });
   }
 
   function handleTvSort(key: string) {
-    if (tvSortKey === key) {
-      setTvSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setTvSortKey(key);
-      setTvSortDir(
-        ['size_gb', 'avg_ep_gb', 'added_at', 'year', 'episodes', 'seasons'].includes(key) ? 'desc' : 'asc'
-      );
-    }
+    runFilterTransition(() => {
+      if (tvSortKey === key) {
+        setTvSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setTvSortKey(key);
+        setTvSortDir(
+          ['size_gb', 'avg_ep_gb', 'added_at', 'year', 'episodes', 'seasons'].includes(key) ? 'desc' : 'asc'
+        );
+      }
+    });
   }
 
   function toggleMovieFilter(k: MovieFilterKey) {
-    setMovieFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
-      return next;
+    runFilterTransition(() => {
+      setMovieFilters((prev) => {
+        const next = new Set(prev);
+        if (next.has(k)) next.delete(k);
+        else next.add(k);
+        return next;
+      });
     });
   }
 
   function toggleTvFilter(k: TvFilterKey) {
-    setTvFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
-      return next;
+    runFilterTransition(() => {
+      setTvFilters((prev) => {
+        const next = new Set(prev);
+        if (next.has(k)) next.delete(k);
+        else next.add(k);
+        return next;
+      });
     });
   }
 
   function clearAllFilters() {
-    setSearch('');
-    setSelectedSlice(null);
-    setMovieFilters(new Set());
-    setTvFilters(new Set());
+    runFilterTransition(() => {
+      setSearch('');
+      setAppliedSearch('');
+      setSelectedSlice(null);
+      setMovieFilters(new Set());
+      setTvFilters(new Set());
+    });
   }
 
   function handleMovieRowClick(m: MovieRow) {
@@ -1706,7 +1717,7 @@ export default function App() {
                 mode={breakdownMode}
                 onModeChange={setBreakdownMode}
                 selectedSlice={selectedSlice}
-                onSelectSlice={setSelectedSlice}
+                onSelectSlice={(slice) => runFilterTransition(() => setSelectedSlice(slice))}
               />
               <CumulativeSizeChart items={page === 'movies' ? moviesSliceFiltered : tvSliceFiltered} />
             </section>

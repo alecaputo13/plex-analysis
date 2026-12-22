@@ -998,29 +998,35 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }, [requests, extraFilters, priorityFilters, platformFilters, assigneeFilters, appliedSearch, sortKey, sortDir, allProfiles]);
 
   function toggleAssigneeFilter(key: string) {
-    setAssigneeFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
+    runFilterTransition(() => {
+      setAssigneeFilters((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
     });
   }
 
   function togglePriorityFilter(p: RequestPriority) {
-    setPriorityFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(p)) next.delete(p);
-      else next.add(p);
-      return next;
+    runFilterTransition(() => {
+      setPriorityFilters((prev) => {
+        const next = new Set(prev);
+        if (next.has(p)) next.delete(p);
+        else next.add(p);
+        return next;
+      });
     });
   }
 
   function togglePlatformFilter(p: StreamingPlatform) {
-    setPlatformFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(p)) next.delete(p);
-      else next.add(p);
-      return next;
+    runFilterTransition(() => {
+      setPlatformFilters((prev) => {
+        const next = new Set(prev);
+        if (next.has(p)) next.delete(p);
+        else next.add(p);
+        return next;
+      });
     });
   }
 
@@ -1034,20 +1040,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }
 
   function toggleExtraFilter(k: RequestExtraFilter) {
-    setExtraFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
-      return next;
+    runFilterTransition(() => {
+      setExtraFilters((prev) => {
+        const next = new Set(prev);
+        if (next.has(k)) next.delete(k);
+        else next.add(k);
+        return next;
+      });
     });
   }
 
   function handleSort(key: string) {
-    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else {
-      setSortKey(key);
-      setSortDir(key === 'title' ? 'asc' : 'desc');
-    }
+    runFilterTransition(() => {
+      if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+      else {
+        setSortKey(key);
+        setSortDir(key === 'title' ? 'asc' : 'desc');
+      }
+    });
   }
 
   const columns: ColumnDef<MediaRequest>[] = useMemo(
@@ -2090,11 +2100,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             type="button"
             className="m3-text-btn"
             onClick={() => {
-              setSearch('');
-              setExtraFilters(new Set());
-              setPriorityFilters(new Set());
-              setPlatformFilters(new Set());
-              setAssigneeFilters(new Set());
+              runFilterTransition(() => {
+                setSearch('');
+                setAppliedSearch('');
+                setExtraFilters(new Set());
+                setPriorityFilters(new Set());
+                setPlatformFilters(new Set());
+                setAssigneeFilters(new Set());
+              });
             }}
           >
             <X size={14} /> Reset filters

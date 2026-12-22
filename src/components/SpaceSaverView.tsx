@@ -156,11 +156,13 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   }, [rankedMovies, appliedSearch, onlyTopPicks, onlyHeavyEps, onlyHighBitrate, sortKey, sortDir]);
 
   function handleSort(key: string) {
-    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else {
-      setSortKey(key);
-      setSortDir(key === 'title' ? 'asc' : 'desc');
-    }
+    runFilterTransition(() => {
+      if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+      else {
+        setSortKey(key);
+        setSortDir(key === 'title' ? 'asc' : 'desc');
+      }
+    });
   }
 
   const tvCols: ColumnDef<RankedTvCandidate>[] = useMemo(
@@ -364,24 +366,24 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           </button>
         </div>
 
-        <button type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => setOnlyTopPicks((v) => !v)}>
+        <button type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyTopPicks((v) => !v))}>
           {onlyTopPicks && <Check size={14} />}
           Top Picks Only
         </button>
 
-        <button type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => setOnlyHeavyEps((v) => !v)}>
+        <button type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHeavyEps((v) => !v))}>
           {onlyHeavyEps && <Check size={14} />}
           {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
         </button>
 
         {tab === 'tv' && (
-          <button type="button" className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`} onClick={() => setOnlyAllH264((v) => !v)}>
+          <button type="button" className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyAllH264((v) => !v))}>
             {onlyAllH264 && <Check size={14} />}
             100% H.264
           </button>
         )}
 
-        <button type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => setOnlyHighBitrate((v) => !v)}>
+        <button type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHighBitrate((v) => !v))}>
           {onlyHighBitrate && <Check size={14} />}
           {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
         </button>
