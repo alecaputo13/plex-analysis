@@ -182,6 +182,7 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 export default function App() {
   const isMobile = useIsMobile();
   const [page, setPage] = useState<PageType>('movies');
+  const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
   const [meta, setMeta] = useState<DbMeta | null>(null);
   const [movies, setMovies] = useState<MovieRow[]>([]);
   const [tvShows, setTvShows] = useState<TvShowRow[]>([]);
@@ -609,6 +610,7 @@ export default function App() {
   }
 
   function switchPage(next: PageType) {
+    setNavBounce((prev) => ({ kind: next, seq: (prev?.seq ?? 0) + 1 }));
     if (next === page && !activeShow) return;
     runViewTransition(() => {
       setReturnToRequestId(null);
@@ -1399,7 +1401,12 @@ export default function App() {
             onClick={() => switchPage('movies')}
           >
             <span className="m3-rail-indicator">
-              <NavRailIcon kind="movies" active={page === 'movies'} />
+              <span
+                key={navBounce?.kind === 'movies' ? `movies-${navBounce.seq}` : 'movies'}
+                className={`m3-rail-icon-wrap ${navBounce?.kind === 'movies' ? 'anim-movies' : ''}`}
+              >
+                <NavRailIcon kind="movies" active={page === 'movies'} />
+              </span>
             </span>
             <span className="m3-rail-label">Movies</span>
           </button>
@@ -1410,7 +1417,12 @@ export default function App() {
             onClick={() => switchPage('tv')}
           >
             <span className="m3-rail-indicator">
-              <NavRailIcon kind="tv" active={page === 'tv'} />
+              <span
+                key={navBounce?.kind === 'tv' ? `tv-${navBounce.seq}` : 'tv'}
+                className={`m3-rail-icon-wrap ${navBounce?.kind === 'tv' ? 'anim-tv' : ''}`}
+              >
+                <NavRailIcon kind="tv" active={page === 'tv'} />
+              </span>
             </span>
             <span className="m3-rail-label">TV Shows</span>
           </button>
@@ -1421,7 +1433,12 @@ export default function App() {
             onClick={() => switchPage('optimizer')}
           >
             <span className="m3-rail-indicator">
-              <NavRailIcon kind="optimizer" active={page === 'optimizer'} />
+              <span
+                key={navBounce?.kind === 'optimizer' ? `optimizer-${navBounce.seq}` : 'optimizer'}
+                className={`m3-rail-icon-wrap ${navBounce?.kind === 'optimizer' ? 'anim-optimizer' : ''}`}
+              >
+                <NavRailIcon kind="optimizer" active={page === 'optimizer'} />
+              </span>
             </span>
             <span className="m3-rail-label">H.265</span>
           </button>
@@ -1432,7 +1449,12 @@ export default function App() {
             onClick={() => switchPage('requests')}
           >
             <span className="m3-rail-indicator">
-              <NavRailIcon kind="requests" active={page === 'requests'} />
+              <span
+                key={navBounce?.kind === 'requests' ? `requests-${navBounce.seq}` : 'requests'}
+                className={`m3-rail-icon-wrap ${navBounce?.kind === 'requests' ? 'anim-requests' : ''}`}
+              >
+                <NavRailIcon kind="requests" active={page === 'requests'} />
+              </span>
             </span>
             <span className="m3-rail-label">Requests</span>
           </button>
@@ -1445,29 +1467,34 @@ export default function App() {
           title={user ? `Settings (${user.displayName || user.email})` : 'Settings'}
         >
           <span className="m3-rail-indicator">
-            {user ? (
-              user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || 'Profile'}
-                  width={22}
-                  height={22}
-                  referrerPolicy="no-referrer"
-                  style={{
-                    borderRadius: '50%',
-                    objectFit: 'cover',
-                    display: 'block',
-                    boxShadow: page === 'settings' ? '0 0 0 1.5px var(--md-sys-color-primary)' : undefined,
-                  }}
-                />
+            <span
+              key={navBounce?.kind === 'settings' ? `settings-${navBounce.seq}` : 'settings'}
+              className={`m3-rail-icon-wrap ${navBounce?.kind === 'settings' ? (user ? 'anim-avatar' : 'anim-settings') : ''}`}
+            >
+              {user ? (
+                user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Profile'}
+                    width={22}
+                    height={22}
+                    referrerPolicy="no-referrer"
+                    style={{
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      display: 'block',
+                      boxShadow: page === 'settings' ? '0 0 0 1.5px var(--md-sys-color-primary)' : undefined,
+                    }}
+                  />
+                ) : (
+                  <span className="note-avatar-fallback" style={{ width: 22, height: 22, fontSize: 11 }}>
+                    {(user.displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
+                  </span>
+                )
               ) : (
-                <span className="note-avatar-fallback" style={{ width: 22, height: 22, fontSize: 11 }}>
-                  {(user.displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
-                </span>
-              )
-            ) : (
-              <NavRailIcon kind="settings" active={page === 'settings'} />
-            )}
+                <NavRailIcon kind="settings" active={page === 'settings'} />
+              )}
+            </span>
           </span>
           <span className="m3-rail-label">Settings</span>
         </button>

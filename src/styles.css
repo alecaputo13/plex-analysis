@@ -3712,7 +3712,82 @@ dialog.m3-native-dialog[open]::backdrop {
   }
 }
 
+/* Navbar icon click micro-animations (play once and return to idle) */
+.m3-rail-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes nav-icon-movies {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.2) rotate(-9deg); }
+  70% { transform: scale(0.94) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes nav-icon-tv {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.2) rotate(8deg); }
+  70% { transform: scale(0.95) rotate(-4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes nav-icon-optimizer {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.24) rotate(18deg); }
+  75% { transform: scale(0.94) rotate(-6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes nav-icon-requests {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-3px) scale(1.18); }
+  70% { transform: translateY(1.5px) scale(0.95); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes nav-icon-settings {
+  0% { transform: rotate(0deg) scale(1); }
+  55% { transform: rotate(95deg) scale(1.14); }
+  100% { transform: rotate(90deg) scale(1); }
+}
+
+@keyframes nav-icon-avatar {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.18); }
+  75% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.m3-rail-icon-wrap.anim-movies {
+  animation: nav-icon-movies 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.m3-rail-icon-wrap.anim-tv {
+  animation: nav-icon-tv 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.m3-rail-icon-wrap.anim-optimizer {
+  animation: nav-icon-optimizer 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.m3-rail-icon-wrap.anim-requests {
+  animation: nav-icon-requests 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.m3-rail-icon-wrap.anim-settings {
+  animation: nav-icon-settings 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.m3-rail-icon-wrap.anim-avatar {
+  animation: nav-icon-avatar 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* Disable entry animations when user turns off Animations in Settings */
+[data-animations='off'] .m3-rail-icon-wrap {
+  animation: none !important;
+}
 [data-animations='off'] .row-expand-collapse,
 [data-animations='off'] .ep-expand-row > td > *,
 [data-animations='off'] .req-section-body,
@@ -3728,7 +3803,8 @@ dialog.m3-native-dialog[open]::backdrop {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-new(*),
+  .m3-rail-icon-wrap {
     animation: none !important;
   }
 
