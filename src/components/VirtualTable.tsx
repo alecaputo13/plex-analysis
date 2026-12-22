@@ -92,6 +92,11 @@ export function VirtualTable<T>({
   const visibleCount = Math.ceil(viewportH / ROW_HEIGHT) + OVERSCAN * 2;
   const endIdx = Math.min(rows.length, startIdx + visibleCount);
 
+  // Only rows fully inside the visible scroll viewport participate in View Transitions,
+  // so overscanned rows never escape .table-scroll clipping into the top layer.
+  const inViewStart = Math.ceil(scrollTop / ROW_HEIGHT);
+  const inViewEnd = Math.floor((scrollTop + viewportH) / ROW_HEIGHT);
+
   const visibleRows = rows.slice(startIdx, endIdx);
   const padTop = startIdx * ROW_HEIGHT;
   const padBottom = Math.max(0, (rows.length - endIdx) * ROW_HEIGHT);
@@ -172,13 +177,15 @@ export function VirtualTable<T>({
                 )}
                 {(() => {
                   const usedVtNames = new Set<string>();
-                  return visibleRows.map((row) => {
+                  return visibleRows.map((row, localIdx) => {
+                    const absIdx = startIdx + localIdx;
+                    const isInView = absIdx >= inViewStart && absIdx < inViewEnd;
                     const k = rowKey(row);
                     const isExpanded = (expandedRowKey ?? null) !== null && expandedRowKey === k;
                     const isRendered = renderedExpandedKey !== null && renderedExpandedKey === k;
                     const isClosing = isRendered && !isExpanded;
-                    const candidateVt = toVtRowName('vt-r', k);
-                    const vtName = usedVtNames.has(candidateVt) ? undefined : candidateVt;
+                    const candidateVt = isInView ? toVtRowName('vt-r', k) : undefined;
+                    const vtName = candidateVt && !usedVtNames.has(candidateVt) ? candidateVt : undefined;
                     if (vtName) usedVtNames.add(vtName);
                     return (
                       <React.Fragment key={k}>
