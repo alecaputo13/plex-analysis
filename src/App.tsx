@@ -227,6 +227,7 @@ export default function App() {
   const [allRequests, setAllRequests] = useState<MediaRequest[]>([]);
   const [focusedRequestId, setFocusedRequestId] = useState<string | null>(null);
   const [returnToRequestId, setReturnToRequestId] = useState<string | null>(null);
+  const [returnToPage, setReturnToPage] = useState<PageType | null>(null);
   const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
@@ -625,6 +626,7 @@ export default function App() {
     if (next === page && !activeShow) return;
     runViewTransition(() => {
       setReturnToRequestId(null);
+      setReturnToPage(null);
       setPage(next);
       setActiveShow(null);
       setExpandedRowKey(null);
@@ -1571,6 +1573,7 @@ export default function App() {
             onOpenShow={(sh, reqId) => {
               runViewTransition(() => {
                 setReturnToRequestId(reqId || null);
+                setReturnToPage('requests');
                 setPage('tv');
                 setActiveShow(sh);
               }, 'forward');
@@ -1587,6 +1590,7 @@ export default function App() {
             onOpenShow={(sh) => {
               runViewTransition(() => {
                 setReturnToRequestId(null);
+                setReturnToPage('optimizer');
                 setPage('tv');
                 setActiveShow(sh);
               }, 'forward');
@@ -1610,9 +1614,15 @@ export default function App() {
                 if (returnToRequestId) {
                   const reqId = returnToRequestId;
                   setReturnToRequestId(null);
+                  setReturnToPage(null);
                   setActiveShow(null);
                   setFocusedRequestId(reqId);
                   setPage('requests');
+                } else if (returnToPage) {
+                  const dest = returnToPage;
+                  setReturnToPage(null);
+                  setActiveShow(null);
+                  setPage(dest);
                 } else {
                   setActiveShow(null);
                 }
