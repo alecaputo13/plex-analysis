@@ -560,6 +560,9 @@ export function subscribeToAllRequests(
             authorEmail: String(data.authorEmail || ''),
             authorName: String(data.authorName || 'User'),
             authorPhoto: String(data.authorPhoto || ''),
+            assigneeEmail: String(data.assigneeEmail || '').toLowerCase(),
+            assigneeName: String(data.assigneeName || ''),
+            assigneePhoto: String(data.assigneePhoto || ''),
             createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
             updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
           };
@@ -599,6 +602,9 @@ export async function createMediaRequest(
     authorEmail: email,
     authorName,
     authorPhoto,
+    assigneeEmail: '',
+    assigneeName: '',
+    assigneePhoto: '',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -650,15 +656,7 @@ export async function updateMediaRequestStatus(params: {
   const { request, nextStatus, allProfiles, user } = params;
   if (request.status === nextStatus) return;
 
-  await updateDoc(doc(db, 'requests', request.id), {
-    status: nextStatus,
-    updatedAt: serverTimestamp(),
-  });
-
   const senderEmail = (user.email || '').toLowerCase();
-  const ownerEmail = (request.authorEmail || '').toLowerCase();
-  if (!senderEmail || !ownerEmail || senderEmail === ownerEmail) return;
-
   const myProfile = allProfiles.find((p) => p.email === senderEmail);
   const senderName = (
     myProfile?.username ||
@@ -667,6 +665,24 @@ export async function updateMediaRequestStatus(params: {
     'User'
   ).slice(0, 100);
   const senderPhoto = (user.photoURL || '').slice(0, 500);
+
+  const updatePayload: Record<string, unknown> = {
+    status: nextStatus,
+    updatedAt: serverTimestamp(),
+  };
+
+  // Moving to IN_PROGRESS or DONE automatically assigns the request to the acting user;
+  // moving back to OPEN or ARCHIVED preserves whatever assignee is already set.
+  if (nextStatus === 'IN_PROGRESS' || nextStatus === 'DONE') {
+    updatePayload.assigneeEmail = senderEmail;
+    updatePayload.assigneeName = senderName;
+    updatePayload.assigneePhoto = senderPhoto;
+  }
+
+  await updateDoc(doc(db, 'requests', request.id), updatePayload);
+
+  const ownerEmail = (request.authorEmail || '').toLowerCase();
+  if (!senderEmail || !ownerEmail || senderEmail === ownerEmail) return;
 
   await addDoc(collection(db, 'notifications'), {
     recipientEmail: ownerEmail,
@@ -683,6 +699,30 @@ export async function updateMediaRequestStatus(params: {
     read: false,
     createdAt: serverTimestamp(),
   }).catch(() => {});
+}
+
+export async function updateMediaRequestAssignee(
+  requestId: string,
+  profile: UserProfile | null
+): Promise<void> {
+  if (!profile) {
+    await updateDoc(doc(db, 'requests', requestId), {
+      assigneeEmail: '',
+      assigneeName: '',
+      assigneePhoto: '',
+      updatedAt: serverTimestamp(),
+    });
+    return;
+  }
+  const email = profile.email.toLowerCase();
+  const name = (profile.username || profile.displayName || email.split('@')[0] || 'User').slice(0, 100);
+  const photo = (profile.photoURL || '').slice(0, 500);
+  await updateDoc(doc(db, 'requests', requestId), {
+    assigneeEmail: email,
+    assigneeName: name,
+    assigneePhoto: photo,
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function deleteMediaRequest(requestId: string): Promise<void> {

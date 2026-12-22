@@ -249,6 +249,9 @@ export interface MediaRequest {
   authorEmail: string;
   authorName: string;
   authorPhoto: string;
+  assigneeEmail: string;
+  assigneeName: string;
+  assigneePhoto: string;
   createdAt: Date | null;
   updatedAt: Date | null;
 }

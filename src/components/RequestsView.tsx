@@ -24,6 +24,7 @@ import {
   Trash2,
   Tv,
   Upload,
+  UserX,
   X,
   Zap,
 } from 'lucide-react';
@@ -55,6 +56,7 @@ import {
   MediaRequestInput,
   resolveUserDisplayName,
   updateMediaRequest,
+  updateMediaRequestAssignee,
   updateMediaRequestStatus,
   UserProfile,
 } from '../utils/firebase';
@@ -247,6 +249,7 @@ const persistedRequestsState: {
   extraFilters: RequestExtraFilter[];
   priorityFilters: RequestPriority[];
   platformFilters: StreamingPlatform[];
+  assigneeFilters: string[];
   sortKey: string;
   sortDir: 'asc' | 'desc';
 } = {
@@ -255,6 +258,7 @@ const persistedRequestsState: {
   extraFilters: [],
   priorityFilters: [],
   platformFilters: [],
+  assigneeFilters: [],
   sortKey: 'createdAt',
   sortDir: 'asc',
 };
@@ -309,6 +313,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [platformFilters, setPlatformFilters] = useState<Set<StreamingPlatform>>(
     () => new Set<StreamingPlatform>(persistedRequestsState.platformFilters)
   );
+  const [assigneeFilters, setAssigneeFilters] = useState<Set<string>>(
+    () => new Set<string>(persistedRequestsState.assigneeFilters)
+  );
   const [sortKey, setSortKey] = useState<string>(() => persistedRequestsState.sortKey);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>(() => persistedRequestsState.sortDir);
 
@@ -318,9 +325,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     persistedRequestsState.extraFilters = Array.from(extraFilters);
     persistedRequestsState.priorityFilters = Array.from(priorityFilters);
     persistedRequestsState.platformFilters = Array.from(platformFilters);
+    persistedRequestsState.assigneeFilters = Array.from(assigneeFilters);
     persistedRequestsState.sortKey = sortKey;
     persistedRequestsState.sortDir = sortDir;
-  }, [search, expandedSections, extraFilters, priorityFilters, platformFilters, sortKey, sortDir]);
+  }, [search, expandedSections, extraFilters, priorityFilters, platformFilters, assigneeFilters, sortKey, sortDir]);
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
@@ -403,6 +411,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (platformFilters.size > 0 && !platformFilters.has(target.platform)) {
       setPlatformFilters(new Set());
     }
+    const targetAssigneeKey = target.assigneeEmail ? target.assigneeEmail.toLowerCase() : 'unassigned';
+    if (assigneeFilters.size > 0 && !assigneeFilters.has(targetAssigneeKey)) {
+      setAssigneeFilters(new Set());
+    }
     const q = search.trim().toLowerCase();
     if (q) {
       const displayAuthor = resolveUserDisplayName(target.authorEmail, target.authorName, allProfiles);
@@ -414,7 +426,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     pendingScrollReqRef.current = target.id;
     setExpandedReqId(target.id);
     onClearFocusedRequest();
-  }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, search, allProfiles]);
+  }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, allProfiles]);
 
   // Snap the focused request into view after its section & details render (no scroll animation)
   useEffect(() => {
@@ -727,6 +739,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       medium: 0,
       low: 0,
     };
+    const byAssignee: Record<string, number> = {};
+    let unassigned = 0;
     const c = {
       open: 0,
       inProgress: 0,
@@ -741,6 +755,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       replaceAll: 0,
       byPlatform,
       byPriority,
+      byAssignee,
+      unassigned: 0,
     };
     for (const r of requests) {
       if (r.status === 'OPEN' || r.status === 'IN_PROGRESS') {
@@ -762,7 +778,14 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       if (r.platform !== 'none') {
         c.byPlatform[r.platform]++;
       }
+      if (r.assigneeEmail) {
+        const ae = r.assigneeEmail.toLowerCase();
+        byAssignee[ae] = (byAssignee[ae] || 0) + 1;
+      } else {
+        unassigned++;
+      }
     }
+    c.unassigned = unassigned;
     return c;
   }, [requests]);
 
@@ -777,10 +800,17 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       if (extraFilters.has('replace') && !extraFilters.has('new_upload') && r.action !== 'replace') return false;
       if (priorityFilters.size > 0 && !priorityFilters.has(r.priority)) return false;
       if (platformFilters.size > 0 && !platformFilters.has(r.platform)) return false;
+      if (assigneeFilters.size > 0) {
+        const aKey = r.assigneeEmail ? r.assigneeEmail.toLowerCase() : 'unassigned';
+        if (!assigneeFilters.has(aKey)) return false;
+      }
 
       if (q) {
         const displayAuthor = resolveUserDisplayName(r.authorEmail, r.authorName, allProfiles);
-        const hay = `${r.title} ${PLATFORM_LABELS[r.platform]} ${r.languages.join(' ')} ${displayAuthor} ${r.authorName} ${r.tmdbId}`.toLowerCase();
+        const displayAssignee = r.assigneeEmail
+          ? resolveUserDisplayName(r.assigneeEmail, r.assigneeName, allProfiles)
+          : '';
+        const hay = `${r.title} ${PLATFORM_LABELS[r.platform]} ${r.languages.join(' ')} ${displayAuthor} ${r.authorName} ${displayAssignee} ${r.tmdbId}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -804,6 +834,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           const nb = resolveUserDisplayName(b.authorEmail, b.authorName, allProfiles);
           return na.localeCompare(nb, undefined, { sensitivity: 'base' }) * dir;
         }
+        case 'assignee': {
+          const aa = a.assigneeEmail
+            ? resolveUserDisplayName(a.assigneeEmail, a.assigneeName, allProfiles)
+            : '';
+          const ab = b.assigneeEmail
+            ? resolveUserDisplayName(b.assigneeEmail, b.assigneeName, allProfiles)
+            : '';
+          return aa.localeCompare(ab, undefined, { sensitivity: 'base' }) * dir;
+        }
         default: {
           const ta = a.createdAt?.getTime() ?? 0;
           const tb = b.createdAt?.getTime() ?? 0;
@@ -822,7 +861,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       grouped[r.status].push(r);
     }
     return grouped;
-  }, [requests, extraFilters, priorityFilters, platformFilters, search, sortKey, sortDir, allProfiles]);
+  }, [requests, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, sortKey, sortDir, allProfiles]);
+
+  function toggleAssigneeFilter(key: string) {
+    setAssigneeFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   function togglePriorityFilter(p: RequestPriority) {
     setPriorityFilters((prev) => {
@@ -972,7 +1020,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'TITLE',
-              width: '27%',
+              width: '23%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
@@ -1088,12 +1136,45 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'authorName',
               label: 'BY',
-              width: '9%',
+              width: '7%',
               render: (r) => (
                 <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
                   {resolveUserDisplayName(r.authorEmail, r.authorName, allProfiles)}
                 </span>
               ),
+            },
+            {
+              key: 'assignee',
+              label: 'ASSIGNEE',
+              width: '6%',
+              render: (r) => {
+                if (!r.assigneeEmail) {
+                  return (
+                    <span
+                      style={{ color: 'var(--md-sys-color-on-surface-variant)', opacity: 0.45, fontSize: 12 }}
+                      title="Unassigned"
+                    >
+                      —
+                    </span>
+                  );
+                }
+                const prof = allProfiles.find((p) => p.email === r.assigneeEmail.toLowerCase());
+                const photo = prof?.photoURL || r.assigneePhoto;
+                const displayName = resolveUserDisplayName(r.assigneeEmail, r.assigneeName || r.assigneeEmail, allProfiles);
+                return photo ? (
+                  <img
+                    src={photo}
+                    alt={displayName}
+                    title={`Assigned to ${displayName}`}
+                    referrerPolicy="no-referrer"
+                    className="req-assignee-avatar"
+                  />
+                ) : (
+                  <span className="req-assignee-fallback" title={`Assigned to ${displayName}`}>
+                    {(displayName[0] || 'U').toUpperCase()}
+                  </span>
+                );
+              },
             },
             {
               key: 'createdAt',
@@ -1441,6 +1522,63 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 </span>
               );
             })}
+
+            {user && canWrite ? (
+              <div className="req-assignee-picker" role="group" aria-label="Assign request">
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 4 }}>
+                  Assignee:
+                </span>
+                <button
+                  type="button"
+                  className={`req-assignee-pill ${!req.assigneeEmail ? 'active' : ''}`}
+                  onClick={() => updateMediaRequestAssignee(req.id, null)}
+                >
+                  <UserX size={12} />
+                  <span>None</span>
+                </button>
+                {allProfiles.map((prof) => {
+                  const active = req.assigneeEmail.toLowerCase() === prof.email.toLowerCase();
+                  const label = prof.username || prof.displayName || prof.email.split('@')[0];
+                  return (
+                    <button
+                      key={prof.email}
+                      type="button"
+                      className={`req-assignee-pill ${active ? 'active' : ''}`}
+                      onClick={() => updateMediaRequestAssignee(req.id, prof)}
+                    >
+                      {prof.photoURL ? (
+                        <img
+                          src={prof.photoURL}
+                          alt=""
+                          width={15}
+                          height={15}
+                          referrerPolicy="no-referrer"
+                          style={{ borderRadius: '50%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <span className="note-avatar-fallback" style={{ width: 15, height: 15, fontSize: 9 }}>
+                          {(label[0] || 'U').toUpperCase()}
+                        </span>
+                      )}
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : req.assigneeEmail ? (
+              <span
+                className="check-chip"
+                style={{
+                  background: 'var(--md-sys-color-surface-container-high)',
+                  color: 'var(--md-sys-color-on-surface)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                Assignee: {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
+              </span>
+            ) : null}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1654,7 +1792,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     search.trim().length > 0 ||
     extraFilters.size > 0 ||
     priorityFilters.size > 0 ||
-    platformFilters.size > 0;
+    platformFilters.size > 0 ||
+    assigneeFilters.size > 0;
 
   return (
     <>
@@ -1775,6 +1914,53 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           );
         })}
 
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+
+        <button
+          type="button"
+          className={`m3-chip ${assigneeFilters.has('unassigned') ? 'selected' : ''}`}
+          onClick={() => toggleAssigneeFilter('unassigned')}
+        >
+          <span className="m3-chip-icon">
+            {assigneeFilters.has('unassigned') ? <Check size={13} /> : <UserX size={13} />}
+          </span>
+          <span>Unassigned</span>
+          <span className="m3-chip-count">{counts.unassigned}</span>
+        </button>
+
+        {allProfiles.map((prof) => {
+          const emailKey = prof.email.toLowerCase();
+          const active = assigneeFilters.has(emailKey);
+          const label = prof.username || prof.displayName || prof.email.split('@')[0];
+          return (
+            <button
+              key={emailKey}
+              type="button"
+              className={`m3-chip ${active ? 'selected' : ''}`}
+              onClick={() => toggleAssigneeFilter(emailKey)}
+            >
+              <span className="m3-chip-icon">
+                {active ? (
+                  <Check size={13} />
+                ) : prof.photoURL ? (
+                  <img
+                    src={prof.photoURL}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="m3-chip-avatar"
+                  />
+                ) : (
+                  <span className="note-avatar-fallback" style={{ width: 14, height: 14, fontSize: 8.5 }}>
+                    {(label[0] || 'U').toUpperCase()}
+                  </span>
+                )}
+              </span>
+              <span>{label}</span>
+              <span className="m3-chip-count">{counts.byAssignee[emailKey] || 0}</span>
+            </button>
+          );
+        })}
+
         {hasNonDefaultFilters && (
           <button
             type="button"
@@ -1784,6 +1970,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               setExtraFilters(new Set());
               setPriorityFilters(new Set());
               setPlatformFilters(new Set());
+              setAssigneeFilters(new Set());
             }}
           >
             <X size={14} /> Reset filters

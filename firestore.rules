@@ -12,30 +12,33 @@ rules_version = '2';
 // Collection: requests
 // Document ID: {requestId} (auto-generated)
 // Access: Publicly readable (media requests visible to all visitors).
-//         Create restricted to verified allowlisted users (initial status 'OPEN').
+//         Create restricted to verified allowlisted users (initial status 'OPEN', unassigned).
 //         Update restricted to verified allowlisted users:
-//           (a) Any allowlisted user may update ['status', 'updatedAt'] only.
+//           (a) Any allowlisted user may update a subset of ['status', 'assigneeEmail', 'assigneeName', 'assigneePhoto', 'updatedAt'].
 //           (b) Request author or admin may perform a full edit (preserving immutable fields).
 //         Delete restricted to verified allowlisted request author or admin.
-// Fields (all required, no extraneous fields allowed):
-//   - mediaType:   string    (immutable, enum: 'movie' | 'show')
-//   - title:       string    (1..200 chars)
-//   - platform:    string    (enum: 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'raiplay' | 'none')
-//   - platformUrl: string    (<= 1000 chars; if platform == 'none': '' or valid http/https URL;
-//                             if platform != 'none': 8..1000 chars and valid http/https URL)
-//   - tmdbUrl:     string    (0..500 chars, '' or valid http/https URL)
-//   - tmdbId:      string    (0..32 chars, '' or digits ^[0-9]+$)
-//   - priority:    string    (enum: 'low' | 'medium' | 'high')
-//   - languages:   list      (1..2 items, each string 2..8 chars)
-//   - action:      string    (enum: 'new' | 'replace')
-//   - seasons:     list      (size == 0 when mediaType == 'movie'; 1..31 items for seasons 0..30 when mediaType == 'show')
-//   - status:      string    (enum: 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'ARCHIVED'; 'OPEN' on create)
-//   - authorUid:   string    (immutable, 1..128 chars, == request.auth.uid on create)
-//   - authorEmail: string    (immutable, 3..320 chars, lowercase == auth token email on create)
-//   - authorName:  string    (1..100 chars)
-//   - authorPhoto: string    (0..500 chars, '' or valid http/https URL)
-//   - createdAt:   timestamp (immutable, == request.time on create)
-//   - updatedAt:   timestamp (== request.time on create and update)
+// Fields (no extraneous fields allowed):
+//   - mediaType:     string    (required, immutable, enum: 'movie' | 'show')
+//   - title:         string    (required, 1..200 chars)
+//   - platform:      string    (required, enum: 'netflix' | 'prime' | 'apple' | 'disney' | 'nowtv' | 'raiplay' | 'none')
+//   - platformUrl:   string    (required, <= 1000 chars; if platform == 'none': '' or valid http/https URL;
+//                               if platform != 'none': 8..1000 chars and valid http/https URL)
+//   - tmdbUrl:       string    (required, 0..500 chars, '' or valid http/https URL)
+//   - tmdbId:        string    (required, 0..32 chars, '' or digits ^[0-9]+$)
+//   - priority:      string    (required, enum: 'low' | 'medium' | 'high')
+//   - languages:     list      (required, 1..2 items, each string 2..8 chars)
+//   - action:        string    (required, enum: 'new' | 'replace')
+//   - seasons:       list      (required, size == 0 when mediaType == 'movie'; 1..31 items for seasons 0..30 when mediaType == 'show')
+//   - status:        string    (required, enum: 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'ARCHIVED'; 'OPEN' on create)
+//   - authorUid:     string    (required, immutable, 1..128 chars, == request.auth.uid on create)
+//   - authorEmail:   string    (required, immutable, 3..320 chars, lowercase == auth token email on create)
+//   - authorName:    string    (required, 1..100 chars)
+//   - authorPhoto:   string    (required, 0..500 chars, '' or valid http/https URL)
+//   - assigneeEmail: string    (optional, 0..320 chars; '' if present on create)
+//   - assigneeName:  string    (optional, 0..100 chars; '' if present on create)
+//   - assigneePhoto: string    (optional, 0..500 chars, '' or valid http/https URL; '' if present on create)
+//   - createdAt:     timestamp (required, immutable, == request.time on create)
+//   - updatedAt:     timestamp (required, == request.time on create and update)
 //
 // Collection: notes
 // Document ID: {noteId} (auto-generated)
@@ -161,8 +164,46 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
+    function isValidAssigneeFields(data) {
+      return (!('assigneeEmail' in data) || (
+               data.assigneeEmail is string &&
+               data.assigneeEmail.size() <= 320
+             )) &&
+             (!('assigneeName' in data) || (
+               data.assigneeName is string &&
+               data.assigneeName.size() <= 100
+             )) &&
+             (!('assigneePhoto' in data) || (
+               data.assigneePhoto is string &&
+               data.assigneePhoto.size() <= 500 &&
+               (data.assigneePhoto == '' || isValidUrl(data.assigneePhoto))
+             ));
+    }
+
     function isValidRequestData(data) {
       let requestFields = [
+        'mediaType',
+        'title',
+        'platform',
+        'platformUrl',
+        'tmdbUrl',
+        'tmdbId',
+        'priority',
+        'languages',
+        'action',
+        'seasons',
+        'status',
+        'authorUid',
+        'authorEmail',
+        'authorName',
+        'authorPhoto',
+        'assigneeEmail',
+        'assigneeName',
+        'assigneePhoto',
+        'createdAt',
+        'updatedAt'
+      ];
+      let requiredFields = [
         'mediaType',
         'title',
         'platform',
@@ -182,7 +223,7 @@ service cloud.firestore {
         'updatedAt'
       ];
       return hasOnlyAllowedFields(requestFields) &&
-             hasRequiredFields(requestFields) &&
+             hasRequiredFields(requiredFields) &&
              data.mediaType is string &&
              data.mediaType in ['movie', 'show'] &&
              data.title is string &&
@@ -239,6 +280,7 @@ service cloud.firestore {
              data.authorPhoto is string &&
              data.authorPhoto.size() <= 500 &&
              (data.authorPhoto == '' || isValidUrl(data.authorPhoto)) &&
+             isValidAssigneeFields(data) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
@@ -302,6 +344,7 @@ service cloud.firestore {
              data.authorPhoto is string &&
              data.authorPhoto.size() <= 500 &&
              (data.authorPhoto == '' || isValidUrl(data.authorPhoto)) &&
+             isValidAssigneeFields(data) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
     }
@@ -474,13 +517,23 @@ service cloud.firestore {
                        request.resource.data.status == 'OPEN' &&
                        request.resource.data.authorUid == request.auth.uid &&
                        request.resource.data.authorEmail.lower() == request.auth.token.email.lower() &&
+                       (!('assigneeEmail' in request.resource.data) || request.resource.data.assigneeEmail == '') &&
+                       (!('assigneeName' in request.resource.data) || request.resource.data.assigneeName == '') &&
+                       (!('assigneePhoto' in request.resource.data) || request.resource.data.assigneePhoto == '') &&
                        request.resource.data.createdAt == request.time;
 
       allow update: if isAllowedUser() && (
                        (
-                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                           'status',
+                           'assigneeEmail',
+                           'assigneeName',
+                           'assigneePhoto',
+                           'updatedAt'
+                         ]) &&
                          request.resource.data.status is string &&
                          request.resource.data.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
+                         isValidAssigneeFields(request.resource.data) &&
                          request.resource.data.updatedAt is timestamp &&
                          request.resource.data.updatedAt == request.time
                        ) ||
