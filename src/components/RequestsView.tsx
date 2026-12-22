@@ -232,6 +232,12 @@ const PLATFORM_FILTER_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; labe
   { value: 'raiplay', label: 'RaiPlay', dotColor: '#4f46e5' },
 ];
 
+const PRIORITY_FILTER_OPTIONS: { value: RequestPriority; label: string }[] = [
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+];
+
 type RequestExtraFilter = 'movies' | 'shows' | 'new_upload' | 'replace';
 
 // Persist Requests tab filters, sorting, and section open/close state across tab switches
@@ -239,6 +245,7 @@ const persistedRequestsState: {
   search: string;
   expandedSections: RequestStatus[];
   extraFilters: RequestExtraFilter[];
+  priorityFilters: RequestPriority[];
   platformFilters: StreamingPlatform[];
   sortKey: string;
   sortDir: 'asc' | 'desc';
@@ -246,6 +253,7 @@ const persistedRequestsState: {
   search: '',
   expandedSections: ['OPEN', 'IN_PROGRESS'],
   extraFilters: [],
+  priorityFilters: [],
   platformFilters: [],
   sortKey: 'createdAt',
   sortDir: 'asc',
@@ -295,6 +303,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(
     () => new Set<RequestExtraFilter>(persistedRequestsState.extraFilters)
   );
+  const [priorityFilters, setPriorityFilters] = useState<Set<RequestPriority>>(
+    () => new Set<RequestPriority>(persistedRequestsState.priorityFilters)
+  );
   const [platformFilters, setPlatformFilters] = useState<Set<StreamingPlatform>>(
     () => new Set<StreamingPlatform>(persistedRequestsState.platformFilters)
   );
@@ -305,10 +316,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     persistedRequestsState.search = search;
     persistedRequestsState.expandedSections = Array.from(expandedSections);
     persistedRequestsState.extraFilters = Array.from(extraFilters);
+    persistedRequestsState.priorityFilters = Array.from(priorityFilters);
     persistedRequestsState.platformFilters = Array.from(platformFilters);
     persistedRequestsState.sortKey = sortKey;
     persistedRequestsState.sortDir = sortDir;
-  }, [search, expandedSections, extraFilters, platformFilters, sortKey, sortDir]);
+  }, [search, expandedSections, extraFilters, priorityFilters, platformFilters, sortKey, sortDir]);
   const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
@@ -376,6 +388,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       return next;
     });
     setExtraFilters(new Set());
+    setPriorityFilters(new Set());
     setPlatformFilters(new Set());
     setSearch('');
     pendingScrollReqRef.current = target.id;
@@ -688,6 +701,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       nowtv: 0,
       raiplay: 0,
     };
+    const byPriority: Record<RequestPriority, number> = {
+      high: 0,
+      medium: 0,
+      low: 0,
+    };
     const c = {
       open: 0,
       inProgress: 0,
@@ -701,6 +719,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       newUploadAll: 0,
       replaceAll: 0,
       byPlatform,
+      byPriority,
     };
     for (const r of requests) {
       if (r.status === 'OPEN' || r.status === 'IN_PROGRESS') {
@@ -718,6 +737,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       else c.shows++;
       if (r.action === 'replace') c.replaceAll++;
       else c.newUploadAll++;
+      c.byPriority[r.priority]++;
       if (r.platform !== 'none') {
         c.byPlatform[r.platform]++;
       }
@@ -734,6 +754,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       if (extraFilters.has('shows') && !extraFilters.has('movies') && r.mediaType !== 'show') return false;
       if (extraFilters.has('new_upload') && !extraFilters.has('replace') && r.action !== 'new') return false;
       if (extraFilters.has('replace') && !extraFilters.has('new_upload') && r.action !== 'replace') return false;
+      if (priorityFilters.size > 0 && !priorityFilters.has(r.priority)) return false;
       if (platformFilters.size > 0 && !platformFilters.has(r.platform)) return false;
 
       if (q) {
@@ -780,7 +801,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       grouped[r.status].push(r);
     }
     return grouped;
-  }, [requests, extraFilters, platformFilters, search, sortKey, sortDir, allProfiles]);
+  }, [requests, extraFilters, priorityFilters, platformFilters, search, sortKey, sortDir, allProfiles]);
+
+  function togglePriorityFilter(p: RequestPriority) {
+    setPriorityFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(p)) next.delete(p);
+      else next.add(p);
+      return next;
+    });
+  }
 
   function togglePlatformFilter(p: StreamingPlatform) {
     setPlatformFilters((prev) => {
@@ -1597,7 +1627,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }
 
   const hasNonDefaultFilters =
-    search.trim().length > 0 || extraFilters.size > 0 || platformFilters.size > 0;
+    search.trim().length > 0 ||
+    extraFilters.size > 0 ||
+    priorityFilters.size > 0 ||
+    platformFilters.size > 0;
 
   return (
     <>
@@ -1630,12 +1663,33 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
       </header>
 
-      {/* Attribute & Streaming Platform Filter Chips */}
+      {/* Attribute, Priority & Streaming Platform Filter Chips */}
       <section className="m3-chips-bar">
         {(
           [
             { key: 'movies', label: 'Movies', count: counts.movies },
             { key: 'shows', label: 'TV Shows', count: counts.shows },
+          ] as { key: RequestExtraFilter; label: string; count: number }[]
+        ).map((chip) => {
+          const active = extraFilters.has(chip.key);
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              className={`m3-chip ${active ? 'selected' : ''}`}
+              onClick={() => toggleExtraFilter(chip.key)}
+            >
+              {active && <Check size={14} />}
+              <span>{chip.label}</span>
+              <span className="m3-chip-count">{chip.count}</span>
+            </button>
+          );
+        })}
+
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+
+        {(
+          [
             { key: 'new_upload', label: 'New Upload', count: counts.newUploadAll },
             { key: 'replace', label: 'Replace', count: counts.replaceAll },
           ] as { key: RequestExtraFilter; label: string; count: number }[]
@@ -1651,6 +1705,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {active && <Check size={14} />}
               <span>{chip.label}</span>
               <span className="m3-chip-count">{chip.count}</span>
+            </button>
+          );
+        })}
+
+        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px' }} />
+
+        {PRIORITY_FILTER_OPTIONS.map((opt) => {
+          const active = priorityFilters.has(opt.value);
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              className={`m3-chip ${active ? 'selected' : ''}`}
+              onClick={() => togglePriorityFilter(opt.value)}
+            >
+              {active ? <Check size={14} /> : renderPriorityIcon(opt.value, 13)}
+              <span>{opt.label}</span>
+              <span className="m3-chip-count">{counts.byPriority[opt.value]}</span>
             </button>
           );
         })}
@@ -1684,6 +1756,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             onClick={() => {
               setSearch('');
               setExtraFilters(new Set());
+              setPriorityFilters(new Set());
               setPlatformFilters(new Set());
             }}
           >
