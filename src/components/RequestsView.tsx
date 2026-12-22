@@ -1020,7 +1020,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {
               key: 'title',
               label: 'TITLE',
-              width: '23%',
+              width: '30%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
@@ -1130,16 +1130,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 <span className={`req-prio-badge ${r.priority}`}>
                   {renderPriorityIcon(r.priority, 11)}
                   {r.priority}
-                </span>
-              ),
-            },
-            {
-              key: 'authorName',
-              label: 'BY',
-              width: '7%',
-              render: (r) => (
-                <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
-                  {resolveUserDisplayName(r.authorEmail, r.authorName, allProfiles)}
                 </span>
               ),
             },
