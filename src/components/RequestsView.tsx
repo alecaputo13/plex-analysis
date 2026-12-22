@@ -376,7 +376,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     return map;
   }, [tvShows]);
 
-  // Handle jumping to a specific request from a Notification click
+  // Handle jumping to a specific request from a Notification click or Back from Show Analytics
   useEffect(() => {
     if (!focusedRequestId) return;
     const target = requests.find((r) => r.id === focusedRequestId);
@@ -387,16 +387,36 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       next.add(target.status);
       return next;
     });
-    setExtraFilters(new Set());
-    setPriorityFilters(new Set());
-    setPlatformFilters(new Set());
-    setSearch('');
+    // Only clear filters that would actually hide the target request
+    const hiddenByType =
+      (extraFilters.has('movies') && !extraFilters.has('shows') && target.mediaType !== 'movie') ||
+      (extraFilters.has('shows') && !extraFilters.has('movies') && target.mediaType !== 'show');
+    const hiddenByAction =
+      (extraFilters.has('new_upload') && !extraFilters.has('replace') && target.action !== 'new') ||
+      (extraFilters.has('replace') && !extraFilters.has('new_upload') && target.action !== 'replace');
+    if (hiddenByType || hiddenByAction) {
+      setExtraFilters(new Set());
+    }
+    if (priorityFilters.size > 0 && !priorityFilters.has(target.priority)) {
+      setPriorityFilters(new Set());
+    }
+    if (platformFilters.size > 0 && !platformFilters.has(target.platform)) {
+      setPlatformFilters(new Set());
+    }
+    const q = search.trim().toLowerCase();
+    if (q) {
+      const displayAuthor = resolveUserDisplayName(target.authorEmail, target.authorName, allProfiles);
+      const hay = `${target.title} ${PLATFORM_LABELS[target.platform]} ${target.languages.join(' ')} ${displayAuthor} ${target.authorName} ${target.tmdbId}`.toLowerCase();
+      if (!hay.includes(q)) {
+        setSearch('');
+      }
+    }
     pendingScrollReqRef.current = target.id;
     setExpandedReqId(target.id);
     onClearFocusedRequest();
-  }, [focusedRequestId, requests, onClearFocusedRequest]);
+  }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, search, allProfiles]);
 
-  // Smoothly scroll the focused request into view after its section & details render
+  // Snap the focused request into view after its section & details render (no scroll animation)
   useEffect(() => {
     const id = pendingScrollReqRef.current;
     if (!id || expandedReqId !== id) return;
@@ -406,7 +426,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         if (cancelled) return;
         const el = document.getElementById(`req-row-${id}`);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.scrollIntoView({ behavior: 'instant', block: 'start' });
           pendingScrollReqRef.current = null;
         }
       });
