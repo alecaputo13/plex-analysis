@@ -6,7 +6,6 @@ import {
   deleteMediaNote,
   dispatchNoteNotifications,
   getProfileHandle,
-  isAdminUser,
   MediaNote,
   resolveUserDisplayName,
   updateMediaNote,
@@ -298,8 +297,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
             const isSingle = group.items.length === 1;
             const singleNote = isSingle ? group.items[0] : null;
             const singleIsAuthor = Boolean(singleNote && user && canWrite && singleNote.authorUid === user.uid);
-            const singleCanDelete =
-              singleIsAuthor || Boolean(singleNote && user && canWrite && isAdminUser(user));
+            const singleCanDelete = singleIsAuthor;
             const singleIsEditing = Boolean(singleNote && editingId === singleNote.id);
 
             return (
@@ -397,7 +395,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                   <div className="note-group-entries">
                     {group.items.map((n, idx) => {
                       const isAuthor = Boolean(user && canWrite && n.authorUid === user.uid);
-                      const canDelete = isAuthor || Boolean(user && canWrite && isAdminUser(user));
+                      const canDelete = isAuthor;
                       const isEditing = editingId === n.id;
 
                       return (

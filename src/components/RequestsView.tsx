@@ -52,7 +52,6 @@ import {
   deleteMediaRequest,
   dispatchNoteNotifications,
   getProfileHandle,
-  isAdminUser,
   MediaNote,
   MediaRequestInput,
   resolveUserDisplayName,
@@ -1614,7 +1613,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }
 
   function renderExpandedRequest(req: MediaRequest) {
-    const isOwnerOrAdmin = Boolean(user && canWrite && (req.authorUid === user.uid || isAdminUser(user)));
+    const isOwner = Boolean(user && canWrite && req.authorUid === user.uid);
     const matchedMovie = req.mediaType === 'movie' && req.tmdbId ? moviesByTmdb.get(req.tmdbId)?.[0] : undefined;
     const matchedShow = req.mediaType === 'show' && req.tmdbId ? showsByTmdb.get(req.tmdbId) : undefined;
     const matchedPlexId = matchedMovie?.metadata_id ?? matchedShow?.metadata_id;
@@ -1787,7 +1786,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </a>
             )}
 
-            {isOwnerOrAdmin && (
+            {isOwner && (
               <>
                 <button type="button" className="m3-tonal-btn" onClick={() => openEditDialog(req)}>
                   <Pencil size={13} />

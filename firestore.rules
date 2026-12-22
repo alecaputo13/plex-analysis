@@ -15,8 +15,8 @@ rules_version = '2';
 //         Create restricted to verified allowlisted users (initial status 'OPEN', unassigned).
 //         Update restricted to verified allowlisted users:
 //           (a) Any allowlisted user may update a subset of ['status', 'assigneeEmail', 'assigneeName', 'assigneePhoto', 'updatedAt'].
-//           (b) Request author or admin may perform a full edit (preserving immutable fields).
-//         Delete restricted to verified allowlisted request author or admin.
+//           (b) Request author may perform a full edit (preserving immutable fields).
+//         Delete restricted to verified allowlisted request author.
 // Fields (no extraneous fields allowed):
 //   - mediaType:     string    (required, immutable, enum: 'movie' | 'show')
 //   - title:         string    (required, 1..200 chars)
@@ -43,7 +43,7 @@ rules_version = '2';
 // Collection: notes
 // Document ID: {noteId} (auto-generated)
 // Access: Publicly readable (movie, TV show, and request notes visible to all visitors).
-//         Create/update/delete restricted to verified allowlisted users.
+//         Create restricted to verified allowlisted users; update/delete restricted to verified allowlisted note author.
 // Fields (no extraneous fields allowed):
 //   - itemType:    string    (required, immutable, enum: 'movie' | 'show' | 'request')
 //   - itemId:      int       (required, immutable, > 0 for 'movie'/'show'; == 0 for 'request')
@@ -132,11 +132,6 @@ service cloud.firestore {
         ] ||
         exists(/databases/$(database)/documents/allowed_users/$(request.auth.token.email.lower()))
       );
-    }
-
-    function isAdmin() {
-      return isAllowedUser() &&
-             request.auth.token.email.lower() == 'alecaputo97@hotmail.it';
     }
 
     function isNoteOwner() {
@@ -549,7 +544,7 @@ service cloud.firestore {
                          request.resource.data.updatedAt == request.time
                        ) ||
                        (
-                         (resource.data.authorUid == request.auth.uid || isAdmin()) &&
+                         resource.data.authorUid == request.auth.uid &&
                          isValidRequestData(request.resource.data) &&
                          request.resource.data.authorUid == resource.data.authorUid &&
                          request.resource.data.authorEmail == resource.data.authorEmail &&
@@ -559,7 +554,7 @@ service cloud.firestore {
                      );
 
       allow delete: if isAllowedUser() &&
-                       (resource.data.authorUid == request.auth.uid || isAdmin());
+                       resource.data.authorUid == request.auth.uid;
     }
 
     match /notes/{noteId} {
@@ -592,7 +587,7 @@ service cloud.firestore {
                        request.resource.data.updatedAt == request.time;
 
       allow delete: if isAllowedUser() &&
-                       (isNoteOwner() || isAdmin());
+                       isNoteOwner();
     }
 
     match /user_settings/{uid} {
