@@ -11,6 +11,7 @@ interface SpaceSaverViewProps {
   tvShows: TvShowRow[];
   plexServerId: string;
   onOpenShow: (show: TvShowRow) => void;
+  notificationBell?: React.ReactNode;
 }
 
 type CandidateTab = 'tv' | 'movies';
@@ -36,6 +37,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   tvShows,
   plexServerId,
   onOpenShow,
+  notificationBell,
 }) => {
   const isMobile = useIsMobile();
   const [tab, setTab] = useState<CandidateTab>('tv');
@@ -282,6 +284,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               </button>
             ))}
           </div>
+          {notificationBell}
         </div>
       </header>
 

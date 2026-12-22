@@ -15,6 +15,7 @@ interface ShowAnalyticsViewProps {
   user: AuthUser | null;
   canWriteNotes: boolean;
   allProfiles: UserProfile[];
+  notificationBell?: React.ReactNode;
 }
 
 const CODEC_COLORS: Record<string, string> = {
@@ -56,6 +57,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   user,
   canWriteNotes,
   allProfiles,
+  notificationBell,
 }) => {
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
@@ -228,6 +230,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
               Open in Plex
             </a>
           )}
+          {notificationBell}
         </div>
       </div>
 

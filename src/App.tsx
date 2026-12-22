@@ -1391,6 +1391,15 @@ export default function App() {
             onSaveUsername={handleSaveUsername}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
+            notificationBell={
+              user && canWriteNotes ? (
+                <NotificationBell
+                  notifications={notifications}
+                  allProfiles={allProfiles}
+                  onSelectNotification={handleSelectNotification}
+                />
+              ) : null
+            }
           />
         ) : page === 'requests' ? (
           <RequestsView
@@ -1423,6 +1432,15 @@ export default function App() {
               setPage('tv');
               setActiveShow(sh);
             }}
+            notificationBell={
+              user && canWriteNotes ? (
+                <NotificationBell
+                  notifications={notifications}
+                  allProfiles={allProfiles}
+                  onSelectNotification={handleSelectNotification}
+                />
+              ) : null
+            }
           />
         ) : page === 'tv' && activeShow ? (
           <ShowAnalyticsView
@@ -1443,6 +1461,15 @@ export default function App() {
             user={user}
             canWriteNotes={canWriteNotes}
             allProfiles={allProfiles}
+            notificationBell={
+              user && canWriteNotes ? (
+                <NotificationBell
+                  notifications={notifications}
+                  allProfiles={allProfiles}
+                  onSelectNotification={handleSelectNotification}
+                />
+              ) : null
+            }
           />
         ) : (
           <>

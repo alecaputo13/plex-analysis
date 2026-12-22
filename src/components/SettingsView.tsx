@@ -36,6 +36,7 @@ interface SettingsViewProps {
   onSaveUsername: (username: string) => Promise<void>;
   onSignIn: () => void;
   onSignOut: () => void;
+  notificationBell?: React.ReactNode;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -57,6 +58,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSaveUsername,
   onSignIn,
   onSignOut,
+  notificationBell,
 }) => {
   const [plexInput, setPlexInput] = useState(plexServerId);
   const [savedFeedback, setSavedFeedback] = useState(false);
@@ -108,13 +110,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 720, width: '100%' }}>
-      <header className="m3-top-bar" style={{ display: 'flex' }}>
+      <header
+        className="m3-top-bar"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+      >
         <div>
           <h1 className="m3-page-title">Settings</h1>
           <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 4 }}>
             Customize your Plex Analytics experience
           </div>
         </div>
+        {notificationBell}
       </header>
 
       <section
