@@ -157,18 +157,25 @@ function formatSeasonsCompact(seasons: number[]): string {
   if (!seasons || seasons.length === 0) return '—';
   const sorted = seasons.toSorted((a, b) => a - b);
   const ranges: string[] = [];
-  let start = sorted[0];
-  let prev = sorted[0];
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i] === prev + 1) {
-      prev = sorted[i];
-    } else {
-      ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
-      start = sorted[i];
-      prev = sorted[i];
-    }
+  const hasSpecials = sorted[0] === 0;
+  if (hasSpecials) {
+    ranges.push('S0');
   }
-  ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
+  const regular = hasSpecials ? sorted.slice(1) : sorted;
+  if (regular.length > 0) {
+    let start = regular[0];
+    let prev = regular[0];
+    for (let i = 1; i < regular.length; i++) {
+      if (regular[i] === prev + 1) {
+        prev = regular[i];
+      } else {
+        ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
+        start = regular[i];
+        prev = regular[i];
+      }
+    }
+    ranges.push(start === prev ? `S${start}` : `S${start}–S${prev}`);
+  }
   return ranges.join(', ');
 }
 
@@ -1465,12 +1472,22 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }, [langSearch]);
 
   const visibleSeasons = useMemo(() => {
-    const q = seasonSearch.trim().toLowerCase().replace(/^s/, '');
-    if (!q) {
+    const raw = seasonSearch.trim().toLowerCase();
+    const q = raw.replace(/^s/, '');
+    if (!raw) {
       const start = seasonPage * 10;
       return ALL_SEASONS.slice(start, start + 10);
     }
-    return ALL_SEASONS.filter((n) => String(n).includes(q)).slice(0, 10);
+    const matches: number[] = [];
+    if ('specials'.includes(raw) || raw === 's0' || q === '0') {
+      matches.push(0);
+    }
+    for (const n of ALL_SEASONS) {
+      if (q && String(n).includes(q)) {
+        matches.push(n);
+      }
+    }
+    return matches.slice(0, 10);
   }, [seasonPage, seasonSearch]);
 
   const otherProfiles = useMemo(() => {
@@ -2091,6 +2108,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <button
+                        type="button"
+                        aria-pressed={formSeasons.includes(0)}
+                        title="Season 0 (Specials)"
+                        className={`m3-season-chip ${formSeasons.includes(0) ? 'selected' : ''}`}
+                        style={{ height: 24, padding: '0 9px', fontSize: 11, borderRadius: 999 }}
+                        onClick={() => toggleSeason(0)}
+                      >
+                        S0 Specials
+                      </button>
                       {([0, 1, 2] as const).map((pg) => {
                         const label = pg === 0 ? '1–10' : pg === 1 ? '11–20' : '21–30';
                         const isActive = !seasonSearch.trim() && seasonPage === pg;
@@ -2137,10 +2164,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                           key={num}
                           type="button"
                           aria-pressed={selected}
+                          title={num === 0 ? 'Season 0 (Specials)' : `Season ${num}`}
                           className={`m3-season-chip ${selected ? 'selected' : ''}`}
                           onClick={() => toggleSeason(num)}
                         >
-                          S{num}
+                          {num === 0 ? 'S0' : `S${num}`}
                         </button>
                       );
                     })}

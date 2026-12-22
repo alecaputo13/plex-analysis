@@ -538,7 +538,7 @@ export function subscribeToAllRequests(
             languages: Array.isArray(data.languages) ? data.languages.map((l: unknown) => String(l)) : [],
             action,
             seasons: Array.isArray(data.seasons)
-              ? data.seasons.map((s: unknown) => Number(s)).filter((n: number) => Number.isInteger(n) && n >= 1 && n <= 30)
+              ? data.seasons.map((s: unknown) => Number(s)).filter((n: number) => Number.isInteger(n) && n >= 0 && n <= 30)
               : [],
             status,
             authorUid: String(data.authorUid || ''),

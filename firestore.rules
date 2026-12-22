@@ -28,7 +28,7 @@ rules_version = '2';
 //   - priority:    string    (enum: 'low' | 'medium' | 'high')
 //   - languages:   list      (1..2 items, each string 2..8 chars)
 //   - action:      string    (enum: 'new' | 'replace')
-//   - seasons:     list      (size == 0 when mediaType == 'movie'; 1..30 when mediaType == 'show')
+//   - seasons:     list      (size == 0 when mediaType == 'movie'; 1..31 items for seasons 0..30 when mediaType == 'show')
 //   - status:      string    (enum: 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'ARCHIVED'; 'OPEN' on create)
 //   - authorUid:   string    (immutable, 1..128 chars, == request.auth.uid on create)
 //   - authorEmail: string    (immutable, 3..320 chars, lowercase == auth token email on create)
@@ -223,7 +223,7 @@ service cloud.firestore {
              data.seasons is list &&
              (
                (data.mediaType == 'movie' && data.seasons.size() == 0) ||
-               (data.mediaType == 'show' && data.seasons.size() >= 1 && data.seasons.size() <= 30)
+               (data.mediaType == 'show' && data.seasons.size() >= 1 && data.seasons.size() <= 31)
              ) &&
              data.status is string &&
              data.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
