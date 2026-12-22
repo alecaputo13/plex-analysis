@@ -2177,7 +2177,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           <div className="m3-dialog-body">
             {/* 1. Action to Do — right at the very top */}
             <div className="m3-field">
-              <span className="m3-field-label">Action to Do</span>
               <div className="m3-segmented" style={{ width: '100%', height: 36 }} role="group" aria-label="Action to do">
                 <button
                   type="button"
@@ -2203,18 +2202,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {/* 2 & 3. Title & TMDB Link side-by-side on wide modal */}
             <div className="m3-form-grid">
               <div className="m3-field">
-                <label htmlFor={`${dialogId}-title-input`} className="m3-field-label">
-                  Title <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                </label>
                 <input
                   ref={titleInputRef}
                   id={`${dialogId}-title-input`}
                   name="title"
                   type="text"
                   className="m3-text-field"
+                  aria-label="Title"
                   required
                   maxLength={200}
-                  placeholder={formMediaType === 'movie' ? 'e.g. Anatomy of a Fall' : 'e.g. Severance'}
+                  placeholder="Title *"
                   value={formTitle}
                   onChange={(e) => {
                     setFormTitle(e.target.value);
@@ -2224,25 +2221,19 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
 
               <div className="m3-field">
-                <label htmlFor={`${dialogId}-tmdb`} className="m3-field-label">
-                  TMDB Link or ID <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                </label>
                 <div className="tmdb-input-wrap">
                   <input
                     id={`${dialogId}-tmdb`}
                     name="tmdb"
                     type="text"
                     className="m3-text-field"
+                    aria-label="TMDB Link or ID"
                     style={{ width: '100%', paddingRight: 36 }}
                     required
                     autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    placeholder={
-                      formMediaType === 'movie'
-                        ? 'themoviedb.org/movie/915935 or 915935'
-                        : 'themoviedb.org/tv/95396 or 95396'
-                    }
+                    placeholder="TMDB Link or ID *"
                     value={formTmdbRaw}
                     onChange={(e) => {
                       setFormTmdbRaw(e.target.value);
@@ -2296,20 +2287,18 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
             {/* 4. Optional Streaming URL — platform is auto-detected from the URL */}
             <div className="m3-field">
-              <label htmlFor={`${dialogId}-platform-url`} className="m3-field-label">
-                Streaming URL
-              </label>
               <div className="tmdb-input-wrap">
                 <input
                   id={`${dialogId}-platform-url`}
                   name="platformUrl"
                   type="url"
                   className="m3-text-field"
+                  aria-label="Streaming URL"
                   style={{ width: '100%', paddingRight: formPlatformUrl.trim() ? 116 : 12 }}
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="https://www.netflix.com/title/..."
+                  placeholder="Streaming URL"
                   value={formPlatformUrl}
                   onChange={(e) => {
                     setFormPlatformUrl(e.target.value);
@@ -2335,9 +2324,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
             {/* 5. Languages — Unified fixed-height 5x3 grid of top 15 DB languages + inline search */}
             <div className="m3-field">
-              <span className="m3-field-label">
-                Languages <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-              </span>
               <div className="lang-selector-box">
                 <div className="lang-selector-top">
                   <div className="lang-search-inline">
@@ -2423,9 +2409,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {/* 6. TV Show Seasons — Single fixed-height 10-season row with range tabs & quick search */}
             {formMediaType === 'show' && (
               <div className="m3-field">
-                <span className="m3-field-label">
-                  Seasons <span aria-hidden="true" style={{ color: 'var(--md-sys-color-error)' }}>*</span>
-                </span>
                 <div className="lang-selector-box">
                   <div className="lang-selector-top" style={{ flexWrap: 'wrap' }}>
                     <div className="lang-search-inline" style={{ maxWidth: 170 }}>
@@ -2521,7 +2504,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
             {/* 7. Priority */}
             <div className="m3-field">
-              <span className="m3-field-label">Priority</span>
               <div className="req-prio-picker" role="radiogroup" aria-label="Priority">
                 {(['low', 'medium', 'high'] as RequestPriority[]).map((p) => {
                   const active = formPriority === p;
@@ -2545,9 +2527,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {/* 8. Optional Initial Note (attached immediately on creation, supports @mentions) */}
             {!editingRequest && (
               <div className="m3-field">
-                <label htmlFor={`${dialogId}-initial-note`} className="m3-field-label">
-                  Note
-                </label>
                 <div className="note-input-wrap">
                   {noteMentionQuery !== null && filteredNoteMentions.length > 0 && (
                     <div className="mention-dropdown" role="listbox" aria-label="Mention user">
@@ -2601,8 +2580,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     name="initialNote"
                     type="text"
                     className="m3-text-field"
+                    aria-label="Note"
                     maxLength={1000}
-                    placeholder="e.g. Current version is missing Italian audio, @luca..."
+                    placeholder="Note"
                     value={formInitialNote}
                     onChange={(e) => {
                       setFormInitialNote(e.target.value);
