@@ -763,6 +763,7 @@ body,
   gap: 14px;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-gutter: stable;
 }
 
 /* M3 Top App Bar — 3-column grid locks Search Bar to exact center across tabs */
@@ -1559,6 +1560,7 @@ body,
 
 .notif-list {
   overflow-y: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
 }
@@ -1651,6 +1653,7 @@ dialog.m3-native-dialog::backdrop {
 .m3-dialog-body {
   padding: 12px 22px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 13px;
@@ -2686,6 +2689,7 @@ dialog.m3-native-dialog::backdrop {
 .table-scroll {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
   position: relative;
 }
 
@@ -3036,6 +3040,7 @@ dialog.m3-native-dialog::backdrop {
 .matrix-scroll {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .matrix-table {
