@@ -3493,17 +3493,18 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
   animation-duration: 140ms;
 }
 
-/* Live search / filter group transitions: rows glide up while non-matching rows fade out */
+/* Live search / filter group transitions: rows glide up while non-matching rows fade out.
+   Disable root/chrome snapshots during filtering so filter chips & text stay crisp live DOM (no bold flash). */
+html.vt-filtering,
+html.vt-filtering .m3-main,
+html.vt-filtering .m3-nav-rail,
+html.vt-filtering .req-fab-dock {
+  view-transition-name: none !important;
+}
+
 html.vt-filtering .vt-row {
   view-transition-name: var(--vt-name);
   view-transition-class: vt-row;
-}
-
-html:active-view-transition-type(filter)::view-transition-old(main-content),
-html:active-view-transition-type(filter)::view-transition-new(main-content),
-html:active-view-transition-type(filter)::view-transition-old(root),
-html:active-view-transition-type(filter)::view-transition-new(root) {
-  animation: none;
 }
 
 ::view-transition-group(.vt-row) {
