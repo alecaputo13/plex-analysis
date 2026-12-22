@@ -8,6 +8,7 @@ import {
   getProfileHandle,
   isAdminUser,
   MediaNote,
+  resolveUserDisplayName,
   updateMediaNote,
   UserProfile,
 } from '../utils/firebase';
@@ -160,7 +161,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
       } else {
         groups.push({
           key: authorKey,
-          authorName: n.authorName,
+          authorName: resolveUserDisplayName(n.authorEmail, n.authorName, allProfiles),
           authorPhoto: n.authorPhoto,
           firstDate: n.createdAt,
           items: [n],
@@ -168,7 +169,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
       }
     }
     return groups;
-  }, [notes]);
+  }, [notes, allProfiles]);
 
   const otherProfiles = useMemo(() => {
     const myEmail = (user?.email || '').toLowerCase();

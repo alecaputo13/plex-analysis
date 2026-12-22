@@ -53,6 +53,7 @@ import {
   isAdminUser,
   MediaNote,
   MediaRequestInput,
+  resolveUserDisplayName,
   updateMediaRequest,
   updateMediaRequestStatus,
   UserProfile,
@@ -706,7 +707,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       if (platformFilters.size > 0 && !platformFilters.has(r.platform)) return false;
 
       if (q) {
-        const hay = `${r.title} ${PLATFORM_LABELS[r.platform]} ${r.languages.join(' ')} ${r.authorName} ${r.tmdbId}`.toLowerCase();
+        const displayAuthor = resolveUserDisplayName(r.authorEmail, r.authorName, allProfiles);
+        const hay = `${r.title} ${PLATFORM_LABELS[r.platform]} ${r.languages.join(' ')} ${displayAuthor} ${r.authorName} ${r.tmdbId}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -725,8 +727,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           return (prioRank[a.priority] - prioRank[b.priority]) * dir;
         case 'action':
           return a.action.localeCompare(b.action) * dir;
-        case 'authorName':
-          return a.authorName.localeCompare(b.authorName, undefined, { sensitivity: 'base' }) * dir;
+        case 'authorName': {
+          const na = resolveUserDisplayName(a.authorEmail, a.authorName, allProfiles);
+          const nb = resolveUserDisplayName(b.authorEmail, b.authorName, allProfiles);
+          return na.localeCompare(nb, undefined, { sensitivity: 'base' }) * dir;
+        }
         default: {
           const ta = a.createdAt?.getTime() ?? 0;
           const tb = b.createdAt?.getTime() ?? 0;
@@ -745,7 +750,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       grouped[r.status].push(r);
     }
     return grouped;
-  }, [requests, extraFilters, platformFilters, search, sortKey, sortDir]);
+  }, [requests, extraFilters, platformFilters, search, sortKey, sortDir, allProfiles]);
 
   function togglePlatformFilter(p: StreamingPlatform) {
     setPlatformFilters((prev) => {
@@ -1005,7 +1010,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '9%',
               render: (r) => (
                 <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}>
-                  {r.authorName}
+                  {resolveUserDisplayName(r.authorEmail, r.authorName, allProfiles)}
                 </span>
               ),
             },
@@ -1040,7 +1045,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               ),
             },
           ],
-    [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId, user, canWrite]
+    [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId, user, canWrite, allProfiles]
   );
 
   function renderComparisonSection(req: MediaRequest) {
@@ -1335,7 +1340,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              Requested by <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>{req.authorName}</strong>
+              Requested by{' '}
+              <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>
+                {resolveUserDisplayName(req.authorEmail, req.authorName, allProfiles)}
+              </strong>
               {req.createdAt
                 ? ` on ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
                 : ''}
@@ -1585,6 +1593,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           {user && canWrite && (
             <NotificationBell
               notifications={notifications}
+              allProfiles={allProfiles}
               onSelectNotification={onSelectNotification}
             />
           )}

@@ -165,7 +165,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
                 <div style={{ lineHeight: 1.25 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
-                    {user.displayName || user.email}
+                    {username.trim() || user.displayName || user.email}
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
                     {user.email}

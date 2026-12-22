@@ -1473,6 +1473,7 @@ export default function App() {
                 {user && canWriteNotes && (
                   <NotificationBell
                     notifications={notifications}
+                    allProfiles={allProfiles}
                     onSelectNotification={handleSelectNotification}
                   />
                 )}

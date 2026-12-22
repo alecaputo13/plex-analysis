@@ -269,6 +269,21 @@ export function getProfileHandle(profile: UserProfile): string {
   return profile.username || profile.email;
 }
 
+export function resolveUserDisplayName(
+  email: string | null | undefined,
+  fallbackName: string,
+  allProfiles: UserProfile[]
+): string {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (cleanEmail) {
+    const prof = allProfiles.find((p) => p.email === cleanEmail);
+    if (prof?.username && prof.username.trim()) {
+      return prof.username.trim();
+    }
+  }
+  return fallbackName;
+}
+
 export function subscribeToUserProfiles(
   onData: (profiles: UserProfile[]) => void
 ): () => void {

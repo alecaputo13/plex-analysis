@@ -5,10 +5,13 @@ import {
   deleteNotification,
   markAllNotificationsRead,
   markNotificationRead,
+  resolveUserDisplayName,
+  UserProfile,
 } from '../utils/firebase';
 
 interface NotificationBellProps {
   notifications: AppNotification[];
+  allProfiles?: UserProfile[];
   onSelectNotification: (notif: AppNotification) => void;
 }
 
@@ -25,6 +28,7 @@ function formatNotifTime(d: Date | null): string {
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   notifications,
+  allProfiles = [],
   onSelectNotification,
 }) => {
   const [open, setOpen] = useState(false);
@@ -103,7 +107,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             </div>
           ) : (
             <div className="notif-list">
-              {notifications.map((n) => (
+              {notifications.map((n) => {
+                const displaySender = resolveUserDisplayName(n.senderEmail, n.senderName, allProfiles);
+                return (
                 <div
                   key={n.id}
                   className={`notif-item ${!n.read ? 'unread' : ''}`}
@@ -128,13 +134,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     />
                   ) : (
                     <span className="note-avatar-fallback" style={{ width: 26, height: 26, fontSize: 11 }}>
-                      {(n.senderName[0] || 'U').toUpperCase()}
+                      {(displaySender[0] || 'U').toUpperCase()}
                     </span>
                   )}
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>
-                      <strong>{n.senderName}</strong>{' '}
+                      <strong>{displaySender}</strong>{' '}
                       <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                         {n.type === 'mention'
                           ? 'mentioned you on'
@@ -196,7 +202,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
