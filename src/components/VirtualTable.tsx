@@ -44,32 +44,28 @@ export function VirtualTable<T>({
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportH, setViewportH] = useState(600);
   const [scrollbarW, setScrollbarW] = useState(0);
-  const [closingKey, setClosingKey] = useState<string | number | null>(null);
-  const prevExpandedKeyRef = useRef<string | number | null>(expandedRowKey ?? null);
+  const [renderedExpandedKey, setRenderedExpandedKey] = useState<string | number | null>(expandedRowKey ?? null);
+
+  // Sync renderedExpandedKey immediately on open; keep mounted during 155ms fade-out on close (zero flash)
+  if (expandedRowKey !== undefined && expandedRowKey !== null && renderedExpandedKey !== expandedRowKey) {
+    setRenderedExpandedKey(expandedRowKey);
+  }
 
   useEffect(() => {
-    const prev = prevExpandedKeyRef.current;
-    const curr = expandedRowKey ?? null;
-    prevExpandedKeyRef.current = curr;
-
-    if (prev !== null && curr === null) {
+    if ((expandedRowKey ?? null) === null && renderedExpandedKey !== null) {
       const animOff =
         document.documentElement.getAttribute('data-animations') === 'off' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (animOff) {
-        setClosingKey(null);
+        setRenderedExpandedKey(null);
         return;
       }
-      setClosingKey(prev);
       const timer = window.setTimeout(() => {
-        setClosingKey((cur) => (cur === prev ? null : cur));
-      }, 150);
+        setRenderedExpandedKey(null);
+      }, 155);
       return () => window.clearTimeout(timer);
     }
-    if (curr !== null) {
-      setClosingKey(null);
-    }
-  }, [expandedRowKey]);
+  }, [expandedRowKey, renderedExpandedKey]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -175,8 +171,9 @@ export function VirtualTable<T>({
                 )}
                 {visibleRows.map((row) => {
                   const k = rowKey(row);
-                  const isExpanded = expandedRowKey !== null && expandedRowKey === k;
-                  const isClosing = !isExpanded && closingKey !== null && closingKey === k;
+                  const isExpanded = (expandedRowKey ?? null) !== null && expandedRowKey === k;
+                  const isRendered = renderedExpandedKey !== null && renderedExpandedKey === k;
+                  const isClosing = isRendered && !isExpanded;
                   return (
                     <React.Fragment key={k}>
                       <tr
@@ -189,7 +186,7 @@ export function VirtualTable<T>({
                           </td>
                         ))}
                       </tr>
-                      {(isExpanded || isClosing) && renderExpandedRow && (
+                      {isRendered && renderExpandedRow && (
                         <tr className={`inline-tracks-row ${isClosing ? 'closing' : ''}`}>
                           <td colSpan={columns.length}>{renderExpandedRow(row)}</td>
                         </tr>
