@@ -307,6 +307,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [noteMentionIdx, setNoteMentionIdx] = useState<number>(0);
   const noteInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const pendingScrollReqRef = useRef<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAnotherMsg, setSavedAnotherMsg] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
@@ -346,9 +347,31 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setExtraFilters(new Set());
     setPlatformFilters(new Set());
     setSearch('');
+    pendingScrollReqRef.current = target.id;
     setExpandedReqId(target.id);
     onClearFocusedRequest();
   }, [focusedRequestId, requests, onClearFocusedRequest]);
+
+  // Smoothly scroll the focused request into view after its section & details render
+  useEffect(() => {
+    const id = pendingScrollReqRef.current;
+    if (!id || expandedReqId !== id) return;
+    let cancelled = false;
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        const el = document.getElementById(`req-row-${id}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          pendingScrollReqRef.current = null;
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [expandedReqId, expandedSections, requests]);
 
   // Load detailed stream/season analytics when expanding a request that matches Plex
   useEffect(() => {
@@ -1725,6 +1748,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                             return (
                               <React.Fragment key={r.id}>
                                 <tr
+                                  id={`req-row-${r.id}`}
                                   className={`req-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
                                   draggable={Boolean(user && canWrite)}
                                   onDragStart={(e) => {
