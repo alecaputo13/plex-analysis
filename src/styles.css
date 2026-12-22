@@ -3482,11 +3482,63 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
   animation: m3-slide-in-left 185ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
+::view-transition {
+  pointer-events: none;
+}
+
 ::view-transition-old(nav-rail),
 ::view-transition-new(nav-rail),
 ::view-transition-old(req-fab-dock),
 ::view-transition-new(req-fab-dock) {
   animation-duration: 140ms;
+}
+
+/* Live search / filter group transitions: rows glide up while non-matching rows fade out */
+html.vt-filtering .vt-row {
+  view-transition-name: var(--vt-name);
+  view-transition-class: vt-row;
+}
+
+html:active-view-transition-type(filter)::view-transition-old(main-content),
+html:active-view-transition-type(filter)::view-transition-new(main-content),
+html:active-view-transition-type(filter)::view-transition-old(root),
+html:active-view-transition-type(filter)::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(.vt-row) {
+  animation-duration: 175ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes vt-row-exit {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+
+@keyframes vt-row-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+::view-transition-old(.vt-row):only-child {
+  animation: vt-row-exit 140ms ease-in both;
+}
+
+::view-transition-new(.vt-row):only-child {
+  animation: vt-row-enter 170ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 /* Smooth slide-down / slide-up accordion for expanded Movie & Request rows */

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { flushSync } from 'react-dom';
 import {
   Check,
   Clock,
@@ -66,38 +65,7 @@ import {
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
-
-type ViewTransitionKind = 'tab' | 'forward' | 'backward';
-
-function runViewTransition(update: () => void, type: ViewTransitionKind = 'tab'): void {
-  const prefersReduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const animationsDisabled =
-    typeof document !== 'undefined' &&
-    document.documentElement.getAttribute('data-animations') === 'off';
-  const doc = document as Document & {
-    startViewTransition?: (
-      arg: (() => void) | { update: () => void; types?: string[] }
-    ) => { finished: Promise<void> };
-  };
-  if (!prefersReduced && !animationsDisabled && typeof doc.startViewTransition === 'function') {
-    try {
-      doc.startViewTransition({
-        update: () => {
-          flushSync(update);
-        },
-        types: [type],
-      });
-    } catch {
-      doc.startViewTransition(() => {
-        flushSync(update);
-      });
-    }
-  } else {
-    update();
-  }
-}
+import { runFilterTransition, runViewTransition } from './utils/transitions';
 
 function qualityBadgeClass(res: string): string {
   switch (res) {
@@ -166,6 +134,15 @@ export default function App() {
   const [breakdownMode, setBreakdownMode] = useState<BreakdownMode>('resolution');
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+
+  useEffect(() => {
+    if (search === appliedSearch) return;
+    const timer = window.setTimeout(() => {
+      runFilterTransition(() => setAppliedSearch(search));
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [search, appliedSearch]);
 
   const [movieFilters, setMovieFilters] = useState<Set<MovieFilterKey>>(new Set());
   const [tvFilters, setTvFilters] = useState<Set<TvFilterKey>>(new Set());
@@ -582,6 +559,7 @@ export default function App() {
       setExpandedRowKey(null);
       setSelectedSlice(null);
       setSearch('');
+      setAppliedSearch('');
       setSortKey(next === 'movies' ? 'title' : 'size_gb');
       setSortDir(next === 'movies' ? 'asc' : 'desc');
     });
@@ -713,7 +691,7 @@ export default function App() {
   }, [tvShows, ignoreSpecials, tvQualityMode, notesByKey]);
 
   const moviesBaseFiltered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = appliedSearch.trim().toLowerCase();
     return movies.filter((m) => {
       if (movieFilters.has('wrong_video') && !m.wrong_video) return false;
       if (movieFilters.has('wrong_tracks') && m.check_tracks !== 'Wrong tracks') return false;
@@ -744,7 +722,7 @@ export default function App() {
       }
       return true;
     });
-  }, [movies, movieFilters, search, notesByKey]);
+  }, [movies, movieFilters, appliedSearch, notesByKey]);
 
   const movieTopSliceKeys = useMemo(
     () => getTopBreakdownKeys(moviesBaseFiltered, breakdownMode),
@@ -784,7 +762,7 @@ export default function App() {
   }, [moviesBaseFiltered, selectedSlice, breakdownMode, movieTopSliceKeys, sortKey, sortDir]);
 
   const tvBaseFiltered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = appliedSearch.trim().toLowerCase();
     return tvShows.filter((s) => {
       const iss = getShowIssues(s);
       if (tvFilters.has('wrong_video') && iss.wrong_video === 0) return false;
@@ -811,7 +789,7 @@ export default function App() {
       }
       return true;
     });
-  }, [tvShows, tvFilters, search, ignoreSpecials, tvQualityMode, notesByKey]);
+  }, [tvShows, tvFilters, appliedSearch, ignoreSpecials, tvQualityMode, notesByKey]);
 
   const tvTopSliceKeys = useMemo(
     () =>

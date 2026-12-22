@@ -70,6 +70,7 @@ import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
 import { describeMovieIssues, describeShowIssues, isMovieWrongTitle } from '../utils/diagnostics';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from '../utils/flags';
 import { buildPlexUrl } from '../utils/plex';
+import { runFilterTransition, toVtRowName } from '../utils/transitions';
 import { useIsMobile } from '../utils/useIsMobile';
 
 const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
@@ -300,6 +301,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [search, setSearch] = useState(() => persistedRequestsState.search);
+  const [appliedSearch, setAppliedSearch] = useState(() => persistedRequestsState.search);
+
+  useEffect(() => {
+    if (search === appliedSearch) return;
+    const timer = window.setTimeout(() => {
+      runFilterTransition(() => setAppliedSearch(search));
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [search, appliedSearch]);
   // Default: Open and In Progress expanded; Done and Archived collapsed
   const [expandedSections, setExpandedSections] = useState<Set<RequestStatus>>(
     () => new Set<RequestStatus>(persistedRequestsState.expandedSections)
@@ -811,7 +821,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }, [requests]);
 
   const requestsByStatus = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = appliedSearch.trim().toLowerCase();
     const prioRank: Record<RequestPriority, number> = { high: 3, medium: 2, low: 1 };
 
     const list = requests.filter((r) => {
@@ -882,7 +892,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       grouped[r.status].push(r);
     }
     return grouped;
-  }, [requests, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, sortKey, sortDir, allProfiles]);
+  }, [requests, extraFilters, priorityFilters, platformFilters, assigneeFilters, appliedSearch, sortKey, sortDir, allProfiles]);
 
   function toggleAssigneeFilter(key: string) {
     setAssigneeFilters((prev) => {
@@ -2087,7 +2097,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                               <React.Fragment key={r.id}>
                                 <tr
                                   id={`req-row-${r.id}`}
-                                  className={`req-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
+                                  className={`req-row vt-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
+                                  style={{ '--vt-name': toVtRowName('vt-req', r.id) } as React.CSSProperties}
                                   draggable={Boolean(user && canWrite)}
                                   onDragStart={(e) => {
                                     if (!user || !canWrite) return;

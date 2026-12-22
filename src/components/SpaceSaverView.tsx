@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ExternalLink, Film, HardDriveDownload, Search, Sparkles, Tv, X } from 'lucide-react';
 import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
 import { ColumnDef, VirtualTable } from './VirtualTable';
 import { buildPlexUrl } from '../utils/plex';
+import { runFilterTransition } from '../utils/transitions';
 import { useIsMobile } from '../utils/useIsMobile';
 
 interface SpaceSaverViewProps {
@@ -43,6 +44,15 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   const [tab, setTab] = useState<CandidateTab>('tv');
   const [savingsRate, setSavingsRate] = useState<SavingsRate>(0.45);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+
+  useEffect(() => {
+    if (search === appliedSearch) return;
+    const timer = window.setTimeout(() => {
+      runFilterTransition(() => setAppliedSearch(search));
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [search, appliedSearch]);
   const [sortKey, setSortKey] = useState<string>('est_savings_gb');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
 
@@ -99,7 +109,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   }, [tvCandidates, rankedMovies, savingsRate]);
 
   const filteredTv = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = appliedSearch.trim().toLowerCase();
     const list = rankedTv.filter((c) => {
       if (onlyTopPicks && c.tier !== 'Top Pick') return false;
       if (onlyHeavyEps && c.avg_ep_gb < 2.5) return false;
@@ -120,10 +130,10 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
       if (sortKey === 'avg_mbps') return (a.avg_mbps - b.avg_mbps) * dir;
       return (a.est_savings_gb - b.est_savings_gb) * dir;
     });
-  }, [rankedTv, search, onlyTopPicks, onlyHeavyEps, onlyAllH264, onlyHighBitrate, sortKey, sortDir]);
+  }, [rankedTv, appliedSearch, onlyTopPicks, onlyHeavyEps, onlyAllH264, onlyHighBitrate, sortKey, sortDir]);
 
   const filteredMovies = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = appliedSearch.trim().toLowerCase();
     const list = rankedMovies.filter((c) => {
       if (onlyTopPicks && c.tier !== 'Top Pick') return false;
       if (onlyHeavyEps && c.movie.size_gb < 12) return false;
@@ -141,7 +151,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
       if (sortKey === 'bitrate_mbps') return (a.bitrate_mbps - b.bitrate_mbps) * dir;
       return (a.est_savings_gb - b.est_savings_gb) * dir;
     });
-  }, [rankedMovies, search, onlyTopPicks, onlyHeavyEps, onlyHighBitrate, sortKey, sortDir]);
+  }, [rankedMovies, appliedSearch, onlyTopPicks, onlyHeavyEps, onlyHighBitrate, sortKey, sortDir]);
 
   function handleSort(key: string) {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));

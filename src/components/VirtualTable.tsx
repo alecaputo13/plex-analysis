@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { SortDirection } from '../types';
+import { toVtRowName } from '../utils/transitions';
 
 export interface ColumnDef<T> {
   key: string;
@@ -169,37 +170,44 @@ export function VirtualTable<T>({
                     <td colSpan={columns.length} style={{ padding: 0, border: 'none' }} />
                   </tr>
                 )}
-                {visibleRows.map((row) => {
-                  const k = rowKey(row);
-                  const isExpanded = (expandedRowKey ?? null) !== null && expandedRowKey === k;
-                  const isRendered = renderedExpandedKey !== null && renderedExpandedKey === k;
-                  const isClosing = isRendered && !isExpanded;
-                  return (
-                    <React.Fragment key={k}>
-                      <tr
-                        className={`data-row ${isExpanded ? 'expanded' : ''}`}
-                        onClick={() => onRowClick?.(row)}
-                      >
-                        {columns.map((col) => (
-                          <td key={col.key} className={col.align === 'right' ? 'num' : undefined}>
-                            {col.render(row)}
-                          </td>
-                        ))}
-                      </tr>
-                      {isRendered && renderExpandedRow && (
-                        <tr className={`inline-tracks-row ${isClosing ? 'closing' : ''}`}>
-                          <td colSpan={columns.length}>
-                            <div className="row-expand-collapse">
-                              <div className="row-expand-inner">
-                                <div className="row-expand-pad">{renderExpandedRow(row)}</div>
-                              </div>
-                            </div>
-                          </td>
+                {(() => {
+                  const usedVtNames = new Set<string>();
+                  return visibleRows.map((row) => {
+                    const k = rowKey(row);
+                    const isExpanded = (expandedRowKey ?? null) !== null && expandedRowKey === k;
+                    const isRendered = renderedExpandedKey !== null && renderedExpandedKey === k;
+                    const isClosing = isRendered && !isExpanded;
+                    const candidateVt = toVtRowName('vt-r', k);
+                    const vtName = usedVtNames.has(candidateVt) ? undefined : candidateVt;
+                    if (vtName) usedVtNames.add(vtName);
+                    return (
+                      <React.Fragment key={k}>
+                        <tr
+                          className={`data-row ${vtName ? 'vt-row' : ''} ${isExpanded ? 'expanded' : ''}`}
+                          style={vtName ? ({ '--vt-name': vtName } as React.CSSProperties) : undefined}
+                          onClick={() => onRowClick?.(row)}
+                        >
+                          {columns.map((col) => (
+                            <td key={col.key} className={col.align === 'right' ? 'num' : undefined}>
+                              {col.render(row)}
+                            </td>
+                          ))}
                         </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
+                        {isRendered && renderExpandedRow && (
+                          <tr className={`inline-tracks-row ${isClosing ? 'closing' : ''}`}>
+                            <td colSpan={columns.length}>
+                              <div className="row-expand-collapse">
+                                <div className="row-expand-inner">
+                                  <div className="row-expand-pad">{renderExpandedRow(row)}</div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  });
+                })()}
                 {padBottom > 0 && (
                   <tr style={{ height: padBottom }}>
                     <td colSpan={columns.length} style={{ padding: 0, border: 'none' }} />
