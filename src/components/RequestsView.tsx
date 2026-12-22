@@ -1671,9 +1671,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       <section className="m3-chips-bar">
         {(
           [
-            { key: 'movies', label: 'Movies', count: counts.movies },
-            { key: 'shows', label: 'TV Shows', count: counts.shows },
-          ] as { key: RequestExtraFilter; label: string; count: number }[]
+            { key: 'movies', label: 'Movies', count: counts.movies, icon: <Film size={13} /> },
+            { key: 'shows', label: 'TV Shows', count: counts.shows, icon: <Tv size={13} /> },
+          ] as { key: RequestExtraFilter; label: string; count: number; icon: React.ReactNode }[]
         ).map((chip) => {
           const active = extraFilters.has(chip.key);
           return (
@@ -1683,7 +1683,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => toggleExtraFilter(chip.key)}
             >
-              {active && <Check size={14} />}
+              {active ? <Check size={14} /> : chip.icon}
               <span>{chip.label}</span>
               <span className="m3-chip-count">{chip.count}</span>
             </button>
@@ -1694,9 +1694,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
         {(
           [
-            { key: 'new_upload', label: 'New Upload', count: counts.newUploadAll },
-            { key: 'replace', label: 'Replace', count: counts.replaceAll },
-          ] as { key: RequestExtraFilter; label: string; count: number }[]
+            { key: 'new_upload', label: 'New Upload', count: counts.newUploadAll, icon: <Upload size={13} /> },
+            { key: 'replace', label: 'Replace', count: counts.replaceAll, icon: <RefreshCw size={13} /> },
+          ] as { key: RequestExtraFilter; label: string; count: number; icon: React.ReactNode }[]
         ).map((chip) => {
           const active = extraFilters.has(chip.key);
           return (
@@ -1706,7 +1706,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               className={`m3-chip ${active ? 'selected' : ''}`}
               onClick={() => toggleExtraFilter(chip.key)}
             >
-              {active && <Check size={14} />}
+              {active ? <Check size={14} /> : chip.icon}
               <span>{chip.label}</span>
               <span className="m3-chip-count">{chip.count}</span>
             </button>
