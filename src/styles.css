@@ -1109,6 +1109,31 @@ body,
   flex-shrink: 0;
 }
 
+.m3-chip-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 14px;
+  margin-right: -6px;
+  opacity: 0;
+  transform: scale(0.5);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition:
+    width 220ms cubic-bezier(0.2, 0, 0, 1),
+    margin-right 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.m3-chip.selected .m3-chip-check {
+  width: 14px;
+  margin-right: 0;
+  opacity: 1;
+  transform: scale(1);
+}
+
 .m3-chip-avatar {
   width: 14px;
   height: 14px;
@@ -3946,6 +3971,7 @@ dialog.m3-native-dialog[open]::backdrop {
 [data-animations='off'] .m3-rail-icon-wrap {
   animation: none !important;
 }
+[data-animations='off'] .m3-chip-check,
 [data-animations='off'] .odometer-strip,
 [data-animations='off'] .pie-slice-arc,
 [data-animations='off'] .row-expand-collapse,
@@ -3968,6 +3994,7 @@ dialog.m3-native-dialog[open]::backdrop {
     animation: none !important;
   }
 
+  .m3-chip-check,
   .odometer-strip,
   .pie-slice-arc {
     transition: none !important;

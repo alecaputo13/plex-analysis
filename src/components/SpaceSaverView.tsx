@@ -376,24 +376,24 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         </div>
 
         <button type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyTopPicks((v) => !v))}>
-          {onlyTopPicks && <Check size={14} />}
+          <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
           Top Picks Only
         </button>
 
         <button type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHeavyEps((v) => !v))}>
-          {onlyHeavyEps && <Check size={14} />}
+          <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
           {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
         </button>
 
         {tab === 'tv' && (
           <button type="button" className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyAllH264((v) => !v))}>
-            {onlyAllH264 && <Check size={14} />}
+            <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
             100% H.264
           </button>
         )}
 
         <button type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHighBitrate((v) => !v))}>
-          {onlyHighBitrate && <Check size={14} />}
+          <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
           {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
         </button>
       </section>

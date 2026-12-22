@@ -1749,7 +1749,9 @@ export default function App() {
                         className={`m3-chip ${active ? 'selected' : ''}`}
                         onClick={() => toggleMovieFilter(chip.key)}
                       >
-                        {active && <Check size={14} />}
+                        <span className="m3-chip-check" aria-hidden="true">
+                          <Check size={14} />
+                        </span>
                         {chip.key === 'italian' && (
                           <img
                             src={getFlagUrl('it')}
@@ -1773,7 +1775,9 @@ export default function App() {
                         className={`m3-chip ${active ? 'selected' : ''}`}
                         onClick={() => toggleTvFilter(chip.key)}
                       >
-                        {active && <Check size={14} />}
+                        <span className="m3-chip-check" aria-hidden="true">
+                          <Check size={14} />
+                        </span>
                         <span>{chip.label}</span>
                         <span className="m3-chip-count">{chip.count.toLocaleString()}</span>
                       </button>
