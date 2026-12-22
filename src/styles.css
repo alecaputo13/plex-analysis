@@ -1109,28 +1109,28 @@ body,
 }
 
 .req-assignee-avatar {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   object-fit: cover;
-  display: inline-block;
-  vertical-align: middle;
-  border: 1.5px solid var(--md-sys-color-outline-variant);
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .req-assignee-fallback {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  vertical-align: middle;
-  border: 1.5px solid var(--md-sys-color-outline-variant);
+  box-sizing: border-box;
+  border: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .req-assignee-picker {
