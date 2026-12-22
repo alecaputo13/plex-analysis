@@ -62,7 +62,7 @@ export function VirtualTable<T>({
       }
       const timer = window.setTimeout(() => {
         setRenderedExpandedKey(null);
-      }, 155);
+      }, 200);
       return () => window.clearTimeout(timer);
     }
   }, [expandedRowKey, renderedExpandedKey]);
@@ -188,7 +188,13 @@ export function VirtualTable<T>({
                       </tr>
                       {isRendered && renderExpandedRow && (
                         <tr className={`inline-tracks-row ${isClosing ? 'closing' : ''}`}>
-                          <td colSpan={columns.length}>{renderExpandedRow(row)}</td>
+                          <td colSpan={columns.length}>
+                            <div className="row-expand-collapse">
+                              <div className="row-expand-inner">
+                                <div className="row-expand-pad">{renderExpandedRow(row)}</div>
+                              </div>
+                            </div>
+                          </td>
                         </tr>
                       )}
                     </React.Fragment>

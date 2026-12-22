@@ -2196,10 +2196,15 @@ dialog.m3-native-dialog::backdrop {
 
 .req-table tbody tr.req-expanded-row td {
   height: auto;
-  padding: 14px 18px;
+  padding: 0;
   background: var(--md-sys-color-surface-container-lowest);
   border-bottom: 1px solid var(--md-sys-color-primary-container);
   white-space: normal;
+  transition: border-bottom-color 190ms ease;
+}
+
+.req-table tbody tr.req-expanded-row.closing td {
+  border-bottom-color: transparent;
 }
 
 .req-prio-badge {
@@ -2749,10 +2754,15 @@ dialog.m3-native-dialog::backdrop {
 
 .inline-tracks-row td {
   height: auto;
-  padding: 14px 18px;
+  padding: 0;
   background: var(--md-sys-color-surface-container-lowest);
   border-bottom: 1px solid var(--md-sys-color-primary-container);
   white-space: normal;
+  transition: border-bottom-color 190ms ease;
+}
+
+.inline-tracks-row.closing td {
+  border-bottom-color: transparent;
 }
 
 .badge-quality {
@@ -3340,8 +3350,7 @@ dialog.m3-native-dialog::backdrop {
     height: 42px;
   }
 
-  .inline-tracks-row td,
-  .req-table tbody tr.req-expanded-row td {
+  .row-expand-pad {
     padding: 12px;
   }
 
@@ -3475,9 +3484,39 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
   animation-duration: 140ms;
 }
 
-/* Expanding & closing table rows (Movies, H.265, Requests, Episodes) & sections */
-.inline-tracks-row > td > *,
-.req-expanded-row > td > *,
+/* Smooth slide-down / slide-up accordion for expanded Movie & Request rows */
+.row-expand-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 195ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 165ms ease-out;
+}
+
+@starting-style {
+  .row-expand-collapse {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.closing .row-expand-collapse {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row-expand-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.row-expand-pad {
+  padding: 14px 18px;
+}
+
+/* Expanding episodes & collapsible status sections */
 .ep-expand-row > td > *,
 .req-section-body {
   opacity: 1;
@@ -3488,20 +3527,11 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
 }
 
 @starting-style {
-  .inline-tracks-row > td > *,
-  .req-expanded-row > td > *,
   .ep-expand-row > td > *,
   .req-section-body {
     opacity: 0;
     translate: 0 -6px;
   }
-}
-
-.inline-tracks-row.closing > td > *,
-.req-expanded-row.closing > td > * {
-  opacity: 0;
-  translate: 0 -6px;
-  pointer-events: none;
 }
 
 /* Notifications popover: smooth entry & exit with discrete display transition */
@@ -3598,12 +3628,11 @@ dialog.m3-native-dialog[open]::backdrop {
 }
 
 /* Disable entry animations when user turns off Animations in Settings */
-[data-animations='off'] .inline-tracks-row > td > *,
-[data-animations='off'] .req-expanded-row > td > *,
+[data-animations='off'] .row-expand-collapse,
 [data-animations='off'] .ep-expand-row > td > *,
 [data-animations='off'] .req-section-body,
 [data-animations='off'] .notif-popover,
-[data-animations='off'] dialog.m3-native-dialog[open],
+[data-animations='off'] dialog.m3-native-dialog,
 [data-animations='off'] dialog.m3-native-dialog::backdrop {
   transition: none !important;
   translate: none !important;
@@ -3618,8 +3647,7 @@ dialog.m3-native-dialog[open]::backdrop {
     animation: none !important;
   }
 
-  .inline-tracks-row > td > *,
-  .req-expanded-row > td > *,
+  .row-expand-collapse,
   .ep-expand-row > td > *,
   .req-section-body,
   .notif-popover,
@@ -3630,8 +3658,6 @@ dialog.m3-native-dialog[open]::backdrop {
   }
 
   @starting-style {
-    .inline-tracks-row > td > *,
-    .req-expanded-row > td > *,
     .ep-expand-row > td > *,
     .req-section-body,
     .notif-popover,

@@ -347,7 +347,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       }
       const timer = window.setTimeout(() => {
         setRenderedReqId(null);
-      }, 155);
+      }, 200);
       return () => window.clearTimeout(timer);
     }
   }, [expandedReqId, renderedReqId]);
@@ -2112,7 +2112,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                                 </tr>
                                 {isRowRendered && (
                                   <tr className={`req-expanded-row ${isRowClosing ? 'closing' : ''}`}>
-                                    <td colSpan={columns.length}>{renderExpandedRequest(r)}</td>
+                                    <td colSpan={columns.length}>
+                                      <div className="row-expand-collapse">
+                                        <div className="row-expand-inner">
+                                          <div className="row-expand-pad">{renderExpandedRequest(r)}</div>
+                                        </div>
+                                      </div>
+                                    </td>
                                   </tr>
                                 )}
                               </React.Fragment>
