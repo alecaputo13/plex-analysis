@@ -62,6 +62,7 @@ import {
 } from '../utils/firebase';
 import {
   getLanguageFlagUrl,
+  getLanguageLabel,
   LIBRARY_LANGUAGES,
   normalizeDbLangToIso3,
 } from '../utils/languages';
@@ -1507,25 +1508,114 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const isCopied = copiedStreamReqId === req.id;
 
     return (
-      <div className="req-detail-panel" onClick={(e) => e.stopPropagation()}>
-        {/* Row 1: Request metadata (left) + External links & Edit/Delete (right) */}
-        <div className="req-detail-top">
-          <div className="req-detail-meta">
-            <span style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+        {/* Top Action & Status Bar */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
               Requested by{' '}
               <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>
                 {resolveUserDisplayName(req.authorEmail, req.authorName, allProfiles)}
               </strong>
               {req.createdAt
-                ? ` · ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                ? ` on ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
                 : ''}
             </span>
             {req.mediaType === 'show' && req.seasons.length > 0 && (
               <span className="check-chip ok">Seasons: {formatSeasonsCompact(req.seasons)}</span>
             )}
+            {req.languages.map((l) => {
+              const flag = getLanguageFlagUrl(l);
+              return (
+                <span key={l} className="check-chip ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  {flag && <img src={flag} alt="" className="lang-flag-img" />}
+                  {getLanguageLabel(l)}
+                </span>
+              );
+            })}
+
+            {user && canWrite ? (
+              <div className="req-assignee-picker" role="group" aria-label="Assign request">
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 4 }}>
+                  Assignee:
+                </span>
+                <button
+                  type="button"
+                  className={`req-assignee-pill ${!req.assigneeEmail ? 'active' : ''}`}
+                  onClick={() => updateMediaRequestAssignee(req.id, null)}
+                >
+                  <UserX size={12} />
+                  <span>None</span>
+                </button>
+                {allProfiles.map((prof) => {
+                  const active = req.assigneeEmail.toLowerCase() === prof.email.toLowerCase();
+                  const label = prof.username || prof.displayName || prof.email.split('@')[0];
+                  return (
+                    <button
+                      key={prof.email}
+                      type="button"
+                      className={`req-assignee-pill ${active ? 'active' : ''}`}
+                      onClick={() => updateMediaRequestAssignee(req.id, prof)}
+                    >
+                      {prof.photoURL ? (
+                        <img
+                          src={prof.photoURL}
+                          alt=""
+                          width={15}
+                          height={15}
+                          referrerPolicy="no-referrer"
+                          style={{ borderRadius: '50%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <span className="note-avatar-fallback" style={{ width: 15, height: 15, fontSize: 9 }}>
+                          {(label[0] || 'U').toUpperCase()}
+                        </span>
+                      )}
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : req.assigneeEmail ? (
+              <span
+                className="check-chip"
+                style={{
+                  background: 'var(--md-sys-color-surface-container-high)',
+                  color: 'var(--md-sys-color-on-surface)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                Assignee: {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
+              </span>
+            ) : null}
           </div>
 
-          <div className="req-detail-links">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {user && canWrite && (
+              <div className="m3-segmented" role="group" aria-label="Change request status">
+                {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
+                    onClick={() =>
+                      updateMediaRequestStatus({
+                        request: req,
+                        nextStatus: st,
+                        allProfiles,
+                        user,
+                      })
+                    }
+                  >
+                    {req.status === st && <Check size={13} />}
+                    <span>{statusLabel(st)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {req.platformUrl && (
               <a
                 href={req.platformUrl}
@@ -1585,125 +1675,26 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
             {isOwnerOrAdmin && (
               <>
-                <span className="req-detail-sep" aria-hidden="true" />
-                <button
-                  type="button"
-                  className="note-icon-btn"
-                  style={{ width: 32, height: 32 }}
-                  title="Edit request"
-                  aria-label="Edit request"
-                  onClick={() => openEditDialog(req)}
-                >
-                  <Pencil size={15} />
+                <button type="button" className="m3-tonal-btn" onClick={() => openEditDialog(req)}>
+                  <Pencil size={13} />
+                  Edit
                 </button>
                 <button
                   type="button"
-                  className="note-icon-btn danger"
-                  style={{ width: 32, height: 32 }}
-                  title="Delete request"
-                  aria-label="Delete request"
+                  className="m3-text-btn"
+                  style={{ color: 'var(--md-sys-color-error)' }}
                   onClick={() => {
                     deleteMediaRequest(req.id);
                     setExpandedReqId(null);
                   }}
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={13} />
+                  Delete
                 </button>
               </>
             )}
           </div>
         </div>
-
-        {/* Row 2: Workflow Controls (Status & Assignee) */}
-        {(user && canWrite) || req.assigneeEmail ? (
-          <div className="req-workflow-bar">
-            {user && canWrite && (
-              <div className="req-workflow-group">
-                <span className="req-workflow-label">Status</span>
-                <div className="m3-segmented" role="group" aria-label="Change request status">
-                  {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
-                      onClick={() =>
-                        updateMediaRequestStatus({
-                          request: req,
-                          nextStatus: st,
-                          allProfiles,
-                          user,
-                        })
-                      }
-                    >
-                      {req.status === st && <Check size={13} />}
-                      <span>{statusLabel(st)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {user && canWrite ? (
-              <div className="req-workflow-group">
-                <span className="req-workflow-label">Assignee</span>
-                <div className="req-assignee-picker" role="group" aria-label="Assign request">
-                  <button
-                    type="button"
-                    className={`req-assignee-pill ${!req.assigneeEmail ? 'active' : ''}`}
-                    onClick={() => updateMediaRequestAssignee(req.id, null)}
-                  >
-                    <UserX size={12} />
-                    <span>None</span>
-                  </button>
-                  {allProfiles.map((prof) => {
-                    const active = req.assigneeEmail.toLowerCase() === prof.email.toLowerCase();
-                    const label = prof.username || prof.displayName || prof.email.split('@')[0];
-                    return (
-                      <button
-                        key={prof.email}
-                        type="button"
-                        className={`req-assignee-pill ${active ? 'active' : ''}`}
-                        onClick={() => updateMediaRequestAssignee(req.id, prof)}
-                      >
-                        {prof.photoURL ? (
-                          <img
-                            src={prof.photoURL}
-                            alt=""
-                            width={15}
-                            height={15}
-                            referrerPolicy="no-referrer"
-                            style={{ borderRadius: '50%', objectFit: 'cover' }}
-                          />
-                        ) : (
-                          <span className="note-avatar-fallback" style={{ width: 15, height: 15, fontSize: 9 }}>
-                            {(label[0] || 'U').toUpperCase()}
-                          </span>
-                        )}
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : req.assigneeEmail ? (
-              <div className="req-workflow-group">
-                <span className="req-workflow-label">Assignee</span>
-                <span
-                  className="check-chip"
-                  style={{
-                    background: 'var(--md-sys-color-surface-container-high)',
-                    color: 'var(--md-sys-color-on-surface)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
-                </span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
 
         {/* Live Library Comparison if TMDB ID was provided */}
         {renderComparisonSection(req)}

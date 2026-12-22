@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, MessageSquare, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
+import { Check, MessageSquare, Pencil, Send, Trash2, X } from 'lucide-react';
 import {
   addMediaNote,
   AuthUser,
@@ -136,7 +136,6 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
   allProfiles,
 }) => {
   const [draft, setDraft] = useState('');
-  const [composerOpen, setComposerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -245,7 +244,6 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
         user,
       });
       setDraft('');
-      setComposerOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save note');
     } finally {
@@ -285,30 +283,13 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
     return null;
   }
 
-  function openComposer() {
-    setComposerOpen(true);
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-    });
-  }
-
   return (
-    <div className={`notes-section ${groupedNotes.length === 0 && !composerOpen ? 'compact' : ''}`} onClick={(e) => e.stopPropagation()}>
+    <div className="notes-section" onClick={(e) => e.stopPropagation()}>
       <div className="notes-header">
         <span className="notes-title">
           <MessageSquare size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
           <span>Notes{notes.length > 0 ? ` (${notes.length})` : ''}</span>
         </span>
-        {user && canWrite && !composerOpen && (
-          <button
-            type="button"
-            className="m3-tonal-btn note-add-trigger"
-            onClick={openComposer}
-          >
-            <Plus size={13} />
-            <span>Add note</span>
-          </button>
-        )}
       </div>
 
       {groupedNotes.length > 0 && (
@@ -503,7 +484,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
         </div>
       )}
 
-      {user && canWrite && composerOpen && (
+      {user && canWrite && (
         <form className="note-form" onSubmit={handleSubmit}>
           <div className="note-input-wrap">
             {mentionQuery !== null && filteredMentions.length > 0 && (
@@ -557,7 +538,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
               type="text"
               className="m3-text-field"
               style={{ height: 34, fontSize: 12.5, padding: '0 12px', flex: 1 }}
-              placeholder="Write a note (type @ to tag someone)..."
+              placeholder="Add a note (type @ to tag someone)..."
               maxLength={1000}
               value={draft}
               disabled={saving}
@@ -583,8 +564,6 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                   } else if (e.key === 'Escape') {
                     setMentionQuery(null);
                   }
-                } else if (e.key === 'Escape') {
-                  setComposerOpen(false);
                 }
               }}
             />
@@ -597,19 +576,6 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
           >
             <Send size={13} />
             <span>Add</span>
-          </button>
-          <button
-            type="button"
-            className="note-icon-btn"
-            style={{ width: 32, height: 32 }}
-            title="Cancel"
-            aria-label="Cancel note"
-            onClick={() => {
-              setComposerOpen(false);
-              setMentionQuery(null);
-            }}
-          >
-            <X size={15} />
           </button>
         </form>
       )}
