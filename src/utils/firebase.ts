@@ -420,6 +420,21 @@ export async function deleteNotification(notifId: string): Promise<void> {
   }
 }
 
+export async function deleteAllNotifications(notifs: AppNotification[]): Promise<void> {
+  if (notifs.length === 0) return;
+  try {
+    for (let i = 0; i < notifs.length; i += 450) {
+      const batch = writeBatch(db);
+      for (const n of notifs.slice(i, i + 450)) {
+        batch.delete(doc(db, 'notifications', n.id));
+      }
+      await batch.commit();
+    }
+  } catch {
+    // Ignore errors gracefully
+  }
+}
+
 export async function dispatchNoteNotifications(params: {
   itemType: 'movie' | 'show' | 'request';
   itemId: number;

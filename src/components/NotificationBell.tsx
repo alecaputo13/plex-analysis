@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Film, Inbox, Trash2, Tv } from 'lucide-react';
 import {
   AppNotification,
+  deleteAllNotifications,
   deleteNotification,
   markAllNotificationsRead,
   markNotificationRead,
@@ -80,16 +81,29 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       <div className="notif-popover" role="dialog" aria-label="Notifications" hidden={!open}>
           <div className="notif-popover-header">
             <span>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</span>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                className="m3-text-btn"
-                style={{ height: 24, fontSize: 11.5, padding: '0 8px' }}
-                onClick={() => markAllNotificationsRead(notifications)}
-              >
-                <CheckCheck size={13} />
-                Mark all read
-              </button>
+            {notifications.length > 0 && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    className="m3-text-btn"
+                    style={{ height: 24, fontSize: 11.5, padding: '0 8px' }}
+                    onClick={() => markAllNotificationsRead(notifications)}
+                  >
+                    <CheckCheck size={13} />
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="m3-text-btn"
+                  style={{ height: 24, fontSize: 11.5, padding: '0 8px', color: 'var(--md-sys-color-error)' }}
+                  onClick={() => deleteAllNotifications(notifications)}
+                >
+                  <Trash2 size={12.5} />
+                  Delete all
+                </button>
+              </div>
             )}
           </div>
 
@@ -99,10 +113,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 padding: '28px 16px',
                 textAlign: 'center',
                 fontSize: 12.5,
+                lineHeight: 1.45,
                 color: 'var(--md-sys-color-on-surface-variant)',
               }}
             >
-              No notifications yet. You&apos;ll be notified when someone replies to your notes or tags you with @.
+              No notifications yet. You&apos;ll be notified when someone mentions you with @, replies to a note thread, or updates one of your requests.
             </div>
           ) : (
             <div className="notif-list">
