@@ -12,6 +12,7 @@ const IS_STATIC = import.meta.env.VITE_STATIC_MODE === '1';
 const BASE = import.meta.env.BASE_URL || './';
 
 const movieTrackBucketCache = new Map<number, Record<number, MediaStreamRow[]>>();
+const movieTrackBucketInflight = new Map<number, Promise<Record<number, MediaStreamRow[]> | undefined>>();
 const showBucketCache = new Map<
   number,
   Record<number, { seasons: ShowSeasonAnalytics[]; languages: string[]; episodes: EpisodeRow[] }>
@@ -85,14 +86,46 @@ export async function savePlexServerId(serverId: string): Promise<void> {
   }).catch(() => {});
 }
 
+export function getCachedMediaTracks(metadataId: number): MediaStreamRow[] | null {
+  if (!IS_STATIC) return null;
+  const b = metadataId % 8;
+  const bucket = movieTrackBucketCache.get(b);
+  if (!bucket) return null;
+  return bucket[metadataId] || [];
+}
+
+function loadMovieTrackBucket(b: number): Promise<Record<number, MediaStreamRow[]> | undefined> {
+  const cached = movieTrackBucketCache.get(b);
+  if (cached) return Promise.resolve(cached);
+  let inflight = movieTrackBucketInflight.get(b);
+  if (!inflight) {
+    inflight = fetch(dataUrl(`movie-tracks/bucket-${b}.json`))
+      .then((r) => r.json() as Promise<Record<number, MediaStreamRow[]>>)
+      .then((bucket) => {
+        if (bucket) movieTrackBucketCache.set(b, bucket);
+        movieTrackBucketInflight.delete(b);
+        return bucket;
+      })
+      .catch(() => {
+        movieTrackBucketInflight.delete(b);
+        return undefined;
+      });
+    movieTrackBucketInflight.set(b, inflight);
+  }
+  return inflight;
+}
+
+export function prefetchMediaTracks(metadataId: number): void {
+  if (!IS_STATIC) return;
+  const b = metadataId % 8;
+  if (movieTrackBucketCache.has(b) || movieTrackBucketInflight.has(b)) return;
+  void loadMovieTrackBucket(b);
+}
+
 export async function fetchMediaTracks(metadataId: number): Promise<MediaStreamRow[]> {
   if (IS_STATIC) {
     const b = metadataId % 8;
-    let bucket = movieTrackBucketCache.get(b);
-    if (!bucket) {
-      bucket = await fetch(dataUrl(`movie-tracks/bucket-${b}.json`)).then((r) => r.json());
-      if (bucket) movieTrackBucketCache.set(b, bucket);
-    }
+    const bucket = await loadMovieTrackBucket(b);
     return bucket?.[metadataId] || [];
   }
   const res = await fetch(`/api/media/${metadataId}/tracks`).then((r) => r.json());

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Clock,
@@ -62,6 +62,8 @@ import { describeMovieIssues, isMovieWrongTitle, isTvShowWrongTitle } from './ut
 import {
   fetchInitialData,
   fetchMediaTracks,
+  getCachedMediaTracks,
+  prefetchMediaTracks,
   savePlexServerId,
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
@@ -218,6 +220,7 @@ export default function App() {
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
   const [inlineTracks, setInlineTracks] = useState<MediaStreamRow[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
+  const trackReqSeqRef = useRef(0);
 
   // Firebase Auth & Notes
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -692,18 +695,33 @@ export default function App() {
     });
   }
 
-  function handleMovieRowClick(m: MovieRow) {
+  async function handleMovieRowClick(m: MovieRow) {
     const key = `${m.metadata_id}-${m.file}`;
     if (expandedRowKey === key) {
+      trackReqSeqRef.current++;
       setExpandedRowKey(null);
       return;
     }
-    setExpandedRowKey(key);
-    setInlineTracks([]);
-    setLoadingTracks(true);
-    fetchMediaTracks(m.metadata_id)
-      .then((tracks) => setInlineTracks(tracks))
-      .finally(() => setLoadingTracks(false));
+    const reqSeq = ++trackReqSeqRef.current;
+    const cached = getCachedMediaTracks(m.metadata_id);
+    if (cached) {
+      setInlineTracks(cached);
+      setLoadingTracks(false);
+      setExpandedRowKey(key);
+      return;
+    }
+    try {
+      const tracks = await fetchMediaTracks(m.metadata_id);
+      if (trackReqSeqRef.current !== reqSeq) return;
+      setInlineTracks(tracks);
+      setLoadingTracks(false);
+      setExpandedRowKey(key);
+    } catch {
+      if (trackReqSeqRef.current !== reqSeq) return;
+      setInlineTracks([]);
+      setLoadingTracks(false);
+      setExpandedRowKey(key);
+    }
   }
 
   const movieCounts = useMemo(() => {
@@ -1802,6 +1820,7 @@ export default function App() {
                 sortDir={movieSortDir}
                 onSort={handleMovieSort}
                 onRowClick={handleMovieRowClick}
+                onRowHover={(m) => prefetchMediaTracks(m.metadata_id)}
                 expandedRowKey={expandedRowKey}
                 renderExpandedRow={(m) => renderInlineTracksPanel(m)}
                 footerLegend={

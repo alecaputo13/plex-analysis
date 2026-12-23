@@ -18,6 +18,7 @@ interface VirtualTableProps<T> {
   sortDir: SortDirection;
   onSort: (key: string) => void;
   onRowClick?: (row: T) => void;
+  onRowHover?: (row: T) => void;
   expandedRowKey?: string | number | null;
   renderExpandedRow?: (row: T) => React.ReactNode;
   footerLegend?: React.ReactNode;
@@ -35,6 +36,7 @@ export function VirtualTable<T>({
   sortDir,
   onSort,
   onRowClick,
+  onRowHover,
   expandedRowKey,
   renderExpandedRow,
   footerLegend,
@@ -193,6 +195,7 @@ export function VirtualTable<T>({
                           className={`data-row ${vtName ? 'vt-row' : ''} ${isExpanded ? 'expanded' : ''}`}
                           style={vtName ? ({ '--vt-name': vtName } as React.CSSProperties) : undefined}
                           onClick={() => onRowClick?.(row)}
+                          onPointerEnter={onRowHover ? () => onRowHover(row) : undefined}
                         >
                           {columns.map((col) => (
                             <td key={col.key} className={col.align === 'right' ? 'num' : undefined}>
