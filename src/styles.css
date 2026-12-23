@@ -664,7 +664,25 @@ body,
   height: 100vh;
   width: 100%;
   overflow: hidden;
-  background: var(--md-sys-color-background);
+  background:
+    radial-gradient(
+      640px 460px at 0% 0%,
+      rgba(var(--md-sys-color-primary-rgb), 0.15) 0%,
+      rgba(var(--md-sys-color-primary-rgb), 0.05) 38%,
+      transparent 72%
+    ),
+    var(--md-sys-color-background);
+}
+
+[data-theme='light'] .m3-app-shell {
+  background:
+    radial-gradient(
+      640px 460px at 0% 0%,
+      rgba(var(--md-sys-color-primary-rgb), 0.12) 0%,
+      rgba(var(--md-sys-color-primary-rgb), 0.04) 38%,
+      transparent 72%
+    ),
+    var(--md-sys-color-background);
 }
 
 /* Material 3 Expressive Floating Navigation Rail */

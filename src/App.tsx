@@ -1417,16 +1417,6 @@ export default function App() {
     <div className="m3-app-shell">
       {/* Authentic Material Design 3 Navigation Rail */}
       <aside className="m3-nav-rail">
-        <div className="m3-rail-brand" title="Plex Analytics">
-          <img
-            src={`${import.meta.env.BASE_URL}favicon.svg?v=${__BUILD_ID__}`}
-            alt="Plex Analytics"
-            width={34}
-            height={34}
-            style={{ display: 'block' }}
-          />
-        </div>
-
         <nav className="m3-rail-items">
           <button
             type="button"
