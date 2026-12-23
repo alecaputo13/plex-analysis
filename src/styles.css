@@ -1273,6 +1273,12 @@ body,
   filter: brightness(1.12);
 }
 
+.m3-tonal-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: none;
+}
+
 .m3-tmdb-btn {
   height: 34px;
   padding: 0 16px;

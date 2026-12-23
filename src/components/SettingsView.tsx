@@ -581,19 +581,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onChange={(e) => setPlexInput(e.target.value)}
         />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          {savedFeedback && (
-            <span style={{ fontSize: 12.5, color: 'var(--md-sys-color-tertiary)', marginRight: 'auto' }}>
-              ✓ Saved
-            </span>
-          )}
-          {plexServerId && (
-            <button type="button" className="m3-text-btn" onClick={handleUnlink}>
-              <Unlink size={14} />
-              Unlink
-            </button>
-          )}
-          <button type="button" className="m3-tonal-btn" onClick={handleSave}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            {plexServerId && (
+              <button type="button" className="m3-text-btn" onClick={handleUnlink}>
+                <Unlink size={14} />
+                Unlink
+              </button>
+            )}
+            {savedFeedback && (
+              <span style={{ fontSize: 12.5, color: 'var(--md-sys-color-tertiary)' }}>
+                ✓ Saved
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="m3-tonal-btn"
+            disabled={plexInput.trim() === plexServerId.trim()}
+            onClick={handleSave}
+          >
             Save Server Link
           </button>
         </div>
