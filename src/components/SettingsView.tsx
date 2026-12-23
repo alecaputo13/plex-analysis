@@ -234,16 +234,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {user && canWriteNotes && (
           <div className="account-username-row">
-            <div style={{ minWidth: 0 }}>
+            <div style={{ minWidth: 0, flex: '1 1 140px' }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
                 Username
               </div>
-              <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 1 }}>
-                {username ? `Mentioned as @${username}` : 'Used for @mentions'}
+              <div
+                style={{
+                  fontSize: 11.5,
+                  marginTop: 1,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  color: isUsernameTaken
+                    ? 'var(--md-sys-color-error)'
+                    : usernameFeedback
+                      ? usernameFeedback.startsWith('✓')
+                        ? 'var(--md-sys-color-tertiary)'
+                        : 'var(--md-sys-color-error)'
+                      : 'var(--md-sys-color-on-surface-variant)',
+                }}
+                title={
+                  isUsernameTaken
+                    ? `Username "@${cleanUsernameInput}" is already taken.`
+                    : usernameFeedback || (username ? `Mentioned as @${username}` : 'Used for @mentions')
+                }
+              >
+                {isUsernameTaken
+                  ? `@${cleanUsernameInput} is already taken`
+                  : usernameFeedback || (username ? `Mentioned as @${username}` : 'Used for @mentions')}
               </div>
             </div>
 
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
               <div className="account-username-input-wrap">
                 <AtSign size={13} className="account-username-at" aria-hidden="true" />
                 <input
@@ -274,20 +296,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Save
               </button>
             </div>
-          </div>
-        )}
-
-        {(isUsernameTaken || usernameFeedback) && (
-          <div
-            style={{
-              fontSize: 12,
-              color:
-                !isUsernameTaken && usernameFeedback?.startsWith('✓')
-                  ? 'var(--md-sys-color-tertiary)'
-                  : 'var(--md-sys-color-error)',
-            }}
-          >
-            {isUsernameTaken ? `Username "@${cleanUsernameInput}" is already taken.` : usernameFeedback}
           </div>
         )}
       </section>

@@ -2809,32 +2809,44 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
             )}
 
-            {formError && (
-              <div
-                role="alert"
-                style={{
-                  fontSize: 12.5,
-                  color: 'var(--md-sys-color-on-error-container)',
-                  background: 'var(--md-sys-color-error-container)',
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                }}
-              >
-                {formError}
-              </div>
-            )}
           </div>
 
           <div className="m3-dialog-footer" style={{ flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginRight: 'auto' }}>
-              <button type="button" className="m3-text-btn" onClick={closeDialog}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginRight: 'auto', minWidth: 0, flex: '1 1 120px' }}>
+              <button type="button" className="m3-text-btn" style={{ flexShrink: 0 }} onClick={closeDialog}>
                 Cancel
               </button>
-              {savedAnotherMsg && (
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--md-sys-color-tertiary)' }}>
+              {formError ? (
+                <span
+                  role="alert"
+                  title={formError}
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--md-sys-color-error)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    minWidth: 0,
+                  }}
+                >
+                  {formError}
+                </span>
+              ) : savedAnotherMsg ? (
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--md-sys-color-tertiary)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    minWidth: 0,
+                  }}
+                >
                   {savedAnotherMsg}
                 </span>
-              )}
+              ) : null}
             </div>
             {!editingRequest && (
               <button
