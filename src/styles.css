@@ -3751,8 +3751,35 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
 }
 
 /* Expanding episodes & collapsible status sections */
-.ep-expand-row > td > *,
-.req-section-body {
+.req-section-chevron {
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  flex-shrink: 0;
+}
+
+.req-section-chevron.open {
+  transform: rotate(90deg);
+}
+
+.req-section-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.req-section-collapse.closing {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.req-section-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.ep-expand-row > td > * {
   opacity: 1;
   translate: 0 0;
   transition:
@@ -3761,8 +3788,12 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
 }
 
 @starting-style {
-  .ep-expand-row > td > *,
-  .req-section-body {
+  .req-section-collapse {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  .ep-expand-row > td > * {
     opacity: 0;
     translate: 0 -6px;
   }
@@ -4159,6 +4190,8 @@ dialog.m3-native-dialog[open]::backdrop {
 [data-animations='off'] .m3-seg-check,
 [data-animations='off'] .odometer-strip,
 [data-animations='off'] .pie-slice-arc,
+[data-animations='off'] .req-section-collapse,
+[data-animations='off'] .req-section-chevron,
 [data-animations='off'] .row-expand-collapse,
 [data-animations='off'] .ep-expand-row > td > *,
 [data-animations='off'] .req-section-body,
@@ -4189,6 +4222,8 @@ dialog.m3-native-dialog[open]::backdrop {
     transition: none !important;
   }
 
+  .req-section-collapse,
+  .req-section-chevron,
   .row-expand-collapse,
   .ep-expand-row > td > *,
   .req-section-body,

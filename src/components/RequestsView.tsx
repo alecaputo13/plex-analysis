@@ -7,7 +7,6 @@ import {
   ArrowDown,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   CircleDot,
   Clock,
@@ -317,6 +316,48 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [expandedSections, setExpandedSections] = useState<Set<RequestStatus>>(
     () => new Set<RequestStatus>(persistedRequestsState.expandedSections)
   );
+  const [renderedSections, setRenderedSections] = useState<Set<RequestStatus>>(
+    () => new Set<RequestStatus>(persistedRequestsState.expandedSections)
+  );
+
+  // Sync renderedSections immediately when a section opens (zero flash)
+  let needsSyncOpen = false;
+  for (const st of expandedSections) {
+    if (!renderedSections.has(st)) {
+      needsSyncOpen = true;
+      break;
+    }
+  }
+  if (needsSyncOpen) {
+    const merged = new Set(renderedSections);
+    for (const st of expandedSections) merged.add(st);
+    setRenderedSections(merged);
+  }
+
+  useEffect(() => {
+    const closing: RequestStatus[] = [];
+    for (const st of renderedSections) {
+      if (!expandedSections.has(st)) closing.push(st);
+    }
+    if (closing.length === 0) return;
+    const animOff =
+      document.documentElement.getAttribute('data-animations') === 'off' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (animOff) {
+      setRenderedSections(new Set(expandedSections));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setRenderedSections((prev) => {
+        const next = new Set(prev);
+        for (const st of closing) {
+          if (!expandedSections.has(st)) next.delete(st);
+        }
+        return next;
+      });
+    }, 230);
+    return () => window.clearTimeout(timer);
+  }, [expandedSections, renderedSections]);
   const [extraFilters, setExtraFilters] = useState<Set<RequestExtraFilter>>(
     () => new Set<RequestExtraFilter>(persistedRequestsState.extraFilters)
   );
@@ -2167,7 +2208,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 onClick={() => toggleSection(sec.status)}
               >
                 <span className="req-section-header-left">
-                  {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  <ChevronRight size={16} className={`req-section-chevron ${isOpen ? 'open' : ''}`} />
                   <span className={statusBadgeClass(sec.status)}>
                     {renderStatusIcon(sec.status, 12)}
                     {sec.label.toUpperCase()}
@@ -2179,86 +2220,90 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 )}
               </button>
 
-              {isOpen && (
-                <div className="req-section-body">
-                  {rows.length === 0 ? (
-                    <div className="req-section-empty">{sec.emptyText}</div>
-                  ) : (
-                    <div className="req-table-wrap">
-                      <table className="req-table">
-                        <thead>
-                          <tr>
-                            {columns.map((col) => (
-                              <th
-                                key={col.key}
-                                style={{
-                                  width: col.width,
-                                  paddingLeft:
-                                    !isMobile && user && canWrite && col.key === 'mediaType'
-                                      ? 30
-                                      : undefined,
-                                }}
-                                className={col.align === 'right' ? 'align-right' : undefined}
-                                onClick={() => handleSort(col.key)}
-                              >
-                                {col.label}
-                                {sortKey === col.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.map((r) => {
-                            const isRowExpanded = expandedReqId === r.id;
-                            const isRowRendered = renderedReqId === r.id;
-                            const isRowClosing = isRowRendered && !isRowExpanded;
-                            const isDragging = draggingReqId === r.id;
-                            return (
-                              <React.Fragment key={r.id}>
-                                <tr
-                                  id={`req-row-${r.id}`}
-                                  className={`req-row vt-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
-                                  style={{ '--vt-name': toVtRowName('vt-req', r.id) } as React.CSSProperties}
-                                  draggable={Boolean(!isMobile && user && canWrite)}
-                                  onDragStart={(e) => {
-                                    if (!user || !canWrite) return;
-                                    setDraggingReqId(r.id);
-                                    e.dataTransfer.setData('text/plain', r.id);
-                                    e.dataTransfer.effectAllowed = 'move';
-                                  }}
-                                  onDragEnd={() => {
-                                    setDraggingReqId(null);
-                                    setDragOverStatus(null);
-                                  }}
-                                  onClick={() => setExpandedReqId((prev) => (prev === r.id ? null : r.id))}
-                                >
-                                  {columns.map((col) => (
-                                    <td
-                                      key={col.key}
-                                      className={col.align === 'right' ? 'align-right' : undefined}
+              {renderedSections.has(sec.status) && (
+                <div className={`req-section-collapse ${!isOpen ? 'closing' : ''}`}>
+                  <div className="req-section-inner">
+                    <div className="req-section-body">
+                      {rows.length === 0 ? (
+                        <div className="req-section-empty">{sec.emptyText}</div>
+                      ) : (
+                        <div className="req-table-wrap">
+                          <table className="req-table">
+                            <thead>
+                              <tr>
+                                {columns.map((col) => (
+                                  <th
+                                    key={col.key}
+                                    style={{
+                                      width: col.width,
+                                      paddingLeft:
+                                        !isMobile && user && canWrite && col.key === 'mediaType'
+                                          ? 30
+                                          : undefined,
+                                    }}
+                                    className={col.align === 'right' ? 'align-right' : undefined}
+                                    onClick={() => handleSort(col.key)}
+                                  >
+                                    {col.label}
+                                    {sortKey === col.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {rows.map((r) => {
+                                const isRowExpanded = expandedReqId === r.id;
+                                const isRowRendered = renderedReqId === r.id;
+                                const isRowClosing = isRowRendered && !isRowExpanded;
+                                const isDragging = draggingReqId === r.id;
+                                return (
+                                  <React.Fragment key={r.id}>
+                                    <tr
+                                      id={`req-row-${r.id}`}
+                                      className={`req-row vt-row ${isRowExpanded ? 'expanded' : ''} ${isDragging ? 'dragging' : ''}`}
+                                      style={{ '--vt-name': toVtRowName('vt-req', r.id) } as React.CSSProperties}
+                                      draggable={Boolean(!isMobile && user && canWrite)}
+                                      onDragStart={(e) => {
+                                        if (!user || !canWrite) return;
+                                        setDraggingReqId(r.id);
+                                        e.dataTransfer.setData('text/plain', r.id);
+                                        e.dataTransfer.effectAllowed = 'move';
+                                      }}
+                                      onDragEnd={() => {
+                                        setDraggingReqId(null);
+                                        setDragOverStatus(null);
+                                      }}
+                                      onClick={() => setExpandedReqId((prev) => (prev === r.id ? null : r.id))}
                                     >
-                                      {col.render(r)}
-                                    </td>
-                                  ))}
-                                </tr>
-                                {isRowRendered && (
-                                  <tr className={`req-expanded-row ${isRowClosing ? 'closing' : ''}`}>
-                                    <td colSpan={columns.length}>
-                                      <div className="row-expand-collapse">
-                                        <div className="row-expand-inner">
-                                          <div className="row-expand-pad">{renderExpandedRequest(r)}</div>
-                                        </div>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                )}
-                              </React.Fragment>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                                      {columns.map((col) => (
+                                        <td
+                                          key={col.key}
+                                          className={col.align === 'right' ? 'align-right' : undefined}
+                                        >
+                                          {col.render(r)}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                    {isRowRendered && (
+                                      <tr className={`req-expanded-row ${isRowClosing ? 'closing' : ''}`}>
+                                        <td colSpan={columns.length}>
+                                          <div className="row-expand-collapse">
+                                            <div className="row-expand-inner">
+                                              <div className="row-expand-pad">{renderExpandedRequest(r)}</div>
+                                            </div>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </React.Fragment>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
             </section>
