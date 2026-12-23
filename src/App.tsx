@@ -186,6 +186,7 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 
 export default function App() {
   const isMobile = useIsMobile();
+  const mainRef = useRef<HTMLElement>(null);
   const [page, setPage] = useState<PageType>('movies');
   const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
   const [meta, setMeta] = useState<DbMeta | null>(null);
@@ -626,7 +627,10 @@ export default function App() {
 
   function switchPage(next: PageType) {
     setNavBounce((prev) => ({ kind: next, seq: (prev?.seq ?? 0) + 1 }));
-    if (next === page && !activeShow) return;
+    if (next === page && !activeShow) {
+      mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     runViewTransition(() => {
       setReturnToRequestId(null);
       setReturnToPage(null);
@@ -636,8 +640,14 @@ export default function App() {
       setSelectedSlice(null);
       setSearch('');
       setAppliedSearch('');
+      if (mainRef.current) mainRef.current.scrollTop = 0;
     });
   }
+
+  useEffect(() => {
+    if (focusedRequestId) return;
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [page, activeShow, focusedRequestId]);
 
   function handleMovieSort(key: string) {
     runFilterTransition(() => {
@@ -1542,7 +1552,7 @@ export default function App() {
       </aside>
 
       {/* Main Workspace */}
-      <main className="m3-main">
+      <main className="m3-main" ref={mainRef}>
         {page === 'settings' ? (
           <SettingsView
             theme={themeMode}
