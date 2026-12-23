@@ -131,61 +131,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           gap: 14,
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 16,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div>
-            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <UserCheck size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
-              <span>Account</span>
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
-              {user
-                ? 'Signed in — your settings are synced with your profile'
-                : 'Sign in with Google to sync your settings and unlock profile features'}
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <UserCheck size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+            <span>Account</span>
           </div>
-
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt=""
-                    width={28}
-                    height={28}
-                    referrerPolicy="no-referrer"
-                    style={{ borderRadius: '50%' }}
-                  />
-                ) : (
-                  <span className="note-avatar-fallback" style={{ width: 28, height: 28, fontSize: 12 }}>
-                    {(user.displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
-                  </span>
-                )}
-                <div style={{ lineHeight: 1.25 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
-                    {username.trim() || user.displayName || user.email}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                    {user.email}
-                  </div>
-                </div>
-              </div>
-              <span className={`check-chip ${canWriteNotes ? 'ok' : 'warn'}`}>
-                {canWriteNotes ? 'Allowed' : 'View only'}
-              </span>
-              <button type="button" className="m3-text-btn" onClick={onSignOut}>
-                <LogOut size={14} />
-                <span>Sign out</span>
-              </button>
-            </div>
+            <span className={`check-chip ${canWriteNotes ? 'ok' : 'warn'}`}>
+              {canWriteNotes ? 'Allowed' : 'View only'}
+            </span>
           ) : (
             <button type="button" className="m3-google-btn" onClick={onSignIn}>
               <LogIn size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
@@ -194,6 +148,68 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
         </div>
 
+        {!user && (
+          <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)' }}>
+            Sign in with Google to sync your settings and unlock profile features.
+          </div>
+        )}
+
+        {user && (
+          <div className="account-profile-bar">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt=""
+                  width={36}
+                  height={36}
+                  referrerPolicy="no-referrer"
+                  style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                />
+              ) : (
+                <span className="note-avatar-fallback" style={{ width: 36, height: 36, fontSize: 14, flexShrink: 0 }}>
+                  {(user.displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
+                </span>
+              )}
+              <div style={{ minWidth: 0, lineHeight: 1.3 }}>
+                <div
+                  style={{
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    color: 'var(--md-sys-color-on-surface)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {username.trim() || user.displayName || user.email}
+                </div>
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    color: 'var(--md-sys-color-on-surface-variant)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {user.email}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="m3-text-btn"
+              style={{ flexShrink: 0 }}
+              onClick={onSignOut}
+            >
+              <LogOut size={14} />
+              <span>Sign out</span>
+            </button>
+          </div>
+        )}
+
         {authError && (
           <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-error)' }}>
             {authError}
@@ -201,58 +217,55 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         )}
 
         {user && canWriteNotes && (
-          <div
-            style={{
-              borderTop: '1px solid var(--md-sys-color-outline-variant)',
-              paddingTop: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 600 }}>
-              <AtSign size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
-              <span>Username (for @mentions)</span>
+          <div className="account-username-row">
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--md-sys-color-on-surface)' }}>
+                Username
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 1 }}>
+                {username ? `Mentioned as @${username}` : 'Used for @mentions'}
+              </div>
             </div>
-            <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              {username
-                ? `Others can tag you as @${username}`
-                : `Optional — if left blank, others can tag you with @${user.email}`}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <input
-                type="text"
-                className="m3-text-field"
-                style={{ flex: 1, minWidth: 180 }}
-                placeholder="e.g. ale"
-                maxLength={24}
-                value={usernameInput}
-                onChange={(e) => setUsernameInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSaveUsername();
-                }}
-              />
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <div className="account-username-input-wrap">
+                <AtSign size={13} className="account-username-at" aria-hidden="true" />
+                <input
+                  type="text"
+                  className="account-username-input"
+                  placeholder="username"
+                  maxLength={24}
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && usernameInput.trim() !== username.trim() && !savingUsername) {
+                      handleSaveUsername();
+                    }
+                  }}
+                />
+              </div>
               <button
                 type="button"
                 className="m3-tonal-btn"
-                disabled={savingUsername}
+                disabled={savingUsername || usernameInput.trim() === username.trim()}
                 onClick={handleSaveUsername}
               >
-                Save Username
+                Save
               </button>
             </div>
-            {usernameFeedback && (
-              <div
-                style={{
-                  fontSize: 12,
-                  color: usernameFeedback.startsWith('✓')
-                    ? 'var(--md-sys-color-tertiary)'
-                    : 'var(--md-sys-color-error)',
-                }}
-              >
-                {usernameFeedback}
-              </div>
-            )}
+          </div>
+        )}
+
+        {usernameFeedback && (
+          <div
+            style={{
+              fontSize: 12,
+              color: usernameFeedback.startsWith('✓')
+                ? 'var(--md-sys-color-tertiary)'
+                : 'var(--md-sys-color-error)',
+            }}
+          >
+            {usernameFeedback}
           </div>
         )}
       </section>

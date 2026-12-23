@@ -3854,6 +3854,66 @@ dialog.m3-native-dialog[open]::backdrop {
   min-width: 0;
 }
 
+.account-profile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.account-username-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.account-username-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  width: 156px;
+  padding: 0 11px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  transition: border-color 0.15s ease;
+}
+
+.account-username-input-wrap:focus-within {
+  border-color: var(--md-sys-color-primary);
+}
+
+.account-username-at {
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.account-username-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  width: 100%;
+  min-width: 0;
+}
+
+.account-username-input::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.7;
+}
+
 @media (max-width: 960px) {
   .settings-columns {
     grid-template-columns: 1fr;
