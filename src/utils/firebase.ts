@@ -13,6 +13,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   onSnapshot,
   orderBy,
@@ -334,6 +335,17 @@ export async function saveUserProfile(user: User, username: string): Promise<voi
   if (!user.email) return;
   const email = user.email.toLowerCase();
   const cleanUsername = username.trim().replace(/^@+/, '');
+  if (cleanUsername) {
+    const snap = await getDocs(collection(db, 'user_profiles'));
+    const lowerTarget = cleanUsername.toLowerCase();
+    for (const d of snap.docs) {
+      if (d.id.toLowerCase() === email) continue;
+      const existing = String(d.data().username || '').trim().toLowerCase();
+      if (existing && existing === lowerTarget) {
+        throw new Error(`Username "@${cleanUsername}" is already taken.`);
+      }
+    }
+  }
   await setDoc(doc(db, 'user_profiles', email), {
     email,
     username: cleanUsername,

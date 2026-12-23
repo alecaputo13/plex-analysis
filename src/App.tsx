@@ -1572,6 +1572,7 @@ export default function App() {
             canWriteNotes={canWriteNotes}
             authError={authError}
             username={myUsername}
+            allProfiles={allProfiles}
             onSaveUsername={handleSaveUsername}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}

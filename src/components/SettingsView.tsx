@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AtSign, Check, Droplet, EyeOff, Link2, LogIn, LogOut, Monitor, Moon, Palette, Sparkles, Sun, SunMoon, Unlink, UserCheck } from 'lucide-react';
 import { AccentColor, ThemeMode, TvQualityMode } from '../types';
-import { AuthUser } from '../utils/firebase';
+import { AuthUser, UserProfile } from '../utils/firebase';
 import { extractServerId } from '../utils/plex';
 
 const ACCENT_PRESETS: { id: AccentColor; label: string; darkSwatch: string; lightSwatch: string }[] = [
@@ -35,6 +35,7 @@ interface SettingsViewProps {
   canWriteNotes: boolean;
   authError: string | null;
   username: string;
+  allProfiles: UserProfile[];
   onSaveUsername: (username: string) => Promise<void>;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -58,6 +59,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   canWriteNotes,
   authError,
   username,
+  allProfiles,
   onSaveUsername,
   onSignIn,
   onSignOut,
@@ -76,10 +78,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setUsernameInput(username);
   }, [username]);
 
+  const cleanUsernameInput = usernameInput.trim().replace(/^@+/, '');
+  const myEmail = (user?.email || '').toLowerCase();
+  const isUsernameTaken =
+    cleanUsernameInput.length > 0 &&
+    allProfiles.some(
+      (p) =>
+        p.email.toLowerCase() !== myEmail &&
+        p.username.trim().toLowerCase() === cleanUsernameInput.toLowerCase()
+    );
+
   async function handleSaveUsername() {
-    const clean = usernameInput.trim().replace(/^@+/, '');
+    const clean = cleanUsernameInput;
     if (clean && !/^[A-Za-z0-9._-]{2,24}$/.test(clean)) {
       setUsernameFeedback('Use 2–24 letters, numbers, dots, underscores, or hyphens.');
+      return;
+    }
+    if (isUsernameTaken) {
+      setUsernameFeedback(`Username "@${clean}" is already taken.`);
       return;
     }
     setSavingUsername(true);
@@ -238,7 +254,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={usernameInput}
                   onChange={(e) => setUsernameInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && usernameInput.trim() !== username.trim() && !savingUsername) {
+                    if (
+                      e.key === 'Enter' &&
+                      cleanUsernameInput !== username.trim() &&
+                      !isUsernameTaken &&
+                      !savingUsername
+                    ) {
                       handleSaveUsername();
                     }
                   }}
@@ -247,7 +268,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 type="button"
                 className="m3-tonal-btn"
-                disabled={savingUsername || usernameInput.trim() === username.trim()}
+                disabled={savingUsername || isUsernameTaken || cleanUsernameInput === username.trim()}
                 onClick={handleSaveUsername}
               >
                 Save
@@ -256,16 +277,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
-        {usernameFeedback && (
+        {(isUsernameTaken || usernameFeedback) && (
           <div
             style={{
               fontSize: 12,
-              color: usernameFeedback.startsWith('✓')
-                ? 'var(--md-sys-color-tertiary)'
-                : 'var(--md-sys-color-error)',
+              color:
+                !isUsernameTaken && usernameFeedback?.startsWith('✓')
+                  ? 'var(--md-sys-color-tertiary)'
+                  : 'var(--md-sys-color-error)',
             }}
           >
-            {usernameFeedback}
+            {isUsernameTaken ? `Username "@${cleanUsernameInput}" is already taken.` : usernameFeedback}
           </div>
         )}
       </section>
