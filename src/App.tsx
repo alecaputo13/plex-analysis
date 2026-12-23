@@ -1692,7 +1692,7 @@ export default function App() {
             </header>
 
             {/* 4 M3 Expressive KPI Cards */}
-            <section className="m3-kpi-grid">
+            <section className="m3-kpi-grid" key={`kpi-${page}`}>
               <div className="m3-kpi-card primary-tonal">
                 <div className="m3-kpi-label">
                   <HardDrive size={14} /> Total Size
@@ -1736,7 +1736,7 @@ export default function App() {
             </section>
 
             {/* Charts Row */}
-            <section className="m3-charts-row">
+            <section className="m3-charts-row" key={`charts-${page}`}>
               <BreakdownPieChart
                 items={activeItemsForCharts}
                 mode={breakdownMode}
