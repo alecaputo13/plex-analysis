@@ -45,6 +45,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
 }) => {
   const isMobile = useIsMobile();
   const [tab, setTab] = useState<CandidateTab>('tv');
+  const [tabSwitched, setTabSwitched] = useState(false);
   const [savingsRate, setSavingsRate] = useState<SavingsRate>(0.45);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -353,6 +354,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
             type="button"
             className={`m3-seg-btn ${tab === 'tv' ? 'active' : ''}`}
             onClick={() => {
+              if (tab !== 'tv') setTabSwitched(true);
               setTab('tv');
               setSortKey('est_savings_gb');
               setSortDir('desc');
@@ -365,6 +367,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
             type="button"
             className={`m3-seg-btn ${tab === 'movies' ? 'active' : ''}`}
             onClick={() => {
+              if (tab !== 'movies') setTabSwitched(true);
               setTab('movies');
               setSortKey('est_savings_gb');
               setSortDir('desc');
@@ -382,95 +385,111 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
 
         <button type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHeavyEps((v) => !v))}>
           <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
-          {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
+          <span key={`heavy-${tab}`} className={tabSwitched ? 'h265-label-swap' : undefined}>
+            {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
+          </span>
         </button>
 
-        {tab === 'tv' && (
-          <button type="button" className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyAllH264((v) => !v))}>
-            <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
-            100% H.264
-          </button>
-        )}
+        <span className={`h265-chip-collapse ${tab === 'tv' ? '' : 'hidden'}`} aria-hidden={tab !== 'tv'}>
+          <span className="h265-chip-collapse-inner">
+            <button
+              type="button"
+              tabIndex={tab === 'tv' ? 0 : -1}
+              className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`}
+              onClick={() => runFilterTransition(() => setOnlyAllH264((v) => !v))}
+            >
+              <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
+              100% H.264
+            </button>
+          </span>
+        </span>
 
         <button type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHighBitrate((v) => !v))}>
           <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
-          {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
+          <span key={`br-${tab}`} className={tabSwitched ? 'h265-label-swap' : undefined}>
+            {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
+          </span>
         </button>
       </section>
 
-      {tab === 'tv' ? (
-        <VirtualTable
-          rows={filteredTv}
-          columns={tvCols}
-          rowKey={(c) => c.show_id}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={handleSort}
-          onRowClick={(c) => {
-            const found = tvShows.find((s) => s.metadata_id === c.show_id);
-            if (found) onOpenShow(found);
-          }}
-        />
-      ) : (
-        <VirtualTable
-          rows={filteredMovies}
-          columns={movieCols}
-          rowKey={(c) => `${c.movie.metadata_id}-${c.movie.file}`}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={handleSort}
-          onRowClick={(c) => {
-            const k = `${c.movie.metadata_id}-${c.movie.file}`;
-            setExpandedMovieKey((prev) => (prev === k ? null : k));
-          }}
-          expandedRowKey={expandedMovieKey}
-          renderExpandedRow={(c) => (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="diagnostic-box">
-                <div className="diagnostic-item warn">
-                  <span>•</span>
-                  <span>{c.reason}</span>
+      <div
+        key={tab}
+        className={`h265-table-stage ${tabSwitched ? (tab === 'movies' ? 'slide-from-right' : 'slide-from-left') : ''}`}
+      >
+        {tab === 'tv' ? (
+          <VirtualTable
+            rows={filteredTv}
+            columns={tvCols}
+            rowKey={(c) => c.show_id}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={handleSort}
+            onRowClick={(c) => {
+              const found = tvShows.find((s) => s.metadata_id === c.show_id);
+              if (found) onOpenShow(found);
+            }}
+          />
+        ) : (
+          <VirtualTable
+            rows={filteredMovies}
+            columns={movieCols}
+            rowKey={(c) => `${c.movie.metadata_id}-${c.movie.file}`}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={handleSort}
+            onRowClick={(c) => {
+              const k = `${c.movie.metadata_id}-${c.movie.file}`;
+              setExpandedMovieKey((prev) => (prev === k ? null : k));
+            }}
+            expandedRowKey={expandedMovieKey}
+            renderExpandedRow={(c) => (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="diagnostic-box">
+                  <div className="diagnostic-item warn">
+                    <span>•</span>
+                    <span>{c.reason}</span>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '6px 12px', fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                  <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Year:</strong> {c.movie.year ?? '—'}</div>
+                  <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Quality:</strong> {c.movie.resolution}</div>
+                  <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Bitrate:</strong> {c.bitrate_mbps.toFixed(1)} Mbps</div>
+                  <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Impact:</strong> {c.tier}</div>
+                  <div style={{ gridColumn: '1 / -1', wordBreak: 'break-all' }}>
+                    <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>File:</strong> {c.movie.file}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {c.movie.tmdb_id && (
+                    <a
+                      href={`https://www.themoviedb.org/movie/${c.movie.tmdb_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="m3-tmdb-btn"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ExternalLink size={14} />
+                      Open in TMDB
+                    </a>
+                  )}
+                  {plexServerId && (
+                    <a
+                      href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="m3-plex-btn"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ExternalLink size={14} />
+                      Open in Plex
+                    </a>
+                  )}
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '6px 12px', fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Year:</strong> {c.movie.year ?? '—'}</div>
-                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Quality:</strong> {c.movie.resolution}</div>
-                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Bitrate:</strong> {c.bitrate_mbps.toFixed(1)} Mbps</div>
-                <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Impact:</strong> {c.tier}</div>
-                <div style={{ gridColumn: '1 / -1', wordBreak: 'break-all' }}>
-                  <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>File:</strong> {c.movie.file}
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {c.movie.tmdb_id && (
-                  <a
-                    href={`https://www.themoviedb.org/movie/${c.movie.tmdb_id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="m3-tmdb-btn"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ExternalLink size={14} />
-                    Open in TMDB
-                  </a>
-                )}
-                {plexServerId && (
-                  <a
-                    href={buildPlexUrl(c.movie.metadata_id, c.movie.title, plexServerId)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="m3-plex-btn"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ExternalLink size={14} />
-                    Open in Plex
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
-        />
-      )}
+            )}
+          />
+        )}
+      </div>
     </>
   );
 };
