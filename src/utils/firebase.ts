@@ -713,6 +713,9 @@ export async function updateMediaRequestStatus(params: {
 
   await updateDoc(doc(db, 'requests', request.id), updatePayload);
 
+  // Only notify the requester when a request is completed (DONE) or ARCHIVED
+  if (nextStatus !== 'DONE' && nextStatus !== 'ARCHIVED') return;
+
   const ownerEmail = (request.authorEmail || '').toLowerCase();
   if (!senderEmail || !ownerEmail || senderEmail === ownerEmail) return;
 
