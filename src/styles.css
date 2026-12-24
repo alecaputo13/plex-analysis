@@ -4205,8 +4205,8 @@ dialog.m3-native-dialog[open]::backdrop {
 
 .pie-slice-arc {
   transition:
-    stroke-dasharray var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
-    stroke-dashoffset var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    stroke-dasharray 340ms var(--md-sys-motion-easing-emphasized-decelerate),
+    stroke-dashoffset 340ms var(--md-sys-motion-easing-emphasized-decelerate),
     stroke var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
     stroke-width var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
     opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);

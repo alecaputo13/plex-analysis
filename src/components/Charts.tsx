@@ -165,8 +165,9 @@ export const BreakdownPieChart: React.FC<BreakdownPieProps> = ({
                 const isSelected = selectedSlice === s.label;
                 const isHovered = hovered === s.label;
                 const dimmed = selectedSlice !== null && !isSelected;
-                const gap = slices.length > 1 ? 1.6 : 0;
-                const segLen = Math.max(0, s.pct * circumference - gap);
+                const rawLen = s.pct * circumference;
+                const gap = slices.length > 1 && rawLen > 3 ? 1.6 : 0;
+                const segLen = Math.max(0.01, rawLen - gap);
                 const startFrac = (s.startAngle + Math.PI / 2) / (Math.PI * 2);
                 const dashOffset = -startFrac * circumference;
                 return (
