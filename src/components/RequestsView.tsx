@@ -1619,28 +1619,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </div>
           </div>
 
-          {/* Middle Row: Seasons, Languages, Mobile badges on left; Assignee picker on right */}
-          <div className="req-details-strip">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              {isMobile && (
-                <>
-                  <span
-                    className={`check-chip req-action-badge ${req.action === 'replace' ? 'warn' : 'ok'}`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                  >
-                    {req.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
-                    {req.action === 'replace' ? 'Replace' : 'New Upload'}
-                  </span>
-                  {req.platform !== 'none' && (
-                    <span className={`platform-badge ${req.platform}`}>
-                      {PLATFORM_LABELS[req.platform]}
-                    </span>
-                  )}
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                    {req.mediaType === 'movie' ? 'Movie' : 'TV Show'}
-                  </span>
-                </>
+          {/* Mobile-only details hidden from the compact 2-column mobile table */}
+          {isMobile && (
+            <div className="req-mobile-meta-row">
+              <span
+                className={`check-chip req-action-badge ${req.action === 'replace' ? 'warn' : 'ok'}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                {req.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
+                {req.action === 'replace' ? 'Replace' : 'New Upload'}
+              </span>
+              {req.platform !== 'none' && (
+                <span className={`platform-badge ${req.platform}`}>
+                  {PLATFORM_LABELS[req.platform]}
+                </span>
               )}
+              <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                {req.mediaType === 'movie' ? 'Movie' : 'TV Show'}
+              </span>
               {req.mediaType === 'show' && req.seasons.length > 0 && (
                 <span className="check-chip ok">Seasons: {formatSeasonsCompact(req.seasons)}</span>
               )}
@@ -1654,123 +1650,129 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 );
               })}
             </div>
+          )}
 
-            {user && canWrite ? (
-              <div className="req-assignee-picker" role="group" aria-label="Assign request">
-                <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                  Assignee:
-                </span>
-                <button
-                  type="button"
-                  className={`req-assignee-pill ${!req.assigneeEmail ? 'active' : ''}`}
-                  onClick={() => updateMediaRequestAssignee(req.id, null)}
-                >
-                  <UserX size={12} />
-                  <span>None</span>
-                </button>
-                {allProfiles.map((prof) => {
-                  const active = req.assigneeEmail.toLowerCase() === prof.email.toLowerCase();
-                  const label = prof.username || prof.displayName || prof.email.split('@')[0];
-                  return (
+          {/* Controls Strip: Assignee on left, External Links on right */}
+          {((user && canWrite) || req.assigneeEmail || hasLinks) && (
+            <div className="req-details-strip">
+              <div>
+                {user && canWrite ? (
+                  <div className="req-assignee-picker" role="group" aria-label="Assign request">
+                    <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                      Assignee:
+                    </span>
                     <button
-                      key={prof.email}
                       type="button"
-                      className={`req-assignee-pill ${active ? 'active' : ''}`}
-                      onClick={() => updateMediaRequestAssignee(req.id, prof)}
+                      className={`req-assignee-pill ${!req.assigneeEmail ? 'active' : ''}`}
+                      onClick={() => updateMediaRequestAssignee(req.id, null)}
                     >
-                      {prof.photoURL ? (
-                        <img
-                          src={prof.photoURL}
-                          alt=""
-                          width={15}
-                          height={15}
-                          referrerPolicy="no-referrer"
-                          style={{ borderRadius: '50%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        <span className="note-avatar-fallback" style={{ width: 15, height: 15, fontSize: 9 }}>
-                          {(label[0] || 'U').toUpperCase()}
-                        </span>
-                      )}
-                      <span>{label}</span>
+                      <UserX size={12} />
+                      <span>None</span>
                     </button>
-                  );
-                })}
+                    {allProfiles.map((prof) => {
+                      const active = req.assigneeEmail.toLowerCase() === prof.email.toLowerCase();
+                      const label = prof.username || prof.displayName || prof.email.split('@')[0];
+                      return (
+                        <button
+                          key={prof.email}
+                          type="button"
+                          className={`req-assignee-pill ${active ? 'active' : ''}`}
+                          onClick={() => updateMediaRequestAssignee(req.id, prof)}
+                        >
+                          {prof.photoURL ? (
+                            <img
+                              src={prof.photoURL}
+                              alt=""
+                              width={15}
+                              height={15}
+                              referrerPolicy="no-referrer"
+                              style={{ borderRadius: '50%', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <span className="note-avatar-fallback" style={{ width: 15, height: 15, fontSize: 9 }}>
+                              {(label[0] || 'U').toUpperCase()}
+                            </span>
+                          )}
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : req.assigneeEmail ? (
+                  <span
+                    className="check-chip"
+                    style={{
+                      background: 'var(--md-sys-color-surface-container-high)',
+                      color: 'var(--md-sys-color-on-surface)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    Assignee: {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
+                  </span>
+                ) : null}
               </div>
-            ) : req.assigneeEmail ? (
-              <span
-                className="check-chip"
-                style={{
-                  background: 'var(--md-sys-color-surface-container-high)',
-                  color: 'var(--md-sys-color-on-surface)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                Assignee: {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
-              </span>
-            ) : null}
-          </div>
 
-          {/* Bottom Row: External Links & Copy ID */}
-          {hasLinks && (
-            <div className="req-details-links">
-              {req.platformUrl && (
-                <a
-                  href={req.platformUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'}
-                  style={req.platform === 'none' ? { height: 32, fontSize: 12, padding: '0 12px' } : undefined}
-                >
-                  <ExternalLink size={14} />
-                  {req.platform !== 'none'
-                    ? `Open on ${PLATFORM_LABELS[req.platform]}`
-                    : `Open on ${extractDomainLabel(req.platformUrl)}`}
-                </a>
-              )}
+              {hasLinks && (
+                <div className="req-details-links">
+                  {req.platformUrl && (
+                    <a
+                      href={req.platformUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'}
+                      style={req.platform === 'none' ? { height: 32, fontSize: 12, padding: '0 12px' } : undefined}
+                    >
+                      <ExternalLink size={14} />
+                      {req.platform !== 'none'
+                        ? `Open on ${PLATFORM_LABELS[req.platform]}`
+                        : `Open on ${extractDomainLabel(req.platformUrl)}`}
+                    </a>
+                  )}
 
-              {streamId && (
-                <button
-                  type="button"
-                  className={`platform-btn ${req.platform}`}
-                  title={`Copy ID: ${streamId}`}
-                  onClick={() => {
-                    navigator.clipboard?.writeText(streamId).catch(() => {});
-                    setCopiedStreamReqId(req.id);
-                    setTimeout(() => {
-                      setCopiedStreamReqId((cur) => (cur === req.id ? null : cur));
-                    }, 2000);
-                  }}
-                >
-                  {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{isCopied ? 'Copied ID' : 'Copy ID'}</span>
-                </button>
-              )}
+                  {streamId && (
+                    <button
+                      type="button"
+                      className={`platform-btn ${req.platform}`}
+                      title={`Copy ID: ${streamId}`}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(streamId).catch(() => {});
+                        setCopiedStreamReqId(req.id);
+                        setTimeout(() => {
+                          setCopiedStreamReqId((cur) => (cur === req.id ? null : cur));
+                        }, 2000);
+                      }}
+                    >
+                      {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                      <span>{isCopied ? 'Copied ID' : 'Copy ID'}</span>
+                    </button>
+                  )}
 
-              {req.tmdbUrl && (
-                <a
-                  href={req.tmdbUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="m3-tmdb-btn"
-                >
-                  <ExternalLink size={14} />
-                  Open in TMDB
-                </a>
-              )}
+                  {req.tmdbUrl && (
+                    <a
+                      href={req.tmdbUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="m3-tmdb-btn"
+                    >
+                      <ExternalLink size={14} />
+                      Open in TMDB
+                    </a>
+                  )}
 
-              {plexServerId && matchedPlexId && (
-                <a
-                  href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="m3-plex-btn"
-                >
-                  <ExternalLink size={14} />
-                  Open in Plex
-                </a>
+                  {plexServerId && matchedPlexId && (
+                    <a
+                      href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="m3-plex-btn"
+                    >
+                      <ExternalLink size={14} />
+                      Open in Plex
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           )}

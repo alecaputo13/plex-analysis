@@ -2785,6 +2785,10 @@ dialog.m3-native-dialog::backdrop {
   flex-wrap: wrap;
 }
 
+.req-expanded-row .notes-section {
+  margin-top: 0;
+}
+
 .req-compare-card {
   padding: 12px 14px;
   border-radius: var(--md-shape-md);
