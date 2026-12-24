@@ -502,24 +502,47 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     onClearFocusedRequest();
   }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, allProfiles]);
 
-  // Snap the focused request into view after its section & details render (no scroll animation)
+  // Snap the focused request into view after its section & details render and finish expanding
   useEffect(() => {
     const id = pendingScrollReqRef.current;
     if (!id || expandedReqId !== id) return;
     let cancelled = false;
-    const raf = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (cancelled) return;
-        const el = document.getElementById(`req-row-${id}`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'instant', block: 'start' });
-          pendingScrollReqRef.current = null;
-        }
+
+    const alignRow = () => {
+      if (cancelled) return false;
+      const el = document.getElementById(`req-row-${id}`);
+      if (!el) return false;
+      const scroller = el.closest('.m3-main') as HTMLElement | null;
+      if (scroller) {
+        const elRect = el.getBoundingClientRect();
+        const scrollerRect = scroller.getBoundingClientRect();
+        const targetTop = scroller.scrollTop + (elRect.top - scrollerRect.top) - 16;
+        scroller.scrollTop = Math.max(0, targetTop);
+      } else {
+        el.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
+      return true;
+    };
+
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        alignRow();
       });
     });
+
+    // Re-align once the 380ms accordion/section expansion completes so scrollHeight is final
+    const settleTimer = window.setTimeout(() => {
+      if (alignRow()) {
+        pendingScrollReqRef.current = null;
+      }
+    }, 410);
+
     return () => {
       cancelled = true;
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(settleTimer);
     };
   }, [expandedReqId, expandedSections, requests, scrollTrigger]);
 

@@ -313,13 +313,11 @@ export default function App() {
 
   function handleSelectNotification(notif: AppNotification) {
     if (notif.itemType === 'request') {
-      runViewTransition(() => {
-        setPage('requests');
-        setActiveShow(null);
-        if (notif.requestId) {
-          setFocusedRequestId(notif.requestId);
-        }
-      });
+      setPage('requests');
+      setActiveShow(null);
+      if (notif.requestId) {
+        setFocusedRequestId(notif.requestId);
+      }
       return;
     }
     if (notif.itemType === 'movie') {
