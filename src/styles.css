@@ -1752,6 +1752,7 @@ dialog.m3-native-dialog {
   width: min(740px, calc(100vw - 24px));
   max-height: calc(100dvh - 32px);
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+  flex-direction: column;
 }
 
 dialog.m3-native-dialog:not([open]) {
@@ -1760,7 +1761,6 @@ dialog.m3-native-dialog:not([open]) {
 
 dialog.m3-native-dialog[open] {
   display: flex;
-  flex-direction: column;
 }
 
 dialog.m3-native-dialog:modal {
