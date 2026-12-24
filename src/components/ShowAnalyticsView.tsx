@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, ExternalLink, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
-import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
+import { buildPlexUrl } from '../utils/plex';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
 import { AuthUser, MediaNote, UserProfile } from '../utils/firebase';
@@ -288,27 +288,29 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
 
       {/* 4 M3 Expressive KPIs */}
       <div className="m3-kpi-grid">
-        <div className="m3-kpi-card">
-          <div className="m3-kpi-label">Seasons &amp; Episodes</div>
-          <div className="m3-kpi-value">{show.seasons}S · {show.episodes.toLocaleString()}E</div>
-          <div className="m3-kpi-sub">{show.studio || 'TV Series'}</div>
-        </div>
         <div className="m3-kpi-card primary-tonal">
-          <div className="m3-kpi-label">Total Size</div>
+          <div className="m3-kpi-label">
+            <HardDrive size={14} /> Total Size
+          </div>
           <div className="m3-kpi-value">{show.size_gb.toLocaleString(undefined, { maximumFractionDigits: 1 })} GB</div>
-          <div className="m3-kpi-sub">Avg {show.avg_ep_gb.toFixed(2)} GB / ep</div>
         </div>
         <div className="m3-kpi-card">
-          <div className="m3-kpi-label">Watch Time</div>
-          <div className="m3-kpi-value">{formatDurationCompact(show.duration_ms)}</div>
-          <div className="m3-kpi-sub">{Math.round(show.duration_ms / 3600000).toLocaleString()} total hours</div>
+          <div className="m3-kpi-label">
+            <Layers size={14} /> Seasons
+          </div>
+          <div className="m3-kpi-value">{show.seasons.toLocaleString()}</div>
+        </div>
+        <div className="m3-kpi-card">
+          <div className="m3-kpi-label">
+            <ListVideo size={14} /> Episodes
+          </div>
+          <div className="m3-kpi-value">{show.episodes.toLocaleString()}</div>
         </div>
         <div className="m3-kpi-card tertiary-tonal">
-          <div className="m3-kpi-label">Track Issues</div>
-          <div className="m3-kpi-value">{show.wrong_tracks_eps + show.wrong_video_eps}</div>
-          <div className="m3-kpi-sub">
-            {show.missing_sub_eps} no IT sub · {show.no_it_audio_eps} no IT audio
+          <div className="m3-kpi-label">
+            <Gauge size={14} /> Avg Episode Size
           </div>
+          <div className="m3-kpi-value">{show.avg_ep_gb.toFixed(2)} GB</div>
         </div>
       </div>
 
