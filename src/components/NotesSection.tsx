@@ -166,11 +166,19 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
       if (ta !== tb) return ta - tb;
       return a.id.localeCompare(b.id);
     });
+    const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
     const groups: NoteGroup[] = [];
     for (const n of sorted) {
       const authorKey = getAuthorKey(n);
       const last = groups[groups.length - 1];
-      if (last && last.key === authorKey) {
+      const prevNote = last ? last.items[last.items.length - 1] : null;
+      const prevTs = prevNote?.createdAt ? prevNote.createdAt.getTime() : null;
+      const curTs = n.createdAt ? n.createdAt.getTime() : null;
+      const withinSixHours =
+        prevTs !== null && curTs !== null
+          ? Math.abs(curTs - prevTs) <= SIX_HOURS_MS
+          : prevTs === null && curTs === null;
+      if (last && last.key === authorKey && withinSixHours) {
         last.items.push(n);
       } else {
         groups.push({
