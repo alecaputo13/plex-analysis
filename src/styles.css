@@ -1420,7 +1420,7 @@ body,
 }
 
 .notes-section {
-  margin-top: 12px;
+  margin-top: 0;
   padding: 12px 14px;
   border-radius: var(--md-shape-md);
   background: var(--md-sys-color-surface-container-low);

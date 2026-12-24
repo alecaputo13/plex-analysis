@@ -341,9 +341,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
         <div className="show-split">
           {/* Left: Season Track Matrix */}
           <div className="matrix-card">
-            <div className="m3-card-header" style={{ padding: '12px 16px 6px' }}>
-              <span className="m3-card-title">Season Track Matrix (Click a season to inspect episodes)</span>
-            </div>
             <div className="matrix-scroll">
               <table className="matrix-table">
                 <thead>
