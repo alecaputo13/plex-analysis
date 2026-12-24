@@ -69,6 +69,7 @@ import {
 import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
 import { runFilterTransition, runViewTransition } from './utils/transitions';
+import { useFlipChips } from './utils/useFlipChips';
 
 const BASE_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 
@@ -187,6 +188,7 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 export default function App() {
   const isMobile = useIsMobile();
   const mainRef = useRef<HTMLElement>(null);
+  const chipsBarRef = useRef<HTMLElement>(null);
   const [page, setPage] = useState<PageType>('movies');
   const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
   const [meta, setMeta] = useState<DbMeta | null>(null);
@@ -1152,6 +1154,8 @@ export default function App() {
     selectedSlice !== null ||
     (page === 'movies' ? movieFilters.size > 0 : tvFilters.size > 0);
 
+  useFlipChips(chipsBarRef, [movieFilters, tvFilters, hasActiveFilters], page);
+
   function renderInlineTracksPanel(m: MovieRow) {
     const visibleTracks = inlineTracks;
     const diagnostics = describeMovieIssues(m, loadingTracks ? undefined : inlineTracks);
@@ -1767,13 +1771,14 @@ export default function App() {
             </section>
 
             {/* M3 Filter Chips Row */}
-            <section className="m3-chips-bar">
+            <section className="m3-chips-bar" ref={chipsBarRef}>
               {page === 'movies'
                 ? movieChipDefs.map((chip) => {
                     const active = movieFilters.has(chip.key);
                     return (
                       <button
                         key={chip.key}
+                        data-flip-key={`m-${chip.key}`}
                         type="button"
                         className={`m3-chip ${active ? 'selected' : ''}`}
                         onClick={() => toggleMovieFilter(chip.key)}
@@ -1800,6 +1805,7 @@ export default function App() {
                     return (
                       <button
                         key={chip.key}
+                        data-flip-key={`t-${chip.key}`}
                         type="button"
                         className={`m3-chip ${active ? 'selected' : ''}`}
                         onClick={() => toggleTvFilter(chip.key)}
@@ -1814,7 +1820,7 @@ export default function App() {
                   })}
 
               {hasActiveFilters && (
-                <button type="button" className="m3-text-btn" onClick={clearAllFilters}>
+                <button data-flip-key="clear-all" type="button" className="m3-text-btn" onClick={clearAllFilters}>
                   <X size={14} />
                   Clear all
                 </button>

@@ -1208,12 +1208,10 @@ body,
   height: 14px;
   margin-right: -6px;
   opacity: 0;
-  transform: scale(0.5);
+  transform: scale(0.45);
   overflow: hidden;
   flex-shrink: 0;
   transition:
-    width var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
-    margin-right var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
     transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
     opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }

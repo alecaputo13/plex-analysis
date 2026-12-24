@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ExternalLink, Film, HardDriveDownload, Search, Sparkles, Tv, X } from 'lucide-react';
 import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
 import { ColumnDef, VirtualTable } from './VirtualTable';
 import { RollingNumber } from './RollingNumber';
 import { buildPlexUrl } from '../utils/plex';
 import { runFilterTransition } from '../utils/transitions';
+import { useFlipChips } from '../utils/useFlipChips';
 
 const BASE_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 import { useIsMobile } from '../utils/useIsMobile';
@@ -44,6 +45,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   notificationBell,
 }) => {
   const isMobile = useIsMobile();
+  const chipsBarRef = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<CandidateTab>('tv');
   const [tabSwitched, setTabSwitched] = useState(false);
   const [savingsRate, setSavingsRate] = useState<SavingsRate>(0.45);
@@ -66,6 +68,8 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   const [onlyAllH264, setOnlyAllH264] = useState(false);
   const [onlyHighBitrate, setOnlyHighBitrate] = useState(false);
   const [expandedMovieKey, setExpandedMovieKey] = useState<string | null>(null);
+
+  useFlipChips(chipsBarRef, [onlyTopPicks, onlyHeavyEps, onlyAllH264, onlyHighBitrate, tab], tab);
 
   const rankedTv: RankedTvCandidate[] = useMemo(() => {
     return tvCandidates.map((c) => {
@@ -348,7 +352,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
       </section>
 
       {/* Controls & Filters */}
-      <section className="m3-chips-bar">
+      <section className="m3-chips-bar" ref={chipsBarRef}>
         <div className="m3-segmented" style={{ marginRight: 6 }}>
           <button
             type="button"
@@ -378,19 +382,19 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           </button>
         </div>
 
-        <button type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyTopPicks((v) => !v))}>
+        <button data-flip-key="h-top" type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyTopPicks((v) => !v))}>
           <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
           Top Picks Only
         </button>
 
-        <button type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHeavyEps((v) => !v))}>
+        <button data-flip-key="h-heavy" type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHeavyEps((v) => !v))}>
           <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
           <span key={`heavy-${tab}`} className={tabSwitched ? 'h265-label-swap' : undefined}>
             {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
           </span>
         </button>
 
-        <span className={`h265-chip-collapse ${tab === 'tv' ? '' : 'hidden'}`} aria-hidden={tab !== 'tv'}>
+        <span data-flip-key="h-all264" className={`h265-chip-collapse ${tab === 'tv' ? '' : 'hidden'}`} aria-hidden={tab !== 'tv'}>
           <span className="h265-chip-collapse-inner">
             <button
               type="button"
@@ -404,7 +408,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           </span>
         </span>
 
-        <button type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHighBitrate((v) => !v))}>
+        <button data-flip-key="h-br" type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHighBitrate((v) => !v))}>
           <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
           <span key={`br-${tab}`} className={tabSwitched ? 'h265-label-swap' : undefined}>
             {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
