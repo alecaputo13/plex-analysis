@@ -1295,10 +1295,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
       const isLowRes = matched.resolution === 'SD' || matched.resolution === 'HD';
       const codecLower = (matched.video_codec || '').toLowerCase();
-      const isHevc = codecLower === 'hevc' || codecLower === 'h265';
+      const isModernCodec =
+        codecLower === 'hevc' || codecLower === 'h265' || codecLower === 'vp9' || codecLower === 'av1';
       const diagnostics = describeMovieIssues(matched, loadingCompare ? undefined : compareMovieTracks);
       const hasUpgradeReason =
-        isLowRes || !isHevc || diagnostics.some((d) => d.severity !== 'ok');
+        isLowRes || !isModernCodec || diagnostics.some((d) => d.severity !== 'ok');
       const showGreenIcon = req.action === 'replace' && hasUpgradeReason;
 
       return (
@@ -1415,7 +1416,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {isLowRes ? `${matched.resolution} · upgrade candidate` : matched.resolution}
             </span>
             <span className={codecBadgeClass(matched.video_codec)}>
-              {isHevc
+              {isModernCodec
                 ? matched.video_codec || 'hevc'
                 : `${matched.video_codec || 'unknown'} · H.265 upgrade candidate`}
             </span>
@@ -1467,11 +1468,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const presentSeasons = loadingCompare ? [] : req.seasons.filter((sNum) => seasonMap.has(sNum));
     const isLowResShow = matchedShow.resolution === 'SD' || matchedShow.resolution === 'HD' || matchedShow.min_resolution === 'SD' || matchedShow.min_resolution === 'HD';
     const showCodec = matchedShow.main_video_codec || matchedShow.video_codec || '';
-    const isHevcShow = showCodec.toLowerCase() === 'hevc' || showCodec.toLowerCase() === 'h265';
+    const showCodecLower = showCodec.toLowerCase();
+    const isModernShowCodec =
+      showCodecLower === 'hevc' || showCodecLower === 'h265' || showCodecLower === 'vp9' || showCodecLower === 'av1';
     const showDiagnostics = describeShowIssues(matchedShow);
     const hasShowUpgradeReason =
       isLowResShow ||
-      !isHevcShow ||
+      !isModernShowCodec ||
       missingSeasons.length > 0 ||
       showDiagnostics.some((d) => d.severity !== 'ok');
     const showGreenShowIcon = req.action === 'replace' && hasShowUpgradeReason;
@@ -1532,7 +1535,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 : matchedShow.resolution}
             </span>
             <span className={codecBadgeClass(showCodec)}>
-              {isHevcShow
+              {isModernShowCodec
                 ? showCodec || 'hevc'
                 : `${showCodec || 'unknown'} · H.265 upgrade candidate`}
             </span>
