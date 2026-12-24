@@ -830,6 +830,7 @@ body,
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  overflow-anchor: none;
 }
 
 .m3-main-stage {
@@ -2926,6 +2927,7 @@ dialog.m3-native-dialog::backdrop {
   flex: 1;
   overflow: auto;
   scrollbar-gutter: stable;
+  overflow-anchor: none;
   position: relative;
 }
 
