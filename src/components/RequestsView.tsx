@@ -430,6 +430,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const noteInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const pendingScrollReqRef = useRef<string | null>(null);
+  const [scrollTrigger, setScrollTrigger] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAnotherMsg, setSavedAnotherMsg] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
@@ -492,10 +493,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       const hay = `${target.title} ${PLATFORM_LABELS[target.platform]} ${target.languages.join(' ')} ${displayAuthor} ${target.authorName} ${target.tmdbId}`.toLowerCase();
       if (!hay.includes(q)) {
         setSearch('');
+        setAppliedSearch('');
       }
     }
     pendingScrollReqRef.current = target.id;
     setExpandedReqId(target.id);
+    setScrollTrigger((n) => n + 1);
     onClearFocusedRequest();
   }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, allProfiles]);
 
@@ -518,7 +521,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [expandedReqId, expandedSections, requests]);
+  }, [expandedReqId, expandedSections, requests, scrollTrigger]);
 
   // Load detailed stream/season analytics when expanding a request that matches Plex
   useEffect(() => {

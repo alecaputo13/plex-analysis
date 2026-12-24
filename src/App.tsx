@@ -329,13 +329,16 @@ export default function App() {
         setSelectedSlice(null);
         setMovieFilters(new Set());
         if (m) {
-          setSearch(m.tmdb_id || m.title);
+          const q = m.tmdb_id || m.title;
+          setSearch(q);
+          setAppliedSearch(q);
           const key = `${m.metadata_id}-${m.file}`;
           setExpandedRowKey(key);
           setInlineTracks([]);
           setLoadingTracks(true);
         } else {
           setSearch(notif.itemTitle);
+          setAppliedSearch(notif.itemTitle);
         }
       });
       if (m) {
@@ -649,7 +652,8 @@ export default function App() {
   useEffect(() => {
     if (focusedRequestId) return;
     if (mainRef.current) mainRef.current.scrollTop = 0;
-  }, [page, activeShow, focusedRequestId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, activeShow]);
 
   function handleMovieSort(key: string) {
     runFilterTransition(() => {
