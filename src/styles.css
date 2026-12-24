@@ -33,6 +33,32 @@
   --md-sys-color-outline-variant: #4d4639;
 
   --md-shape-xs: 8px;
+
+  /* ============================================================
+     Material Design 3 Expressive Motion Physics Tokens
+     Spatial springs (geometry/position/scale — organic overshoot)
+     Effects springs (opacity/color — critically damped, zero bounce)
+     ============================================================ */
+  --md-sys-motion-spring-fast-spatial: linear(0, 0.0852, 0.2774, 0.5018, 0.7097, 0.8757, 0.9913, 1.0598, 1.0901, 1.0937, 1.0811, 1.0611, 1.04, 1.0215, 1.0074, 0.9981, 0.993, 0.9911, 0.9914, 0.9929, 0.9949, 0.9969, 1);
+  --md-sys-motion-spring-fast-spatial-duration: 350ms;
+
+  --md-sys-motion-spring-default-spatial: linear(0, 0.0483, 0.1605, 0.2999, 0.4427, 0.5748, 0.6891, 0.7829, 0.8565, 0.9119, 0.9519, 0.9793, 0.997, 1.0076, 1.013, 1.015, 1.0149, 1.0135, 1.0114, 1.0093, 1.0072, 1.0053, 1);
+  --md-sys-motion-spring-default-spatial-duration: 380ms;
+
+  --md-sys-motion-spring-slow-spatial: linear(0, 0.0483, 0.1605, 0.2999, 0.4427, 0.5748, 0.6891, 0.7829, 0.8565, 0.9119, 0.9519, 0.9793, 0.997, 1.0076, 1.013, 1.015, 1.0149, 1.0135, 1.0114, 1.0093, 1.0072, 1.0053, 1);
+  --md-sys-motion-spring-slow-spatial-duration: 460ms;
+
+  --md-sys-motion-spring-fast-effects: linear(0, 0.1201, 0.3333, 0.5322, 0.6867, 0.7966, 0.871, 0.9195, 0.9505, 0.9698, 0.9818, 0.9891, 0.9935, 0.9962, 1);
+  --md-sys-motion-spring-fast-effects-duration: 140ms;
+
+  --md-sys-motion-spring-default-effects: linear(0, 0.1219, 0.3374, 0.5372, 0.6916, 0.8009, 0.8743, 0.922, 0.9523, 0.9711, 0.9826, 0.9897, 0.9939, 0.9964, 1);
+  --md-sys-motion-spring-default-effects-duration: 210ms;
+
+  --md-sys-motion-spring-slow-effects: linear(0, 0.1206, 0.3345, 0.5336, 0.6881, 0.7978, 0.8719, 0.9202, 0.951, 0.9702, 0.982, 0.9893, 0.9936, 0.9962, 1);
+  --md-sys-motion-spring-slow-effects-duration: 300ms;
+
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --md-shape-sm: 12px;
   --md-shape-md: 16px;
   --md-shape-lg: 24px;
@@ -742,22 +768,44 @@ body,
 }
 
 .m3-rail-indicator {
+  position: relative;
+  z-index: 0;
   width: 56px;
   height: 32px;
   border-radius: var(--md-shape-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s ease, transform 0.15s ease;
+  transition:
+    background var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
+    color var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
-.m3-rail-btn:hover .m3-rail-indicator {
+.m3-rail-indicator::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--md-sys-color-primary-container);
+  opacity: 0;
+  transform: scaleX(0.42);
+  z-index: -1;
+  transition:
+    transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
+}
+
+.m3-rail-btn:hover:not(.active) .m3-rail-indicator {
   background: rgba(var(--md-sys-color-primary-rgb), 0.12);
 }
 
 .m3-rail-btn.active .m3-rail-indicator {
-  background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
+}
+
+.m3-rail-btn.active .m3-rail-indicator::before {
+  opacity: 1;
+  transform: scaleX(1);
 }
 
 .m3-rail-label {
@@ -1018,10 +1066,10 @@ body,
   overflow: hidden;
   flex-shrink: 0;
   transition:
-    width 220ms cubic-bezier(0.2, 0, 0, 1),
-    margin-right 220ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 160ms ease,
-    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    width var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    margin-right var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 .m3-seg-btn.active .m3-seg-check {
@@ -1164,10 +1212,10 @@ body,
   overflow: hidden;
   flex-shrink: 0;
   transition:
-    width 220ms cubic-bezier(0.2, 0, 0, 1),
-    margin-right 220ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 160ms ease,
-    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    width var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    margin-right var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 .m3-chip.selected .m3-chip-check {
@@ -3547,8 +3595,24 @@ dialog.m3-native-dialog::backdrop {
 }
 
 /* ============================================================
-   Smooth View Transitions & Fast Compositor Entry/Exit Animations
+   Material Design 3 Expressive View Transitions & Motion Patterns
+   - Fade Through: Top-level tab switches (sequenced exit -> scale-in entry)
+   - Shared Axis X: Forward / Backward navigation & H.265 sub-tabs
+   - Container Transform: Request FAB <-> Native <dialog>
+   - Spatial Springs: Geometry / layout / bounds / accordions
+   - Effects Springs: Critically damped opacity / color (zero bounce)
    ============================================================ */
+
+@supports not (animation-timing-function: linear(0, 1)) {
+  :root {
+    --md-sys-motion-spring-fast-spatial: cubic-bezier(0.34, 1.25, 0.64, 1);
+    --md-sys-motion-spring-default-spatial: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-sys-motion-spring-slow-spatial: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-sys-motion-spring-fast-effects: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-spring-default-effects: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-spring-slow-effects: cubic-bezier(0.2, 0, 0, 1);
+  }
+}
 
 .m3-nav-rail {
   view-transition-name: nav-rail;
@@ -3562,97 +3626,114 @@ dialog.m3-native-dialog::backdrop {
   view-transition-name: req-fab-dock;
 }
 
-/* Tab switch: subtle bottom fade */
-@keyframes m3-view-out {
+/* M3 Fade Through (Top-level destination switch):
+   Outgoing fades cleanly in the first ~30%; incoming fades in + subtle scale-up (0.96 -> 1) */
+@keyframes m3-fade-through-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes m3-fade-through-in-opacity {
+  0%, 28% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes m3-fade-through-in-scale {
+  0%, 28% {
+    transform: scale(0.975) translateY(8px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* M3 Shared Axis X (Forward: entering TV show detail) */
+@keyframes m3-shared-x-out-left {
   from {
     opacity: 1;
     translate: 0 0;
   }
   to {
     opacity: 0;
-    translate: 0 -5px;
+    translate: -30px 0;
   }
 }
 
-@keyframes m3-view-in {
+@keyframes m3-shared-x-in-right-pos {
   from {
-    opacity: 0;
-    translate: 0 7px;
+    translate: 34px 0;
   }
   to {
-    opacity: 1;
     translate: 0 0;
   }
 }
 
-/* Forward navigation (entering TV show detail): slide left out / from right in */
-@keyframes m3-slide-out-left {
-  from {
-    opacity: 1;
-    translate: 0 0;
-  }
-  to {
+@keyframes m3-shared-x-in-opacity {
+  0%, 22% {
     opacity: 0;
-    translate: -28px 0;
+  }
+  100% {
+    opacity: 1;
   }
 }
 
-@keyframes m3-slide-in-right {
-  from {
-    opacity: 0;
-    translate: 28px 0;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-/* Backward navigation (clicking Back from TV show detail): slide right out / from left in */
-@keyframes m3-slide-out-right {
+/* M3 Shared Axis X (Backward: returning from TV show detail) */
+@keyframes m3-shared-x-out-right {
   from {
     opacity: 1;
     translate: 0 0;
   }
   to {
     opacity: 0;
-    translate: 28px 0;
+    translate: 30px 0;
   }
 }
 
-@keyframes m3-slide-in-left {
+@keyframes m3-shared-x-in-left-pos {
   from {
-    opacity: 0;
-    translate: -28px 0;
+    translate: -34px 0;
   }
   to {
-    opacity: 1;
     translate: 0 0;
   }
 }
 
 ::view-transition-old(main-content) {
-  animation: m3-view-out 135ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: m3-fade-through-out 95ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
 ::view-transition-new(main-content) {
-  animation: m3-view-in 175ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation:
+    m3-fade-through-in-opacity var(--md-sys-motion-spring-slow-effects-duration) var(--md-sys-motion-spring-slow-effects) both,
+    m3-fade-through-in-scale var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial) both;
 }
 
 html:active-view-transition-type(forward)::view-transition-old(main-content) {
-  animation: m3-slide-out-left 150ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: m3-shared-x-out-left 115ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
 html:active-view-transition-type(forward)::view-transition-new(main-content) {
-  animation: m3-slide-in-right 185ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation:
+    m3-shared-x-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both,
+    m3-shared-x-in-right-pos var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial) both;
 }
 
 html:active-view-transition-type(backward)::view-transition-old(main-content) {
-  animation: m3-slide-out-right 150ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: m3-shared-x-out-right 115ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
 html:active-view-transition-type(backward)::view-transition-new(main-content) {
-  animation: m3-slide-in-left 185ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation:
+    m3-shared-x-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both,
+    m3-shared-x-in-left-pos var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial) both;
 }
 
 ::view-transition {
@@ -3663,11 +3744,12 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
 ::view-transition-new(nav-rail),
 ::view-transition-old(req-fab-dock),
 ::view-transition-new(req-fab-dock) {
-  animation-duration: 140ms;
+  animation-duration: var(--md-sys-motion-spring-fast-effects-duration);
+  animation-timing-function: var(--md-sys-motion-spring-fast-effects);
 }
 
-/* Live search / filter group transitions: rows glide up while non-matching rows fade out.
-   Disable root/chrome snapshots during filtering so filter chips & text stay crisp live DOM (no bold flash). */
+/* Live search / filter / sort group transitions (M3 Spatial layout + Effects fade).
+   Disable root/chrome snapshots during filtering so filter chips & text stay crisp live DOM. */
 html.vt-filtering,
 html.vt-filtering .m3-main,
 html.vt-filtering .m3-nav-rail,
@@ -3681,8 +3763,8 @@ html.vt-filtering .vt-row {
 }
 
 ::view-transition-group(.vt-row) {
-  animation-duration: 175ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-duration: 280ms;
+  animation-timing-function: var(--md-sys-motion-spring-default-spatial);
 }
 
 @keyframes vt-row-exit {
@@ -3708,14 +3790,14 @@ html.vt-filtering .vt-row {
 }
 
 ::view-transition-old(.vt-row):only-child {
-  animation: vt-row-exit 140ms ease-in both;
+  animation: vt-row-exit 120ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
 ::view-transition-new(.vt-row):only-child {
-  animation: vt-row-enter 170ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: vt-row-enter var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both;
 }
 
-/* Request Movie / TV Show button ↔ modal container transform */
+/* M3 Container Transform: Request Movie / TV Show FAB <-> Native <dialog> */
 html.vt-morphing,
 html.vt-morphing .m3-main,
 html.vt-morphing .m3-nav-rail,
@@ -3729,8 +3811,8 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
 }
 
 ::view-transition-group(req-morph) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-duration: var(--md-sys-motion-spring-default-spatial-duration);
+  animation-timing-function: var(--md-sys-motion-spring-default-spatial);
   z-index: 100;
 }
 
@@ -3739,17 +3821,19 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
   height: 100%;
   width: 100%;
   overflow: clip;
-  border-radius: 22px;
+  border-radius: 24px;
+  animation-duration: var(--md-sys-motion-spring-default-effects-duration);
+  animation-timing-function: var(--md-sys-motion-spring-default-effects);
 }
 
-/* Smooth slide-down / slide-up accordion for expanded Movie & Request rows */
+/* M3 Spatial Accordion: expanded Movie, Request & Season rows (spring open, crisp critically-damped close) */
 .row-expand-collapse {
   display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
   transition:
-    grid-template-rows 195ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 165ms ease-out;
+    grid-template-rows var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
 }
 
 @starting-style {
@@ -3763,6 +3847,9 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
   grid-template-rows: 0fr;
   opacity: 0;
   pointer-events: none;
+  transition:
+    grid-template-rows 195ms var(--md-sys-motion-spring-default-effects),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 .row-expand-inner {
@@ -3774,9 +3861,9 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
   padding: 14px 18px;
 }
 
-/* Expanding episodes & collapsible status sections */
+/* Expanding episodes & collapsible Requests status sections */
 .req-section-chevron {
-  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial);
   flex-shrink: 0;
 }
 
@@ -3789,13 +3876,16 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
   grid-template-rows: 1fr;
   opacity: 1;
   transition:
-    grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+    grid-template-rows var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
 }
 
 .req-section-collapse.closing {
   grid-template-rows: 0fr;
   opacity: 0;
+  transition:
+    grid-template-rows 210ms var(--md-sys-motion-spring-default-effects),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 .req-section-inner {
@@ -3807,8 +3897,8 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
   opacity: 1;
   translate: 0 0;
   transition:
-    opacity 155ms cubic-bezier(0.2, 0, 0, 1),
-    translate 155ms cubic-bezier(0.2, 0, 0, 1);
+    translate var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 @starting-style {
@@ -3823,19 +3913,23 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
   }
 }
 
-/* Notifications popover: smooth entry & exit with discrete display transition */
+/* Notifications popover: M3 Menu/Popover spring entry from trigger & fast exit */
 .notif-popover {
   opacity: 1;
+  scale: 1;
   translate: 0 0;
-  transition-property: opacity, translate, display;
-  transition-duration: 155ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  transition-behavior: allow-discrete;
+  transform-origin: top right;
+  transition:
+    scale var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    translate var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
+    display var(--md-sys-motion-spring-fast-effects-duration) allow-discrete;
 }
 
 @starting-style {
   .notif-popover:not([hidden]) {
     opacity: 0;
+    scale: 0.94;
     translate: 0 -6px;
   }
 }
@@ -3843,41 +3937,56 @@ html.vt-morphing dialog.m3-native-dialog::backdrop {
 .notif-popover[hidden] {
   display: none;
   opacity: 0;
+  scale: 0.95;
   translate: 0 -6px;
+  transition:
+    scale var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
+    translate var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
+    display var(--md-sys-motion-spring-fast-effects-duration) allow-discrete;
 }
 
-/* Native <dialog> modal: smooth top-layer entry AND exit */
+/* Native <dialog> modal: M3 Dialog spring entry & critically damped exit */
 dialog.m3-native-dialog {
   opacity: 0;
-  scale: 0.96;
-  translate: 0 8px;
-  transition-property: opacity, scale, translate, display, overlay;
-  transition-duration: 165ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  transition-behavior: allow-discrete;
+  scale: 0.93;
+  translate: 0 10px;
+  transition:
+    scale var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
+    translate var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
+    display var(--md-sys-motion-spring-fast-effects-duration) allow-discrete,
+    overlay var(--md-sys-motion-spring-fast-effects-duration) allow-discrete;
 }
 
 dialog.m3-native-dialog[open] {
   opacity: 1;
   scale: 1;
   translate: 0 0;
+  transition:
+    scale var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    translate var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
+    display var(--md-sys-motion-spring-default-spatial-duration) allow-discrete,
+    overlay var(--md-sys-motion-spring-default-spatial-duration) allow-discrete;
 }
 
 @starting-style {
   dialog.m3-native-dialog[open] {
     opacity: 0;
-    scale: 0.96;
-    translate: 0 8px;
+    scale: 0.93;
+    translate: 0 10px;
   }
 }
 
 dialog.m3-native-dialog::backdrop {
   background: rgba(0, 0, 0, 0);
   backdrop-filter: blur(0px);
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 165ms;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
+  transition:
+    background-color var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
+    backdrop-filter var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
+    display var(--md-sys-motion-spring-default-effects-duration) allow-discrete,
+    overlay var(--md-sys-motion-spring-default-effects-duration) allow-discrete;
 }
 
 dialog.m3-native-dialog[open]::backdrop {
@@ -4072,7 +4181,7 @@ dialog.m3-native-dialog[open]::backdrop {
   display: flex;
   flex-direction: column;
   will-change: transform;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial);
 }
 
 .odometer-digit {
@@ -4086,7 +4195,7 @@ dialog.m3-native-dialog[open]::backdrop {
   display: inline-block;
 }
 
-/* Smooth SVG Donut Pie Chart */
+/* Smooth SVG Donut Pie Chart (M3 Spatial arcs + Effects color/opacity) */
 .pie-svg-wrap {
   position: relative;
   width: 136px;
@@ -4096,11 +4205,11 @@ dialog.m3-native-dialog[open]::backdrop {
 
 .pie-slice-arc {
   transition:
-    stroke-dasharray 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    stroke 320ms ease,
-    stroke-width 180ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 150ms ease;
+    stroke-dasharray var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    stroke-dashoffset var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    stroke var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
+    stroke-width var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 .pie-center-label {
@@ -4148,16 +4257,16 @@ dialog.m3-native-dialog[open]::backdrop {
   will-change: transform;
 }
 
-/* H.265 TV Shows <-> Movies sub-tab transitions */
+/* H.265 TV Shows <-> Movies Shared Axis X sub-tab transitions */
 .h265-chip-collapse {
   display: inline-grid;
   grid-template-columns: 1fr;
   opacity: 1;
   flex-shrink: 0;
   transition:
-    grid-template-columns 220ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 160ms ease,
-    margin-right 220ms cubic-bezier(0.2, 0, 0, 1);
+    grid-template-columns var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    margin-right var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
 .h265-chip-collapse.hidden {
@@ -4176,7 +4285,7 @@ dialog.m3-native-dialog[open]::backdrop {
 @keyframes h265-label-in {
   from {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -4186,13 +4295,13 @@ dialog.m3-native-dialog[open]::backdrop {
 
 .h265-label-swap {
   display: inline-block;
-  animation: h265-label-in 190ms cubic-bezier(0.2, 0, 0, 1);
+  animation: h265-label-in var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
 }
 
 @keyframes h265-slide-from-right {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(24px);
   }
   to {
     opacity: 1;
@@ -4203,7 +4312,7 @@ dialog.m3-native-dialog[open]::backdrop {
 @keyframes h265-slide-from-left {
   from {
     opacity: 0;
-    transform: translateX(-16px);
+    transform: translateX(-24px);
   }
   to {
     opacity: 1;
@@ -4212,19 +4321,20 @@ dialog.m3-native-dialog[open]::backdrop {
 }
 
 .h265-table-stage.slide-from-right {
-  animation: h265-slide-from-right 220ms cubic-bezier(0.2, 0, 0, 1);
+  animation: h265-slide-from-right var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial);
 }
 
 .h265-table-stage.slide-from-left {
-  animation: h265-slide-from-left 220ms cubic-bezier(0.2, 0, 0, 1);
+  animation: h265-slide-from-left var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial);
 }
 
-/* Disable entry animations when user turns off Animations in Settings */
+/* Disable entry animations when user turns off Animations in Settings (or on mobile) */
 [data-animations='off'] .m3-rail-icon-wrap,
 [data-animations='off'] .h265-label-swap,
 [data-animations='off'] .h265-table-stage {
   animation: none !important;
 }
+[data-animations='off'] .m3-rail-indicator::before,
 [data-animations='off'] .h265-chip-collapse,
 [data-animations='off'] .m3-chip-check,
 [data-animations='off'] .m3-seg-check,
@@ -4257,6 +4367,7 @@ dialog.m3-native-dialog[open]::backdrop {
     animation: none !important;
   }
 
+  .m3-rail-indicator::before,
   .h265-chip-collapse,
   .m3-chip-check,
   .m3-seg-check,

@@ -339,19 +339,28 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
     }
     const startYs = renderedYsRef.current.slice();
     const startTime = performance.now();
-    const duration = 340;
+    // M3 Expressive Default Spatial spring (damping = 0.8, stiffness = 380)
+    const duration = 380;
+    const zeta = 0.8;
+    const w0 = Math.sqrt(380);
+    const wd = w0 * Math.sqrt(1 - zeta * zeta);
+    const ratio = zeta / Math.sqrt(1 - zeta * zeta);
     let rafId = 0;
 
     const tick = (now: number) => {
-      const raw = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - raw, 3);
+      const elapsedMs = now - startTime;
+      const done = elapsedMs >= duration;
+      const t = Math.min(elapsedMs, duration) / 1000;
+      const spring = done
+        ? 1
+        : 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ratio * Math.sin(wd * t));
       const next = new Array<number>(targetYs.length);
       for (let i = 0; i < targetYs.length; i++) {
-        next[i] = startYs[i] + (targetYs[i] - startYs[i]) * eased;
+        next[i] = startYs[i] + (targetYs[i] - startYs[i]) * spring;
       }
       renderedYsRef.current = next;
       setRenderedYs(next);
-      if (raw < 1) {
+      if (!done) {
         rafId = requestAnimationFrame(tick);
       }
     };
