@@ -3306,6 +3306,17 @@ dialog.m3-native-dialog::backdrop {
   z-index: 4;
 }
 
+.matrix-table tr.season-expand-row > td {
+  position: static;
+  left: auto;
+  z-index: auto;
+  background: transparent;
+  padding: 0;
+  border: none;
+  height: auto;
+  font-weight: 400;
+}
+
 .show-charts-col {
   display: flex;
   flex-direction: column;
@@ -3884,7 +3895,13 @@ html.vt-filtering .vt-row {
   pointer-events: none;
   transition:
     grid-template-rows 195ms var(--md-sys-motion-spring-default-effects),
-    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
+    opacity 175ms var(--md-sys-motion-spring-default-effects);
+}
+
+.season-expand-row.closing > td > .row-expand-collapse {
+  transition:
+    grid-template-rows 240ms var(--md-sys-motion-spring-default-effects),
+    opacity 200ms var(--md-sys-motion-spring-default-effects);
 }
 
 .row-expand-inner {

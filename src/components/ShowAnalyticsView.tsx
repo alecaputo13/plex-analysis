@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, ExternalLink } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl, formatDurationCompact } from '../utils/plex';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
@@ -62,32 +62,43 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const [seasons, setSeasons] = useState<ShowSeasonAnalytics[]>([]);
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
-  const [renderedSeason, setRenderedSeason] = useState<number | null>(null);
+  const [renderedSeasons, setRenderedSeasons] = useState<Set<number>>(() => new Set());
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
   const [renderedEpId, setRenderedEpId] = useState<number | null>(null);
 
-  if (expandedSeason !== null && renderedSeason !== expandedSeason) {
-    setRenderedSeason(expandedSeason);
+  if (expandedSeason !== null && !renderedSeasons.has(expandedSeason)) {
+    const next = new Set(renderedSeasons);
+    next.add(expandedSeason);
+    setRenderedSeasons(next);
   }
   if (expandedEpId !== null && renderedEpId !== expandedEpId) {
     setRenderedEpId(expandedEpId);
   }
 
   useEffect(() => {
-    if (expandedSeason === null && renderedSeason !== null) {
-      const animOff =
-        document.documentElement.getAttribute('data-animations') === 'off' ||
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (animOff) {
-        setRenderedSeason(null);
-        return;
-      }
-      const timer = window.setTimeout(() => {
-        setRenderedSeason(null);
-      }, 200);
-      return () => window.clearTimeout(timer);
+    const closing: number[] = [];
+    for (const sNum of renderedSeasons) {
+      if (sNum !== expandedSeason) closing.push(sNum);
     }
-  }, [expandedSeason, renderedSeason]);
+    if (closing.length === 0) return;
+    const animOff =
+      document.documentElement.getAttribute('data-animations') === 'off' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (animOff) {
+      setRenderedSeasons(expandedSeason !== null ? new Set([expandedSeason]) : new Set());
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setRenderedSeasons((prev) => {
+        const next = new Set(prev);
+        for (const sNum of closing) {
+          if (sNum !== expandedSeason) next.delete(sNum);
+        }
+        return next;
+      });
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [expandedSeason, renderedSeasons]);
 
   useEffect(() => {
     if (expandedEpId === null && renderedEpId !== null) {
@@ -349,7 +360,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                 <tbody>
                   {seasons.map((s) => {
                     const isOpen = expandedSeason === s.season_num;
-                    const isSeasonRendered = renderedSeason === s.season_num;
+                    const isSeasonRendered = renderedSeasons.has(s.season_num);
                     const isSeasonClosing = isSeasonRendered && !isOpen;
                     const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
                     const sInfo = isSeasonRendered ? describeSeasonIssues(s) : null;
@@ -361,7 +372,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                         >
                           <td>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                              {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                              <ChevronRight size={14} className={`req-section-chevron ${isOpen ? 'open' : ''}`} />
                               Season {s.season_num} ({s.episodes})
                             </span>
                           </td>
