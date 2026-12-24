@@ -112,6 +112,13 @@ function renderMentionsInSegment(segment: string, keyPrefix: string): React.Reac
   return out;
 }
 
+function formatDisplayUrl(url: string, maxLen = 48): string {
+  if (url.length <= maxLen) return url;
+  const headLen = Math.ceil((maxLen - 1) * 0.62);
+  const tailLen = maxLen - 1 - headLen;
+  return `${url.slice(0, headLen)}…${url.slice(-tailLen)}`;
+}
+
 function renderNoteText(text: string): React.ReactNode[] {
   const urlRegex = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/gi;
   const parts = text.split(urlRegex);
@@ -123,12 +130,13 @@ function renderNoteText(text: string): React.ReactNode[] {
         <React.Fragment key={`u-${idx}`}>
           <a
             href={trimmed}
+            title={trimmed}
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: 'var(--md-sys-color-primary)', textDecoration: 'underline', wordBreak: 'break-all' }}
             onClick={(e) => e.stopPropagation()}
           >
-            {trimmed}
+            {formatDisplayUrl(trimmed)}
           </a>
           {trailing}
         </React.Fragment>
