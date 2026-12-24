@@ -73,7 +73,7 @@ import { useIsMobile } from '../utils/useIsMobile';
 
 const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
   netflix: 'Netflix',
-  prime: 'Amazon Prime',
+  prime: 'Prime',
   apple: 'Apple TV',
   disney: 'Disney+',
   nowtv: 'NOW TV',
