@@ -3809,35 +3809,6 @@ html.vt-filtering .vt-row {
   animation: vt-row-enter var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both;
 }
 
-/* M3 Container Transform: Request Movie / TV Show FAB <-> Native <dialog> */
-html.vt-morphing,
-html.vt-morphing .m3-main,
-html.vt-morphing .m3-nav-rail,
-html.vt-morphing .req-fab-dock {
-  view-transition-name: none !important;
-}
-
-html.vt-morphing dialog.m3-native-dialog,
-html.vt-morphing dialog.m3-native-dialog::backdrop {
-  transition: none !important;
-}
-
-::view-transition-group(req-morph) {
-  animation-duration: var(--md-sys-motion-spring-default-spatial-duration);
-  animation-timing-function: var(--md-sys-motion-spring-default-spatial);
-  z-index: 100;
-}
-
-::view-transition-old(req-morph),
-::view-transition-new(req-morph) {
-  height: 100%;
-  width: 100%;
-  overflow: clip;
-  border-radius: 24px;
-  animation-duration: var(--md-sys-motion-spring-default-effects-duration);
-  animation-timing-function: var(--md-sys-motion-spring-default-effects);
-}
-
 /* M3 Spatial Accordion: expanded Movie, Request & Season rows (spring open, crisp critically-damped close) */
 .row-expand-collapse {
   display: grid;

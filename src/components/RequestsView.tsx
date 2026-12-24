@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -298,9 +297,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const dialogId = useId();
   const dialogTitleId = `${dialogId}-title`;
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const movieFabRef = useRef<HTMLButtonElement>(null);
-  const showFabRef = useRef<HTMLButtonElement>(null);
-  const morphOriginRef = useRef<HTMLButtonElement | null>(null);
 
   const [search, setSearch] = useState(() => persistedRequestsState.search);
   const [appliedSearch, setAppliedSearch] = useState(() => persistedRequestsState.search);
@@ -416,7 +412,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
   // Modal Form State
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [morphHiddenType, setMorphHiddenType] = useState<RequestMediaType | null>(null);
   const [editingRequest, setEditingRequest] = useState<MediaRequest | null>(null);
   const [formMediaType, setFormMediaType] = useState<RequestMediaType>('movie');
   const [formTitle, setFormTitle] = useState('');
@@ -579,16 +574,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (!dialog) return;
     const onClose = () => {
       setDialogOpen(false);
-      setMorphHiddenType(null);
-    };
-    const onCancel = (event: Event) => {
-      if (morphOriginRef.current) {
-        event.preventDefault();
-        closeDialog();
-      }
     };
     dialog.addEventListener('close', onClose);
-    dialog.addEventListener('cancel', onCancel);
 
     let cleanupClick: (() => void) | undefined;
     if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -607,7 +594,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     }
     return () => {
       dialog.removeEventListener('close', onClose);
-      dialog.removeEventListener('cancel', onCancel);
       cleanupClick?.();
     };
   }, []);
@@ -645,79 +631,29 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     }
   }, [formMatchedMovie, formMatchedShow, dialogOpen, editingRequest]);
 
-  function canMorphDialog(): boolean {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
-    if (document.documentElement.getAttribute('data-animations') === 'off') return false;
-    return typeof (document as Document & { startViewTransition?: unknown }).startViewTransition === 'function';
-  }
-
   function openNewDialog(mediaType: RequestMediaType) {
     if (!user || !canWrite) return;
-    const applyState = () => {
-      setEditingRequest(null);
-      setFormMediaType(mediaType);
-      setFormTitle('');
-      setFormPlatformUrl('');
-      setFormTmdbRaw('');
-      setFormPriority('medium');
-      setFormLanguages(['ITA']);
-      setFormAction('new');
-      setFormSeasons([1]);
-      setSeasonPage(0);
-      setSeasonSearch('');
-      setFormInitialNote('');
-      setNoteMentionQuery(null);
-      setFormError(null);
-      setSavedAnotherMsg(null);
-      setLangSearch('');
-      setDialogOpen(true);
-      setMorphHiddenType(mediaType);
-    };
-
-    const dialog = dialogRef.current;
-    const originBtn = mediaType === 'movie' ? movieFabRef.current : showFabRef.current;
-    morphOriginRef.current = originBtn;
-
-    if (dialog && originBtn && canMorphDialog()) {
-      const root = document.documentElement;
-      const doc = document as Document & {
-        startViewTransition: (arg: { update: () => void; types?: string[] }) => { finished: Promise<void> };
-      };
-      root.classList.add('vt-morphing');
-      originBtn.style.viewTransitionName = 'req-morph';
-      let vt: { finished: Promise<void> };
-      try {
-        vt = doc.startViewTransition({
-          update: () => {
-            flushSync(applyState);
-            originBtn.style.viewTransitionName = '';
-            dialog.style.viewTransitionName = 'req-morph';
-            dialog.showModal();
-          },
-          types: ['morph'],
-        });
-      } catch {
-        originBtn.style.viewTransitionName = '';
-        root.classList.remove('vt-morphing');
-        applyState();
-        dialog.showModal();
-        return;
-      }
-      vt.finished.finally(() => {
-        dialog.style.viewTransitionName = '';
-        originBtn.style.viewTransitionName = '';
-        root.classList.remove('vt-morphing');
-      });
-    } else {
-      applyState();
-      dialog?.showModal();
-    }
+    setEditingRequest(null);
+    setFormMediaType(mediaType);
+    setFormTitle('');
+    setFormPlatformUrl('');
+    setFormTmdbRaw('');
+    setFormPriority('medium');
+    setFormLanguages(['ITA']);
+    setFormAction('new');
+    setFormSeasons([1]);
+    setSeasonPage(0);
+    setSeasonSearch('');
+    setFormInitialNote('');
+    setNoteMentionQuery(null);
+    setFormError(null);
+    setSavedAnotherMsg(null);
+    setLangSearch('');
+    setDialogOpen(true);
+    dialogRef.current?.showModal();
   }
 
   function openEditDialog(req: MediaRequest) {
-    morphOriginRef.current = null;
-    setMorphHiddenType(null);
     setEditingRequest(req);
     setFormMediaType(req.mediaType);
     setFormTitle(req.title);
@@ -741,45 +677,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   function closeDialog() {
     const dialog = dialogRef.current;
     if (!dialog || !dialog.open) return;
-    const originBtn = morphOriginRef.current;
-    morphOriginRef.current = null;
-
-    if (originBtn && originBtn.isConnected && canMorphDialog()) {
-      const root = document.documentElement;
-      const doc = document as Document & {
-        startViewTransition: (arg: { update: () => void; types?: string[] }) => { finished: Promise<void> };
-      };
-      root.classList.add('vt-morphing');
-      dialog.style.viewTransitionName = 'req-morph';
-      let vt: { finished: Promise<void> };
-      try {
-        vt = doc.startViewTransition({
-          update: () => {
-            dialog.style.viewTransitionName = '';
-            dialog.close();
-            flushSync(() => {
-              setDialogOpen(false);
-              setMorphHiddenType(null);
-            });
-            originBtn.style.viewTransitionName = 'req-morph';
-          },
-          types: ['morph'],
-        });
-      } catch {
-        dialog.style.viewTransitionName = '';
-        root.classList.remove('vt-morphing');
-        setMorphHiddenType(null);
-        dialog.close();
-        return;
-      }
-      vt.finished.finally(() => {
-        originBtn.style.viewTransitionName = '';
-        dialog.style.viewTransitionName = '';
-        root.classList.remove('vt-morphing');
-      });
-    } else {
-      dialog.close();
-    }
+    dialog.close();
   }
 
   function toggleLanguage(iso3: string) {
@@ -2315,20 +2213,16 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       {user && canWrite && (
         <div className="req-fab-dock" role="region" aria-label="Create request">
           <button
-            ref={movieFabRef}
             type="button"
             className="m3-primary-btn req-fab-btn"
-            style={morphHiddenType === 'movie' ? { visibility: 'hidden' } : undefined}
             onClick={() => openNewDialog('movie')}
           >
             <Film size={15} />
             <span>Request Movie</span>
           </button>
           <button
-            ref={showFabRef}
             type="button"
             className="m3-primary-btn req-fab-btn"
-            style={morphHiddenType === 'show' ? { visibility: 'hidden' } : undefined}
             onClick={() => openNewDialog('show')}
           >
             <Tv size={15} />
