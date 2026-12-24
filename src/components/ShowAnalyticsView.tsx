@@ -19,18 +19,18 @@ interface ShowAnalyticsViewProps {
 }
 
 const CODEC_COLORS: Record<string, string> = {
-  hevc: '#f97316',
-  av1: '#dc4c0f',
-  vp9: '#f59e0b',
-  h264: '#3b82f6',
-  mpeg4: '#71717a',
+  hevc: '#ff8a4c',
+  av1: '#e8683c',
+  vp9: '#f4b254',
+  h264: '#5ea8ff',
+  mpeg4: '#8e95a2',
 };
 
 const QUALITY_COLORS: Record<string, string> = {
-  '4K': '#f97316',
-  FHD: '#a855f7',
-  HD: '#3b82f6',
-  SD: '#71717a',
+  '4K': '#ff8a4c',
+  FHD: '#b78bfa',
+  HD: '#5ea8ff',
+  SD: '#8e95a2',
 };
 const QUALITY_ORDER = ['SD', 'HD', 'FHD', '4K'];
 

@@ -4,19 +4,19 @@ import { BreakdownMode } from '../types';
 import { RollingNumber } from './RollingNumber';
 
 const PIE_COLORS: Record<string, string> = {
-  // Resolution RPG tiers: SD (Grey) -> Mixed (Green) -> HD (Blue) -> FHD (Purple) -> 4K (Orange)
-  '4K': '#f97316',
-  FHD: '#a855f7',
-  HD: '#3b82f6',
-  Mixed: '#22c55e',
-  SD: '#71717a',
-  // Codec RPG tiers: mpeg4/other (Grey) -> mixed (Green) -> h264 (Blue) -> hevc/av1/vp9 (Orange shades)
-  hevc: '#f97316',
-  av1: '#dc4c0f',
-  vp9: '#f59e0b',
-  h264: '#3b82f6',
-  mixed: '#22c55e',
-  mpeg4: '#71717a',
+  // Modern RPG tiers: SD (Pewter) -> Mixed (Jade) -> HD (Cerulean) -> FHD (Orchid) -> 4K (Sunset Tangerine)
+  '4K': '#ff8a4c',
+  FHD: '#b78bfa',
+  HD: '#5ea8ff',
+  Mixed: '#4fd18b',
+  SD: '#8e95a2',
+  // Codec tiers: mpeg4/other (Pewter) -> mixed (Jade) -> h264 (Cerulean) -> hevc/av1/vp9 (Sunset/Ember/Honey Orange)
+  hevc: '#ff8a4c',
+  av1: '#e8683c',
+  vp9: '#f4b254',
+  h264: '#5ea8ff',
+  mixed: '#4fd18b',
+  mpeg4: '#8e95a2',
   '2020s': '#f6bd41',
   '2010s': '#dac4a0',
   '2000s': '#b4cfab',
