@@ -4,16 +4,19 @@ import { BreakdownMode } from '../types';
 import { RollingNumber } from './RollingNumber';
 
 const PIE_COLORS: Record<string, string> = {
-  FHD: '#dac4a0',
-  HD: '#b4cfab',
-  SD: '#8a8275',
-  '4K': '#f6bd41',
-  Mixed: '#c084fc',
-  hevc: '#2dd4bf',
-  h264: '#38bdf8',
-  vp9: '#818cf8',
-  av1: '#fb7185',
-  mpeg4: '#fb923c',
+  // Resolution RPG tiers: SD (Grey) -> Mixed (Green) -> HD (Blue) -> FHD (Purple) -> 4K (Orange)
+  '4K': '#f97316',
+  FHD: '#a855f7',
+  HD: '#3b82f6',
+  Mixed: '#22c55e',
+  SD: '#71717a',
+  // Codec RPG tiers: mpeg4/other (Grey) -> mixed (Green) -> h264 (Blue) -> hevc/av1/vp9 (Orange shades)
+  hevc: '#f97316',
+  av1: '#dc4c0f',
+  vp9: '#f59e0b',
+  h264: '#3b82f6',
+  mixed: '#22c55e',
+  mpeg4: '#71717a',
   '2020s': '#f6bd41',
   '2010s': '#dac4a0',
   '2000s': '#b4cfab',
