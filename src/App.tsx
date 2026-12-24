@@ -5,8 +5,9 @@ import {
   ExternalLink,
   Film,
   HardDrive,
-  HeartPulse,
   Inbox,
+  Library,
+  ListVideo,
   MessageSquare,
   Search,
   Settings,
@@ -969,38 +970,28 @@ export default function App() {
     if (page === 'movies') {
       const totalGb = Math.round(moviesSliceFiltered.reduce((s, m) => s + (m.size_gb || 0), 0));
       const totalMs = moviesSliceFiltered.reduce((s, m) => s + (m.length_ms || 0), 0);
-      const avgGb = moviesSliceFiltered.length ? (totalGb / moviesSliceFiltered.length).toFixed(2) : '0.00';
-      const clean = moviesSliceFiltered.filter(
-        (m) => !m.wrong_video && m.check_tracks === 'FALSE'
-      ).length;
-      const healthPct = moviesSliceFiltered.length ? ((clean / moviesSliceFiltered.length) * 100).toFixed(1) : '100.0';
+      const collections = new Set<string>();
+      for (const m of moviesSliceFiltered) {
+        if (m.collection) collections.add(m.collection);
+      }
       return {
         totalGb,
         totalMs,
         count: moviesSliceFiltered.length,
-        subCount: `Avg ${avgGb} GB / film`,
-        healthPct,
-        flaggedCount: moviesSliceFiltered.length - clean,
+        secondaryCount: collections.size,
       };
     } else {
       const totalGb = Math.round(tvSliceFiltered.reduce((s, sh) => s + (sh.size_gb || 0), 0));
       const totalMs = tvSliceFiltered.reduce((s, sh) => s + (sh.duration_ms || 0), 0);
       const totalEps = tvSliceFiltered.reduce((s, sh) => s + sh.episodes, 0);
-      const clean = tvSliceFiltered.filter((sh) => {
-        const iss = getShowIssues(sh);
-        return iss.wrong_video === 0 && iss.wrong_tracks === 0;
-      }).length;
-      const healthPct = tvSliceFiltered.length ? ((clean / tvSliceFiltered.length) * 100).toFixed(1) : '100.0';
       return {
         totalGb,
         totalMs,
         count: tvSliceFiltered.length,
-        subCount: `${totalEps.toLocaleString()} total episodes`,
-        healthPct,
-        flaggedCount: tvSliceFiltered.length - clean,
+        secondaryCount: totalEps,
       };
     }
-  }, [page, moviesSliceFiltered, tvSliceFiltered, ignoreSpecials]);
+  }, [page, moviesSliceFiltered, tvSliceFiltered]);
 
   const movieColumns: ColumnDef<MovieRow>[] = useMemo(
     () =>
@@ -1739,10 +1730,19 @@ export default function App() {
                 <div className="m3-kpi-value">
                   <RollingNumber value={stats.count.toLocaleString()} />
                 </div>
-                <div className="m3-kpi-sub">{stats.subCount}</div>
               </div>
 
               <div className="m3-kpi-card">
+                <div className="m3-kpi-label">
+                  {page === 'movies' ? <Library size={14} /> : <ListVideo size={14} />}
+                  {page === 'movies' ? 'Collections' : 'Episodes'}
+                </div>
+                <div className="m3-kpi-value">
+                  <RollingNumber value={stats.secondaryCount.toLocaleString()} />
+                </div>
+              </div>
+
+              <div className="m3-kpi-card tertiary-tonal">
                 <div className="m3-kpi-label">
                   <Timer size={14} /> Total Duration
                 </div>
@@ -1750,16 +1750,6 @@ export default function App() {
                   <RollingNumber value={formatDurationCompact(stats.totalMs)} />
                 </div>
                 <div className="m3-kpi-sub">{formatDurationHours(stats.totalMs)}</div>
-              </div>
-
-              <div className="m3-kpi-card tertiary-tonal">
-                <div className="m3-kpi-label">
-                  <HeartPulse size={14} /> Library Health
-                </div>
-                <div className="m3-kpi-value">
-                  <RollingNumber value={`${stats.healthPct}%`} />
-                </div>
-                <div className="m3-kpi-sub">{stats.flaggedCount.toLocaleString()} with video/track errors</div>
               </div>
             </section>
 
