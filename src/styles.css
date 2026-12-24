@@ -4005,8 +4005,8 @@ dialog.m3-native-dialog[open]::backdrop {
 
 @keyframes nav-icon-settings {
   0% { transform: rotate(0deg) scale(1); }
-  55% { transform: rotate(95deg) scale(1.14); }
-  100% { transform: rotate(90deg) scale(1); }
+  55% { transform: rotate(68deg) scale(1.14); }
+  100% { transform: rotate(60deg) scale(1); }
 }
 
 @keyframes nav-icon-avatar {
