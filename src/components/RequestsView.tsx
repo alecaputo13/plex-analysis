@@ -982,11 +982,21 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }
 
   function toggleExtraFilter(k: RequestExtraFilter) {
+    const exclusivePartner: Record<RequestExtraFilter, RequestExtraFilter> = {
+      movies: 'shows',
+      shows: 'movies',
+      new_upload: 'replace',
+      replace: 'new_upload',
+    };
     runFilterTransition(() => {
       setExtraFilters((prev) => {
         const next = new Set(prev);
-        if (next.has(k)) next.delete(k);
-        else next.add(k);
+        if (next.has(k)) {
+          next.delete(k);
+        } else {
+          next.delete(exclusivePartner[k]);
+          next.add(k);
+        }
         return next;
       });
     });
@@ -1931,49 +1941,53 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
       {/* Attribute, Priority & Streaming Platform Filter Chips */}
       <section className="m3-chips-bar">
-        {(
-          [
-            { key: 'movies', label: 'Movies', count: counts.movies, icon: <Film size={13} /> },
-            { key: 'shows', label: 'TV Shows', count: counts.shows, icon: <Tv size={13} /> },
-          ] as { key: RequestExtraFilter; label: string; count: number; icon: React.ReactNode }[]
-        ).map((chip) => {
-          const active = extraFilters.has(chip.key);
-          return (
-            <button
-              key={chip.key}
-              type="button"
-              className={`m3-chip ${active ? 'selected' : ''}`}
-              onClick={() => toggleExtraFilter(chip.key)}
-            >
-              <span className="m3-chip-icon">{active ? <Check size={13} /> : chip.icon}</span>
-              <span>{chip.label}</span>
-              <span className="m3-chip-count">{chip.count}</span>
-            </button>
-          );
-        })}
+        <div className="m3-segmented req-filter-seg" role="group" aria-label="Filter by media type">
+          {(
+            [
+              { key: 'movies', label: 'Movies', count: counts.movies, icon: <Film size={13} /> },
+              { key: 'shows', label: 'TV Shows', count: counts.shows, icon: <Tv size={13} /> },
+            ] as { key: RequestExtraFilter; label: string; count: number; icon: React.ReactNode }[]
+          ).map((chip) => {
+            const active = extraFilters.has(chip.key);
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                className={`m3-seg-btn ${active ? 'active' : ''}`}
+                aria-pressed={active}
+                onClick={() => toggleExtraFilter(chip.key)}
+              >
+                <span className="m3-chip-icon">{active ? <Check size={13} /> : chip.icon}</span>
+                <span>{chip.label}</span>
+                <span className="m3-chip-count">{chip.count}</span>
+              </button>
+            );
+          })}
+        </div>
 
-        <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px', flexShrink: 0 }} />
-
-        {(
-          [
-            { key: 'new_upload', label: 'New Upload', count: counts.newUploadAll, icon: <Upload size={13} /> },
-            { key: 'replace', label: 'Replace', count: counts.replaceAll, icon: <RefreshCw size={13} /> },
-          ] as { key: RequestExtraFilter; label: string; count: number; icon: React.ReactNode }[]
-        ).map((chip) => {
-          const active = extraFilters.has(chip.key);
-          return (
-            <button
-              key={chip.key}
-              type="button"
-              className={`m3-chip ${active ? 'selected' : ''}`}
-              onClick={() => toggleExtraFilter(chip.key)}
-            >
-              <span className="m3-chip-icon">{active ? <Check size={13} /> : chip.icon}</span>
-              <span>{chip.label}</span>
-              <span className="m3-chip-count">{chip.count}</span>
-            </button>
-          );
-        })}
+        <div className="m3-segmented req-filter-seg" role="group" aria-label="Filter by action">
+          {(
+            [
+              { key: 'new_upload', label: 'New Upload', count: counts.newUploadAll, icon: <Upload size={13} /> },
+              { key: 'replace', label: 'Replace', count: counts.replaceAll, icon: <RefreshCw size={13} /> },
+            ] as { key: RequestExtraFilter; label: string; count: number; icon: React.ReactNode }[]
+          ).map((chip) => {
+            const active = extraFilters.has(chip.key);
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                className={`m3-seg-btn ${active ? 'active' : ''}`}
+                aria-pressed={active}
+                onClick={() => toggleExtraFilter(chip.key)}
+              >
+                <span className="m3-chip-icon">{active ? <Check size={13} /> : chip.icon}</span>
+                <span>{chip.label}</span>
+                <span className="m3-chip-count">{chip.count}</span>
+              </button>
+            );
+          })}
+        </div>
 
         <span style={{ width: 1, height: 20, background: 'var(--md-sys-color-outline-variant)', margin: '0 4px', flexShrink: 0 }} />
 

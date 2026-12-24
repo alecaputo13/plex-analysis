@@ -1105,6 +1105,27 @@ body,
   color: var(--md-sys-color-on-secondary-container);
 }
 
+/* Connected mutually-exclusive filter pairs in Requests filter bar */
+.req-filter-seg {
+  border-radius: var(--md-shape-xs);
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.req-filter-seg .m3-seg-btn {
+  padding: 0 11px;
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.req-filter-seg .m3-seg-btn:hover:not(.active) {
+  color: var(--md-sys-color-on-surface);
+}
+
+.req-filter-seg .m3-seg-btn.active {
+  color: var(--md-sys-color-on-secondary-container);
+}
+
 /* Pie & Legend */
 .pie-body {
   display: flex;
