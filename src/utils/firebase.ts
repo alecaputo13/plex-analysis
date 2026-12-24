@@ -742,9 +742,10 @@ export async function updateMediaRequest(
 }
 
 function formatStatusLabel(st: RequestStatus): string {
-  if (st === 'OPEN') return 'OPEN';
-  if (st === 'IN_PROGRESS') return 'IN PROGRESS';
-  return st;
+  if (st === 'OPEN') return 'Open';
+  if (st === 'IN_PROGRESS') return 'In Progress';
+  if (st === 'DONE') return 'Done';
+  return 'Archived';
 }
 
 export async function updateMediaRequestStatus(params: {
@@ -798,7 +799,7 @@ export async function updateMediaRequestStatus(params: {
     itemId: 0,
     requestId: request.id.slice(0, 128),
     itemTitle: request.title.slice(0, 200),
-    notePreview: `Status changed: ${formatStatusLabel(request.status)} → ${formatStatusLabel(nextStatus)}`,
+    notePreview: formatStatusLabel(nextStatus),
     read: false,
     createdAt: serverTimestamp(),
   }).catch(() => {});

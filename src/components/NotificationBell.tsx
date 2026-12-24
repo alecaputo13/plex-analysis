@@ -34,6 +34,16 @@ function formatReminderDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+function formatStatusTarget(preview: string): string {
+  const arrowMatch = preview.match(/→\s*(.+)$/);
+  const raw = (arrowMatch ? arrowMatch[1] : preview).trim().toLowerCase();
+  if (raw === 'open') return 'Open';
+  if (raw === 'in progress' || raw === 'in_progress') return 'In Progress';
+  if (raw === 'done') return 'Done';
+  if (raw === 'archived') return 'Archived';
+  return (arrowMatch ? arrowMatch[1] : preview).trim() || 'Done';
+}
+
 function getEffectiveNotifTs(n: AppNotification): number {
   if (n.type === 'reminder' && n.remindAt) {
     const [y, m, d] = n.remindAt.split('-').map(Number);
@@ -205,10 +215,21 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>
-                      {isSelfReminder ? (
+                      {n.type === 'status' ? (
+                        <>
+                          <strong>{displaySender}</strong>{' '}
+                          <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+                            moved the request for
+                          </span>{' '}
+                          <strong style={{ color: 'var(--md-sys-color-primary)' }}>{n.itemTitle}</strong>{' '}
+                          <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>to</span>{' '}
+                          <strong>{formatStatusTarget(n.notePreview)}</strong>
+                        </>
+                      ) : isSelfReminder ? (
                         <>
                           <strong>Reminder</strong>{' '}
                           <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>on</span>{' '}
+                          <strong style={{ color: 'var(--md-sys-color-primary)' }}>{n.itemTitle}</strong>
                         </>
                       ) : (
                         <>
@@ -216,28 +237,28 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                             {n.type === 'mention'
                               ? 'mentioned you on'
-                              : n.type === 'status'
-                                ? 'updated request'
-                                : n.type === 'reminder'
-                                  ? 'set a reminder on'
-                                  : 'replied to'}
+                              : n.type === 'reminder'
+                                ? 'set a reminder on'
+                                : 'replied to'}
                           </span>{' '}
+                          <strong style={{ color: 'var(--md-sys-color-primary)' }}>{n.itemTitle}</strong>
                         </>
                       )}
-                      <strong style={{ color: 'var(--md-sys-color-primary)' }}>{n.itemTitle}</strong>
                     </div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        color: 'var(--md-sys-color-on-surface-variant)',
-                        marginTop: 3,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      &ldquo;{n.notePreview}&rdquo;
-                    </div>
+                    {n.type !== 'status' && (
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--md-sys-color-on-surface-variant)',
+                          marginTop: 3,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        &ldquo;{n.notePreview}&rdquo;
+                      </div>
+                    )}
                     <div
                       style={{
                         display: 'inline-flex',
