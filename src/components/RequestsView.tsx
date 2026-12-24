@@ -429,8 +429,17 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [noteMentionIdx, setNoteMentionIdx] = useState<number>(0);
   const noteInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
-  const pendingScrollReqRef = useRef<string | null>(null);
+  const pendingScrollReqRef = useRef<{ id: string; smooth: boolean } | null>(null);
+  const [instantExpandReqId, setInstantExpandReqId] = useState<string | null>(null);
   const [scrollTrigger, setScrollTrigger] = useState(0);
+  const mountedOnRequestsRef = useRef(false);
+
+  useEffect(() => {
+    mountedOnRequestsRef.current = true;
+    return () => {
+      mountedOnRequestsRef.current = false;
+    };
+  }, []);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAnotherMsg, setSavedAnotherMsg] = useState<string | null>(null);
   const [formSubmitting, setFormSubmitting] = useState(false);
@@ -496,53 +505,49 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         setAppliedSearch('');
       }
     }
-    pendingScrollReqRef.current = target.id;
+    // Coming from another page: snap straight to the fully-expanded request in one frame.
+    // Already on Requests page: expand immediately (no height-shift jump) and smoothly scroll once.
+    const alreadyOnPage = mountedOnRequestsRef.current;
+    pendingScrollReqRef.current = { id: target.id, smooth: alreadyOnPage };
+    setInstantExpandReqId(target.id);
     setExpandedReqId(target.id);
     setScrollTrigger((n) => n + 1);
     onClearFocusedRequest();
   }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, allProfiles]);
 
-  // Snap the focused request into view after its section & details render and finish expanding
+  // Single clean scroll once the instantly-expanded section & row are in the DOM
   useEffect(() => {
-    const id = pendingScrollReqRef.current;
-    if (!id || expandedReqId !== id) return;
+    const pending = pendingScrollReqRef.current;
+    if (!pending || expandedReqId !== pending.id) return;
     let cancelled = false;
 
-    const alignRow = () => {
-      if (cancelled) return false;
-      const el = document.getElementById(`req-row-${id}`);
-      if (!el) return false;
+    const raf = requestAnimationFrame(() => {
+      if (cancelled) return;
+      const el = document.getElementById(`req-row-${pending.id}`);
+      if (!el) return;
       const scroller = el.closest('.m3-main') as HTMLElement | null;
+      const animOff =
+        document.documentElement.getAttribute('data-animations') === 'off' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const behavior: ScrollBehavior = pending.smooth && !animOff ? 'smooth' : 'instant';
       if (scroller) {
         const elRect = el.getBoundingClientRect();
         const scrollerRect = scroller.getBoundingClientRect();
-        const targetTop = scroller.scrollTop + (elRect.top - scrollerRect.top) - 16;
-        scroller.scrollTop = Math.max(0, targetTop);
+        const targetTop = Math.max(0, scroller.scrollTop + (elRect.top - scrollerRect.top) - 16);
+        scroller.scrollTo({ top: targetTop, behavior });
       } else {
-        el.scrollIntoView({ behavior: 'instant', block: 'start' });
+        el.scrollIntoView({ behavior, block: 'start' });
       }
-      return true;
-    };
-
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        alignRow();
+      pendingScrollReqRef.current = null;
+      // Clear instant-expand flag on the next frame so normal closing animates smoothly
+      requestAnimationFrame(() => {
+        if (!cancelled) setInstantExpandReqId(null);
       });
     });
 
-    // Re-align once the 380ms accordion/section expansion completes so scrollHeight is final
-    const settleTimer = window.setTimeout(() => {
-      if (alignRow()) {
-        pendingScrollReqRef.current = null;
-      }
-    }, 410);
-
     return () => {
       cancelled = true;
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-      window.clearTimeout(settleTimer);
+      cancelAnimationFrame(raf);
     };
   }, [expandedReqId, expandedSections, requests, scrollTrigger]);
 
@@ -2185,7 +2190,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </button>
 
               {renderedSections.has(sec.status) && (
-                <div className={`req-section-collapse ${!isOpen ? 'closing' : ''}`}>
+                <div className={`req-section-collapse ${!isOpen ? 'closing' : ''} ${instantExpandReqId && rows.some((x) => x.id === instantExpandReqId) ? 'instant-expand' : ''}`}>
                   <div className="req-section-inner">
                     <div className="req-section-body">
                       {rows.length === 0 ? (
@@ -2249,7 +2254,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                                       ))}
                                     </tr>
                                     {isRowRendered && (
-                                      <tr className={`req-expanded-row ${isRowClosing ? 'closing' : ''}`}>
+                                      <tr className={`req-expanded-row ${isRowClosing ? 'closing' : ''} ${instantExpandReqId === r.id ? 'instant-expand' : ''}`}>
                                         <td colSpan={columns.length}>
                                           <div className="row-expand-collapse">
                                             <div className="row-expand-inner">

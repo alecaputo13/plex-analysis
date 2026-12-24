@@ -3969,6 +3969,11 @@ html.vt-filtering .vt-row {
     opacity 175ms var(--md-sys-motion-spring-default-effects);
 }
 
+.instant-expand,
+.instant-expand .row-expand-collapse {
+  transition: none !important;
+}
+
 .season-expand-row.closing > td > .row-expand-collapse {
   transition:
     grid-template-rows 240ms var(--md-sys-motion-spring-default-effects),
