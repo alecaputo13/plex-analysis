@@ -313,23 +313,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 16,
+            gap: 14,
             flexWrap: 'wrap',
           }}
         >
-          <div>
+          <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <Palette size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
               <span>Appearance</span>
             </div>
             <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
               {theme === 'auto'
-                ? `Following system preference (currently ${resolvedTheme})`
-                : 'Switch between auto, dark, and light Material Design 3 themes'}
+                ? `Following system (${resolvedTheme})`
+                : `Using ${theme} theme`}
             </div>
           </div>
 
-          <div className="m3-segmented" role="group" aria-label="Theme selection">
+          <div className="m3-segmented" style={{ flexShrink: 0 }} role="group" aria-label="Theme selection">
             <button
               type="button"
               className={`m3-seg-btn ${theme === 'auto' ? 'active' : ''}`}
