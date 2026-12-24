@@ -2748,6 +2748,19 @@ dialog.m3-native-dialog::backdrop {
   border-color: var(--md-sys-color-primary);
 }
 
+.req-expanded-top-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 1120px) {
+  .req-expanded-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .req-details-card {
   padding: 12px 14px;
   border-radius: var(--md-shape-md);

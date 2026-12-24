@@ -1547,9 +1547,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const isCopied = copiedStreamReqId === req.id;
 
     const hasLinks = Boolean(req.platformUrl || streamId || req.tmdbUrl || (plexServerId && matchedPlexId));
+    const comparisonCard = renderComparisonSection(req);
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+        <div className={comparisonCard ? 'req-expanded-top-grid' : undefined}>
         {/* Section 1: Request Details Card (matches Already in Plex & Notes cards) */}
         <div className="req-details-card">
           {/* Header Row: Title + Requester on left, Status + Owner actions on right */}
@@ -1779,7 +1781,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         </div>
 
         {/* Section 2: Live Library Comparison if TMDB ID was provided */}
-        {renderComparisonSection(req)}
+        {comparisonCard}
+        </div>
 
         {/* Section 3: Request Conversation / Notes */}
         <NotesSection
