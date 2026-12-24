@@ -1546,57 +1546,118 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const streamId = req.platformUrl ? extractStreamingId(req.platform, req.platformUrl) : null;
     const isCopied = copiedStreamReqId === req.id;
 
+    const hasLinks = Boolean(req.platformUrl || streamId || req.tmdbUrl || (plexServerId && matchedPlexId));
+
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={(e) => e.stopPropagation()}>
-        {/* Mobile-only summary badges (hidden from the compact 2-column mobile table) */}
-        {isMobile && (
-          <div className="req-mobile-meta-row">
-            <span
-              className={`check-chip req-action-badge ${req.action === 'replace' ? 'warn' : 'ok'}`}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-            >
-              {req.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
-              {req.action === 'replace' ? 'Replace' : 'New Upload'}
-            </span>
-            {req.platform !== 'none' && (
-              <span className={`platform-badge ${req.platform}`}>
-                {PLATFORM_LABELS[req.platform]}
+        {/* Section 1: Request Details Card (matches Already in Plex & Notes cards) */}
+        <div className="req-details-card">
+          {/* Header Row: Title + Requester on left, Status + Owner actions on right */}
+          <div className="req-details-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Inbox size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+                <span>Request Details</span>
               </span>
-            )}
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              {req.mediaType === 'movie' ? 'Movie' : 'TV Show'}
-            </span>
-          </div>
-        )}
+              <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                · Requested by{' '}
+                <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>
+                  {resolveUserDisplayName(req.authorEmail, req.authorName, allProfiles)}
+                </strong>
+                {req.createdAt
+                  ? ` on ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                  : ''}
+              </span>
+            </div>
 
-        {/* Top Action & Status Bar */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
-              Requested by{' '}
-              <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>
-                {resolveUserDisplayName(req.authorEmail, req.authorName, allProfiles)}
-              </strong>
-              {req.createdAt
-                ? ` on ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
-                : ''}
-            </span>
-            {req.mediaType === 'show' && req.seasons.length > 0 && (
-              <span className="check-chip ok">Seasons: {formatSeasonsCompact(req.seasons)}</span>
-            )}
-            {req.languages.map((l) => {
-              const flag = getLanguageFlagUrl(l);
-              return (
-                <span key={l} className="check-chip ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  {flag && <img src={flag} alt="" className="lang-flag-img" />}
-                  {getLanguageLabel(l)}
-                </span>
-              );
-            })}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {user && canWrite && (
+                <div className="m3-segmented" role="group" aria-label="Change request status">
+                  {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
+                      onClick={() =>
+                        updateMediaRequestStatus({
+                          request: req,
+                          nextStatus: st,
+                          allProfiles,
+                          user,
+                        })
+                      }
+                    >
+                      <span className="m3-seg-check" aria-hidden="true">
+                        <Check size={13} />
+                      </span>
+                      <span>{statusLabel(st)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {isOwner && (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <button type="button" className="m3-tonal-btn" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
+                    <Pencil size={13} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="m3-text-btn"
+                    style={{ height: 32, padding: '0 10px', fontSize: 12, color: 'var(--md-sys-color-error)' }}
+                    onClick={() => {
+                      deleteMediaRequest(req.id);
+                      setExpandedReqId(null);
+                    }}
+                  >
+                    <Trash2 size={13} />
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Middle Row: Seasons, Languages, Mobile badges on left; Assignee picker on right */}
+          <div className="req-details-strip">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+              {isMobile && (
+                <>
+                  <span
+                    className={`check-chip req-action-badge ${req.action === 'replace' ? 'warn' : 'ok'}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  >
+                    {req.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
+                    {req.action === 'replace' ? 'Replace' : 'New Upload'}
+                  </span>
+                  {req.platform !== 'none' && (
+                    <span className={`platform-badge ${req.platform}`}>
+                      {PLATFORM_LABELS[req.platform]}
+                    </span>
+                  )}
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                    {req.mediaType === 'movie' ? 'Movie' : 'TV Show'}
+                  </span>
+                </>
+              )}
+              {req.mediaType === 'show' && req.seasons.length > 0 && (
+                <span className="check-chip ok">Seasons: {formatSeasonsCompact(req.seasons)}</span>
+              )}
+              {req.languages.map((l) => {
+                const flag = getLanguageFlagUrl(l);
+                return (
+                  <span key={l} className="check-chip ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    {flag && <img src={flag} alt="" className="lang-flag-img" />}
+                    {getLanguageLabel(l)}
+                  </span>
+                );
+              })}
+            </div>
 
             {user && canWrite ? (
               <div className="req-assignee-picker" role="group" aria-label="Assign request">
-                <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 4 }}>
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
                   Assignee:
                 </span>
                 <button
@@ -1652,116 +1713,73 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             ) : null}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {user && canWrite && (
-              <div className="m3-segmented" role="group" aria-label="Change request status">
-                {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
-                    onClick={() =>
-                      updateMediaRequestStatus({
-                        request: req,
-                        nextStatus: st,
-                        allProfiles,
-                        user,
-                      })
-                    }
-                  >
-                    <span className="m3-seg-check" aria-hidden="true">
-                      <Check size={13} />
-                    </span>
-                    <span>{statusLabel(st)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+          {/* Bottom Row: External Links & Copy ID */}
+          {hasLinks && (
+            <div className="req-details-links">
+              {req.platformUrl && (
+                <a
+                  href={req.platformUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'}
+                  style={req.platform === 'none' ? { height: 32, fontSize: 12, padding: '0 12px' } : undefined}
+                >
+                  <ExternalLink size={14} />
+                  {req.platform !== 'none'
+                    ? `Open on ${PLATFORM_LABELS[req.platform]}`
+                    : `Open on ${extractDomainLabel(req.platformUrl)}`}
+                </a>
+              )}
 
-            {req.platformUrl && (
-              <a
-                href={req.platformUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'}
-                style={req.platform === 'none' ? { height: 34, fontSize: 12.5, padding: '0 13px' } : undefined}
-              >
-                <ExternalLink size={14} />
-                {req.platform !== 'none'
-                  ? `Open on ${PLATFORM_LABELS[req.platform]}`
-                  : `Open on ${extractDomainLabel(req.platformUrl)}`}
-              </a>
-            )}
-
-            {streamId && (
-              <button
-                type="button"
-                className={`platform-btn ${req.platform}`}
-                title={`Copy ID: ${streamId}`}
-                onClick={() => {
-                  navigator.clipboard?.writeText(streamId).catch(() => {});
-                  setCopiedStreamReqId(req.id);
-                  setTimeout(() => {
-                    setCopiedStreamReqId((cur) => (cur === req.id ? null : cur));
-                  }, 2000);
-                }}
-              >
-                {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                <span>{isCopied ? 'Copied ID' : 'Copy ID'}</span>
-              </button>
-            )}
-
-            {req.tmdbUrl && (
-              <a
-                href={req.tmdbUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="m3-tmdb-btn"
-              >
-                <ExternalLink size={14} />
-                Open in TMDB
-              </a>
-            )}
-
-            {plexServerId && matchedPlexId && (
-              <a
-                href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="m3-plex-btn"
-              >
-                <ExternalLink size={14} />
-                Open in Plex
-              </a>
-            )}
-
-            {isOwner && (
-              <>
-                <button type="button" className="m3-tonal-btn" onClick={() => openEditDialog(req)}>
-                  <Pencil size={13} />
-                  Edit
-                </button>
+              {streamId && (
                 <button
                   type="button"
-                  className="m3-text-btn"
-                  style={{ color: 'var(--md-sys-color-error)' }}
+                  className={`platform-btn ${req.platform}`}
+                  title={`Copy ID: ${streamId}`}
                   onClick={() => {
-                    deleteMediaRequest(req.id);
-                    setExpandedReqId(null);
+                    navigator.clipboard?.writeText(streamId).catch(() => {});
+                    setCopiedStreamReqId(req.id);
+                    setTimeout(() => {
+                      setCopiedStreamReqId((cur) => (cur === req.id ? null : cur));
+                    }, 2000);
                   }}
                 >
-                  <Trash2 size={13} />
-                  Delete
+                  {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{isCopied ? 'Copied ID' : 'Copy ID'}</span>
                 </button>
-              </>
-            )}
-          </div>
+              )}
+
+              {req.tmdbUrl && (
+                <a
+                  href={req.tmdbUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="m3-tmdb-btn"
+                >
+                  <ExternalLink size={14} />
+                  Open in TMDB
+                </a>
+              )}
+
+              {plexServerId && matchedPlexId && (
+                <a
+                  href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="m3-plex-btn"
+                >
+                  <ExternalLink size={14} />
+                  Open in Plex
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Live Library Comparison if TMDB ID was provided */}
+        {/* Section 2: Live Library Comparison if TMDB ID was provided */}
         {renderComparisonSection(req)}
 
-        {/* Request Conversation / Notes */}
+        {/* Section 3: Request Conversation / Notes */}
         <NotesSection
           itemType="request"
           itemId={0}
