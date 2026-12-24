@@ -844,6 +844,8 @@ body,
 
 /* M3 Top App Bar — 3-column grid locks Search Bar to exact center across tabs */
 .m3-top-bar {
+  position: relative;
+  z-index: 40;
   display: grid;
   grid-template-columns: 1fr minmax(260px, 500px) 1fr;
   align-items: center;
@@ -1659,6 +1661,7 @@ body,
 /* Top-right Notification Bell & Panel */
 .notif-wrap {
   position: relative;
+  z-index: 60;
   display: inline-flex;
   align-items: center;
 }
@@ -3270,6 +3273,8 @@ dialog.m3-native-dialog::backdrop {
 }
 
 .show-header-bar {
+  position: relative;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
