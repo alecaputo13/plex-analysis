@@ -2271,14 +2271,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 : `Request ${formMediaType === 'movie' ? 'Movie' : 'TV Show'}`}
             </span>
           </h1>
-          <button
-            type="button"
-            className="note-icon-btn"
-            aria-label="Close dialog"
-            onClick={closeDialog}
-          >
-            <X size={18} />
-          </button>
         </div>
 
         <form onSubmit={handleFormSubmit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>

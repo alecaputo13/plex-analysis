@@ -3970,14 +3970,13 @@ html.vt-filtering .vt-row {
     display var(--md-sys-motion-spring-fast-effects-duration) allow-discrete;
 }
 
-/* Native <dialog> modal: M3 Dialog spring entry & critically damped exit */
+/* Native <dialog> modal: M3 Dialog entry & exit (steady GPU layer prevents Windows ClearType text snap) */
 dialog.m3-native-dialog {
   opacity: 0;
-  scale: 0.93;
-  translate: 0 10px;
+  transform: translate3d(0, 10px, 0) scale(0.96);
+  will-change: transform, opacity;
   transition:
-    scale var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
-    translate var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
+    transform var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-easing-emphasized-accelerate),
     opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
     display var(--md-sys-motion-spring-fast-effects-duration) allow-discrete,
     overlay var(--md-sys-motion-spring-fast-effects-duration) allow-discrete;
@@ -3985,21 +3984,18 @@ dialog.m3-native-dialog {
 
 dialog.m3-native-dialog[open] {
   opacity: 1;
-  scale: 1;
-  translate: 0 0;
+  transform: translate3d(0, 0, 0) scale(1);
   transition:
-    scale var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
-    translate var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    transform 240ms var(--md-sys-motion-easing-emphasized-decelerate),
     opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
-    display var(--md-sys-motion-spring-default-spatial-duration) allow-discrete,
-    overlay var(--md-sys-motion-spring-default-spatial-duration) allow-discrete;
+    display 240ms allow-discrete,
+    overlay 240ms allow-discrete;
 }
 
 @starting-style {
   dialog.m3-native-dialog[open] {
     opacity: 0;
-    scale: 0.93;
-    translate: 0 10px;
+    transform: translate3d(0, 10px, 0) scale(0.96);
   }
 }
 
@@ -4376,6 +4372,7 @@ dialog.m3-native-dialog[open]::backdrop {
 [data-animations='off'] dialog.m3-native-dialog,
 [data-animations='off'] dialog.m3-native-dialog::backdrop {
   transition: none !important;
+  transform: none !important;
   translate: none !important;
   scale: 1 !important;
 }
@@ -4410,6 +4407,7 @@ dialog.m3-native-dialog[open]::backdrop {
   .req-section-body,
   .notif-popover,
   dialog.m3-native-dialog[open] {
+    transform: none;
     translate: none;
     scale: 1;
     transition-duration: 90ms;
@@ -4420,6 +4418,7 @@ dialog.m3-native-dialog[open]::backdrop {
     .req-section-body,
     .notif-popover,
     dialog.m3-native-dialog[open] {
+      transform: none;
       translate: none;
       scale: 1;
     }
