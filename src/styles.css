@@ -832,6 +832,15 @@ body,
   scrollbar-gutter: stable;
 }
 
+.m3-main-stage {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  flex: 1 0 auto;
+  min-width: 0;
+  width: 100%;
+}
+
 /* M3 Top App Bar — 3-column grid locks Search Bar to exact center across tabs */
 .m3-top-bar {
   display: grid;
@@ -3693,12 +3702,22 @@ dialog.m3-native-dialog::backdrop {
   view-transition-name: nav-rail;
 }
 
-.m3-main {
+/* Transition only the inner page stage so .m3-main's scrollbar stays completely stationary */
+.m3-main-stage {
   view-transition-name: main-content;
 }
 
 .req-fab-dock {
   view-transition-name: req-fab-dock;
+}
+
+/* Pin persistent chrome (notification bell & search bar) across pages so they don't fade/slide */
+.notif-wrap {
+  view-transition-name: notif-bell;
+}
+
+.m3-search-bar {
+  view-transition-name: page-search-bar;
 }
 
 /* M3 Fade Through (Top-level destination switch):
@@ -3823,12 +3842,36 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
   animation-timing-function: var(--md-sys-motion-spring-fast-effects);
 }
 
+::view-transition-group(notif-bell),
+::view-transition-group(page-search-bar) {
+  animation-duration: var(--md-sys-motion-spring-fast-effects-duration);
+  animation-timing-function: var(--md-sys-motion-spring-fast-effects);
+  z-index: 30;
+}
+
+::view-transition-old(notif-bell),
+::view-transition-new(notif-bell) {
+  animation: none;
+}
+
+::view-transition-old(notif-bell):only-child,
+::view-transition-old(page-search-bar):only-child {
+  animation: m3-fade-through-out 95ms var(--md-sys-motion-easing-emphasized-accelerate) both;
+}
+
+::view-transition-new(notif-bell):only-child,
+::view-transition-new(page-search-bar):only-child {
+  animation: m3-fade-through-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both;
+}
+
 /* Live search / filter / sort group transitions (M3 Spatial layout + Effects fade).
    Disable root/chrome snapshots during filtering so filter chips & text stay crisp live DOM. */
 html.vt-filtering,
-html.vt-filtering .m3-main,
+html.vt-filtering .m3-main-stage,
 html.vt-filtering .m3-nav-rail,
-html.vt-filtering .req-fab-dock {
+html.vt-filtering .req-fab-dock,
+html.vt-filtering .notif-wrap,
+html.vt-filtering .m3-search-bar {
   view-transition-name: none !important;
 }
 

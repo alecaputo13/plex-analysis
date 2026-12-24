@@ -1561,6 +1561,7 @@ export default function App() {
 
       {/* Main Workspace */}
       <main className="m3-main" ref={mainRef}>
+        <div className="m3-main-stage">
         {page === 'settings' ? (
           <SettingsView
             theme={themeMode}
@@ -1882,6 +1883,7 @@ export default function App() {
             )}
           </>
         )}
+        </div>
       </main>
     </div>
   );
