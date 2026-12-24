@@ -63,6 +63,17 @@ interface NoteGroup {
   items: MediaNote[];
 }
 
+function formatReminderDisplayDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 function renderMentionsInSegment(segment: string, keyPrefix: string): React.ReactNode[] {
   const mentionRegex = /(^|\s)(@[A-Za-z0-9._%+-]+(?:@[A-Za-z0-9.-]+\.[A-Za-z]{2,})?)/g;
   const out: React.ReactNode[] = [];
@@ -91,7 +102,7 @@ function renderMentionsInSegment(segment: string, keyPrefix: string): React.Reac
           title={`Reminder scheduled for ${maybeDate}`}
         >
           <CalendarClock size={11} />
-          {trimmedMention}
+          {formatReminderDisplayDate(maybeDate)}
         </span>
       );
     } else {
