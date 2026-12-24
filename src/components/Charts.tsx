@@ -230,6 +230,8 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(520);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [wasHovering, setWasHovering] = useState(false);
+  const lastCoordsRef = useRef<{ x: number; y: number }>({ x: 52, y: 124 });
 
   const series = useMemo(() => {
     const monthly = new Map<number, number>();
@@ -384,14 +386,19 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
     }
   }
 
-  const activePoint = hoverIdx !== null ? points[hoverIdx] : null;
+  const activePoint = hoverIdx !== null ? points[hoverIdx] ?? null : null;
+  if (activePoint) {
+    lastCoordsRef.current = { x: activePoint.x, y: activePoint.y };
+  }
+  const crosshairX = activePoint ? activePoint.x : lastCoordsRef.current.x;
+  const crosshairY = activePoint ? activePoint.y : lastCoordsRef.current.y;
 
   return (
     <div className="m3-card">
       <div className="m3-card-header">
         <span className="m3-card-title">Storage Growth (GB)</span>
         {activePoint && (
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--md-sys-color-primary)' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--md-sys-color-primary)', fontVariantNumeric: 'tabular-nums' }}>
             {activePoint.label}: {activePoint.totalGb.toLocaleString()} GB
           </span>
         )}
@@ -402,7 +409,10 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
           width={width}
           height={height}
           style={{ display: 'block' }}
-          onMouseLeave={() => setHoverIdx(null)}
+          onMouseLeave={() => {
+            setHoverIdx(null);
+            setWasHovering(false);
+          }}
           onMouseMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const relX = e.clientX - rect.left;
@@ -415,7 +425,10 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
                 best = i;
               }
             }
-            setHoverIdx(best);
+            if (hoverIdx !== best) {
+              if (hoverIdx !== null && !wasHovering) setWasHovering(true);
+              setHoverIdx(best);
+            }
           }}
         >
           <defs>
@@ -449,20 +462,35 @@ export const CumulativeSizeChart: React.FC<AreaChartProps> = ({ items }) => {
           <path d={areaPath} fill="url(#plexM3AmberGrad)" />
           <path d={linePath} fill="none" stroke="var(--md-sys-color-primary)" strokeWidth="2.2" />
 
-          {activePoint && (
-            <g>
+          <g
+            className={`chart-crosshair ${activePoint ? 'visible' : ''} ${wasHovering ? 'glide' : ''}`}
+            style={{ pointerEvents: 'none' }}
+          >
+            <g className="chart-crosshair-line" style={{ transform: `translateX(${crosshairX.toFixed(1)}px)` }}>
               <line
-                x1={activePoint.x}
+                x1={0}
                 y1={padT}
-                x2={activePoint.x}
+                x2={0}
                 y2={padT + plotH}
                 stroke="var(--md-sys-color-primary)"
-                strokeWidth="1"
+                strokeWidth="1.2"
                 strokeDasharray="2 2"
               />
-              <circle cx={activePoint.x} cy={activePoint.y} r="4.5" fill="var(--md-sys-color-primary)" stroke="var(--chart-stroke-bg)" strokeWidth="1.5" />
             </g>
-          )}
+            <g
+              className="chart-crosshair-dot"
+              style={{ transform: `translate(${crosshairX.toFixed(1)}px, ${crosshairY.toFixed(1)}px)` }}
+            >
+              <circle
+                cx={0}
+                cy={0}
+                r="4.5"
+                fill="var(--md-sys-color-primary)"
+                stroke="var(--chart-stroke-bg)"
+                strokeWidth="1.5"
+              />
+            </g>
+          </g>
         </svg>
       </div>
     </div>

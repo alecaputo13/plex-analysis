@@ -4124,6 +4124,22 @@ dialog.m3-native-dialog[open]::backdrop {
   white-space: nowrap;
 }
 
+/* Smooth GPU-composited hover crosshair on Storage Growth graph */
+.chart-crosshair {
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+
+.chart-crosshair.visible {
+  opacity: 1;
+}
+
+.chart-crosshair.glide .chart-crosshair-line,
+.chart-crosshair.glide .chart-crosshair-dot {
+  transition: transform 85ms cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
+}
+
 /* H.265 TV Shows <-> Movies sub-tab transitions */
 .h265-chip-collapse {
   display: inline-grid;
@@ -4205,6 +4221,9 @@ dialog.m3-native-dialog[open]::backdrop {
 [data-animations='off'] .m3-chip-check,
 [data-animations='off'] .m3-seg-check,
 [data-animations='off'] .odometer-strip,
+[data-animations='off'] .chart-crosshair,
+[data-animations='off'] .chart-crosshair-line,
+[data-animations='off'] .chart-crosshair-dot,
 [data-animations='off'] .pie-slice-arc,
 [data-animations='off'] .req-section-collapse,
 [data-animations='off'] .req-section-chevron,
@@ -4234,6 +4253,9 @@ dialog.m3-native-dialog[open]::backdrop {
   .m3-chip-check,
   .m3-seg-check,
   .odometer-strip,
+  .chart-crosshair,
+  .chart-crosshair-line,
+  .chart-crosshair-dot,
   .pie-slice-arc {
     transition: none !important;
   }
