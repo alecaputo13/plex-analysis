@@ -1127,7 +1127,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     ) : (
                       <Tv size={13} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
                     )}
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, fontWeight: 600 }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
                       {r.title}
                     </span>
                     {noteCnt > 0 && (
@@ -1159,7 +1159,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               label: 'TYPE',
               width: '8%',
               render: (r) => (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 12 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
                   {user && canWrite && (
                     <span className="req-drag-handle" title="Drag to change status" aria-hidden="true">
                       <GripVertical size={14} />
@@ -1187,7 +1187,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                 return (
                   <span title={r.title}>
-                    <strong style={{ fontWeight: 600 }}>{r.title}</strong>
+                    {r.title}
                     {r.mediaType === 'show' && r.seasons.length > 0 && (
                       <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
                         ({formatSeasonsCompact(r.seasons)})

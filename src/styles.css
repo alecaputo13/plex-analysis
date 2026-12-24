@@ -2269,6 +2269,10 @@ dialog.m3-native-dialog::backdrop {
   background: rgba(var(--md-sys-color-primary-rgb), 0.14);
 }
 
+.req-table tbody tr.req-row.expanded td {
+  font-weight: 600;
+}
+
 .req-table tbody tr.req-row td {
   padding: 9px 14px;
   font-size: 13px;
@@ -2844,6 +2848,10 @@ dialog.m3-native-dialog::backdrop {
 
 .data-row.expanded {
   background: rgba(var(--md-sys-color-primary-rgb), 0.14);
+}
+
+.data-row.expanded td {
+  font-weight: 600;
 }
 
 .inline-tracks-row td {
