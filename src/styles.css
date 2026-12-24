@@ -1615,6 +1615,18 @@ body,
   font-weight: 600;
 }
 
+.note-reminder-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-weight: 600;
+  vertical-align: baseline;
+}
+
 /* Top-right Notification Bell & Panel */
 .notif-wrap {
   position: relative;

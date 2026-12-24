@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Film, Inbox, Trash2, Tv } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, CalendarClock, CheckCheck, Film, Inbox, Trash2, Tv } from 'lucide-react';
 import {
   AppNotification,
   deleteAllNotifications,
   deleteNotification,
+  getLocalIsoDate,
   markAllNotificationsRead,
   markNotificationRead,
   resolveUserDisplayName,
@@ -27,15 +28,50 @@ function formatNotifTime(d: Date | null): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' });
 }
 
+function formatReminderDate(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  if (!y || !m || !d) return iso;
+  return `${d}/${m}/${y}`;
+}
+
+function getEffectiveNotifTs(n: AppNotification): number {
+  if (n.type === 'reminder' && n.remindAt) {
+    const [y, m, d] = n.remindAt.split('-').map(Number);
+    const remindTs = new Date(y, m - 1, d).getTime();
+    const createdTs = n.createdAt?.getTime() ?? 0;
+    return Math.max(remindTs, createdTs);
+  }
+  return n.createdAt?.getTime() ?? Date.now();
+}
+
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   notifications,
   allProfiles = [],
   onSelectNotification,
 }) => {
   const [open, setOpen] = useState(false);
+  const [todayIso, setTodayIso] = useState(() => getLocalIsoDate());
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  // Refresh local date every minute so due reminders appear automatically past midnight
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const next = getLocalIsoDate();
+      setTodayIso((prev) => (prev === next ? prev : next));
+    }, 60000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Only show notifications that are immediate OR reminders whose date has arrived (remindAt <= today)
+  const visibleNotifications = useMemo(
+    () =>
+      notifications
+        .filter((n) => !n.remindAt || n.remindAt <= todayIso)
+        .toSorted((a, b) => getEffectiveNotifTs(b) - getEffectiveNotifTs(a)),
+    [notifications, todayIso]
+  );
+
+  const unreadCount = visibleNotifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (!open) return;
@@ -81,14 +117,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       <div className="notif-popover" role="dialog" aria-label="Notifications" hidden={!open}>
           <div className="notif-popover-header">
             <span>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</span>
-            {notifications.length > 0 && (
+            {visibleNotifications.length > 0 && (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     className="m3-text-btn"
                     style={{ height: 24, fontSize: 11.5, padding: '0 8px' }}
-                    onClick={() => markAllNotificationsRead(notifications)}
+                    onClick={() => markAllNotificationsRead(visibleNotifications)}
                   >
                     <CheckCheck size={13} />
                     Mark all read
@@ -98,7 +134,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   type="button"
                   className="m3-text-btn"
                   style={{ height: 24, fontSize: 11.5, padding: '0 8px', color: 'var(--md-sys-color-error)' }}
-                  onClick={() => deleteAllNotifications(notifications)}
+                  onClick={() => deleteAllNotifications(visibleNotifications)}
                 >
                   <Trash2 size={12.5} />
                   Delete all
@@ -107,7 +143,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             )}
           </div>
 
-          {notifications.length === 0 ? (
+          {visibleNotifications.length === 0 ? (
             <div
               style={{
                 padding: '28px 16px',
@@ -117,12 +153,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 color: 'var(--md-sys-color-on-surface-variant)',
               }}
             >
-              No notifications yet. You&apos;ll be notified when someone mentions you with @, replies to a note thread, or updates one of your requests.
+              No notifications yet. You&apos;ll be notified when someone mentions you with @, replies to a note thread, updates one of your requests, or when a @YYYY-MM-DD reminder is due.
             </div>
           ) : (
             <div className="notif-list">
-              {notifications.map((n) => {
+              {visibleNotifications.map((n) => {
                 const displaySender = resolveUserDisplayName(n.senderEmail, n.senderName, allProfiles);
+                const isSelfReminder =
+                  n.type === 'reminder' &&
+                  n.senderEmail.toLowerCase() === n.recipientEmail.toLowerCase();
                 return (
                 <div
                   key={n.id}
@@ -137,7 +176,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     }
                   }}
                 >
-                  {n.senderPhoto ? (
+                  {n.type === 'reminder' ? (
+                    <span
+                      className="note-avatar-fallback"
+                      style={{
+                        width: 26,
+                        height: 26,
+                        background: 'var(--md-sys-color-tertiary-container)',
+                        color: 'var(--md-sys-color-on-tertiary-container)',
+                      }}
+                    >
+                      <CalendarClock size={14} />
+                    </span>
+                  ) : n.senderPhoto ? (
                     <img
                       src={n.senderPhoto}
                       alt=""
@@ -154,14 +205,25 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>
-                      <strong>{displaySender}</strong>{' '}
-                      <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-                        {n.type === 'mention'
-                          ? 'mentioned you on'
-                          : n.type === 'status'
-                            ? 'updated request'
-                            : 'replied to'}
-                      </span>{' '}
+                      {isSelfReminder ? (
+                        <>
+                          <strong>Reminder</strong>{' '}
+                          <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>on</span>{' '}
+                        </>
+                      ) : (
+                        <>
+                          <strong>{displaySender}</strong>{' '}
+                          <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+                            {n.type === 'mention'
+                              ? 'mentioned you on'
+                              : n.type === 'status'
+                                ? 'updated request'
+                                : n.type === 'reminder'
+                                  ? 'set a reminder on'
+                                  : 'replied to'}
+                          </span>{' '}
+                        </>
+                      )}
                       <strong style={{ color: 'var(--md-sys-color-primary)' }}>{n.itemTitle}</strong>
                     </div>
                     <div
@@ -197,7 +259,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         {n.itemType === 'movie' ? 'Movie' : n.itemType === 'show' ? 'TV Show' : 'Request'}
                       </span>
                       <span>·</span>
-                      <span>{formatNotifTime(n.createdAt)}</span>
+                      <span>
+                        {n.type === 'reminder' && n.remindAt
+                          ? `Reminder ${formatReminderDate(n.remindAt)}`
+                          : formatNotifTime(n.createdAt)}
+                      </span>
                     </div>
                   </div>
 

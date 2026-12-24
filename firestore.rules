@@ -84,20 +84,21 @@ rules_version = '2';
 // Collection: notifications
 // Document ID: {notifId} (auto-generated)
 // Access: Read/delete restricted to verified allowlisted recipient.
-//         Create restricted to verified allowlisted sender (cannot notify self).
+//         Create restricted to verified allowlisted sender (self-notification allowed only for 'reminder').
 //         Update restricted to verified allowlisted recipient, 'read' boolean only.
 // Fields (no extraneous fields allowed):
-//   - recipientEmail: string    (required, immutable, 3..320 chars, lowercase, != sender email)
+//   - recipientEmail: string    (required, immutable, 3..320 chars, lowercase; != sender email unless type == 'reminder')
 //   - senderUid:      string    (required, immutable, == request.auth.uid)
 //   - senderEmail:    string    (required, immutable, <= 320 chars, lowercase == auth token email)
 //   - senderName:     string    (required, immutable, 1..100 chars)
 //   - senderPhoto:    string    (required, immutable, 0..500 chars, empty string or valid http/https URL)
-//   - type:           string    (required, immutable, enum: 'reply' | 'mention' | 'status')
+//   - type:           string    (required, immutable, enum: 'reply' | 'mention' | 'status' | 'reminder')
 //   - itemType:       string    (required, immutable, enum: 'movie' | 'show' | 'request')
 //   - itemId:         int       (required, immutable, > 0 for 'movie'/'show'; == 0 for 'request')
 //   - requestId:      string    (optional/empty for 'movie'/'show'; required 1..128 chars for 'request'; immutable)
 //   - itemTitle:      string    (required, immutable, 1..200 chars)
 //   - notePreview:    string    (required, immutable, 1..200 chars)
+//   - remindAt:       string    (required when type == 'reminder', exact YYYY-MM-DD 10 chars; disallowed otherwise; immutable)
 //   - read:           bool      (required, false on create; only mutable field on update)
 //   - createdAt:      timestamp (required, immutable, == request.time on create)
 //
@@ -431,6 +432,7 @@ service cloud.firestore {
         'requestId',
         'itemTitle',
         'notePreview',
+        'remindAt',
         'read',
         'createdAt'
       ];
@@ -450,11 +452,13 @@ service cloud.firestore {
       ];
       return hasOnlyAllowedFields(allowedNotifFields) &&
              hasRequiredFields(requiredNotifFields) &&
+             data.type is string &&
+             data.type in ['reply', 'mention', 'status', 'reminder'] &&
              data.recipientEmail is string &&
              data.recipientEmail.size() >= 3 &&
              data.recipientEmail.size() <= 320 &&
              data.recipientEmail == data.recipientEmail.lower() &&
-             data.recipientEmail != request.auth.token.email.lower() &&
+             (data.type == 'reminder' || data.recipientEmail != request.auth.token.email.lower()) &&
              data.senderUid is string &&
              data.senderUid == request.auth.uid &&
              data.senderEmail is string &&
@@ -466,8 +470,19 @@ service cloud.firestore {
              data.senderPhoto is string &&
              data.senderPhoto.size() <= 500 &&
              (data.senderPhoto == '' || isValidUrl(data.senderPhoto)) &&
-             data.type is string &&
-             data.type in ['reply', 'mention', 'status'] &&
+             (
+               (
+                 data.type == 'reminder' &&
+                 ('remindAt' in data) &&
+                 data.remindAt is string &&
+                 data.remindAt.size() == 10 &&
+                 data.remindAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+               ) ||
+               (
+                 data.type != 'reminder' &&
+                 !('remindAt' in data)
+               )
+             ) &&
              data.itemType is string &&
              data.itemType in ['movie', 'show', 'request'] &&
              data.itemId is int &&

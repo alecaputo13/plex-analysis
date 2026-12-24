@@ -261,14 +261,42 @@ export interface AppNotification {
   senderEmail: string;
   senderName: string;
   senderPhoto: string;
-  type: 'reply' | 'mention' | 'status';
+  type: 'reply' | 'mention' | 'status' | 'reminder';
   itemType: 'movie' | 'show' | 'request';
   itemId: number;
   requestId?: string;
   itemTitle: string;
   notePreview: string;
+  remindAt?: string;
   read: boolean;
   createdAt: Date | null;
+}
+
+export function getLocalIsoDate(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function isValidIsoDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+export function extractReminderDates(text: string): string[] {
+  const dates = new Set<string>();
+  const re = /(?:^|\s)@(\d{4}-\d{2}-\d{2})(?=$|\s|[.,!?;:)])/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (isValidIsoDate(m[1])) {
+      dates.add(m[1]);
+    }
+  }
+  return Array.from(dates);
 }
 
 export function getProfileHandle(profile: UserProfile): string {
@@ -371,11 +399,18 @@ export function subscribeToNotifications(
         .map((d) => {
           const data = d.data();
           const rawNotifType = data.type;
-          const notifType: 'reply' | 'mention' | 'status' =
-            rawNotifType === 'mention' ? 'mention' : rawNotifType === 'status' ? 'status' : 'reply';
+          const notifType: 'reply' | 'mention' | 'status' | 'reminder' =
+            rawNotifType === 'mention'
+              ? 'mention'
+              : rawNotifType === 'status'
+                ? 'status'
+                : rawNotifType === 'reminder'
+                  ? 'reminder'
+                  : 'reply';
           const rawItemType = data.itemType;
           const itemType: 'movie' | 'show' | 'request' =
             rawItemType === 'show' ? 'show' : rawItemType === 'request' ? 'request' : 'movie';
+          const rawRemindAt = typeof data.remindAt === 'string' && isValidIsoDate(data.remindAt) ? data.remindAt : undefined;
           return {
             id: d.id,
             recipientEmail: String(data.recipientEmail || ''),
@@ -389,6 +424,7 @@ export function subscribeToNotifications(
             requestId: typeof data.requestId === 'string' && data.requestId ? data.requestId : undefined,
             itemTitle: String(data.itemTitle || ''),
             notePreview: String(data.notePreview || ''),
+            remindAt: rawRemindAt,
             read: Boolean(data.read),
             createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
           };
@@ -499,40 +535,72 @@ export async function dispatchNoteNotifications(params: {
     mentionTokens.add(match[1].toLowerCase().replace(/[.,!?;:)]+$/, ''));
   }
 
+  const mentionedEmails = new Set<string>();
   if (mentionTokens.size > 0) {
     for (const p of allProfiles) {
       if (p.email === senderEmail) continue;
       const uname = p.username.toLowerCase();
       if (mentionTokens.has(p.email) || (uname && mentionTokens.has(uname))) {
         recipients.set(p.email, 'mention');
+        mentionedEmails.add(p.email);
       }
     }
   }
 
-  if (recipients.size === 0) return;
+  // 3. Scheduled date reminders (@YYYY-MM-DD): notify author + anyone explicitly @tagged in the same note
+  const reminderDates = extractReminderDates(noteText);
+  const writes: Promise<unknown>[] = [];
 
-  await Promise.all(
-    Array.from(recipients.entries()).map(([recipientEmail, type]) => {
-      const payload: Record<string, unknown> = {
-        recipientEmail,
-        senderUid: user.uid,
-        senderEmail,
-        senderName,
-        senderPhoto,
-        type,
-        itemType,
-        itemId: itemType === 'request' ? 0 : itemId,
-        itemTitle: safeTitle,
-        notePreview: preview,
-        read: false,
-        createdAt: serverTimestamp(),
-      };
-      if (itemType === 'request' && requestId) {
-        payload.requestId = requestId.slice(0, 128);
+  for (const [recipientEmail, type] of recipients.entries()) {
+    const payload: Record<string, unknown> = {
+      recipientEmail,
+      senderUid: user.uid,
+      senderEmail,
+      senderName,
+      senderPhoto,
+      type,
+      itemType,
+      itemId: itemType === 'request' ? 0 : itemId,
+      itemTitle: safeTitle,
+      notePreview: preview,
+      read: false,
+      createdAt: serverTimestamp(),
+    };
+    if (itemType === 'request' && requestId) {
+      payload.requestId = requestId.slice(0, 128);
+    }
+    writes.push(addDoc(collection(db, 'notifications'), payload).catch(() => {}));
+  }
+
+  if (reminderDates.length > 0) {
+    const reminderRecipients = new Set<string>([senderEmail, ...mentionedEmails]);
+    for (const remindAt of reminderDates) {
+      for (const recipientEmail of reminderRecipients) {
+        const payload: Record<string, unknown> = {
+          recipientEmail,
+          senderUid: user.uid,
+          senderEmail,
+          senderName,
+          senderPhoto,
+          type: 'reminder',
+          itemType,
+          itemId: itemType === 'request' ? 0 : itemId,
+          itemTitle: safeTitle,
+          notePreview: preview,
+          remindAt,
+          read: false,
+          createdAt: serverTimestamp(),
+        };
+        if (itemType === 'request' && requestId) {
+          payload.requestId = requestId.slice(0, 128);
+        }
+        writes.push(addDoc(collection(db, 'notifications'), payload).catch(() => {}));
       }
-      return addDoc(collection(db, 'notifications'), payload).catch(() => {});
-    })
-  );
+    }
+  }
+
+  if (writes.length === 0) return;
+  await Promise.all(writes);
 }
 
 export interface MediaRequestInput {

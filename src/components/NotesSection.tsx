@@ -1,11 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Check, MessageSquare, Pencil, Send, Trash2, X } from 'lucide-react';
+import { CalendarClock, Check, MessageSquare, Pencil, Send, Trash2, X } from 'lucide-react';
 import {
   addMediaNote,
   AuthUser,
   deleteMediaNote,
   dispatchNoteNotifications,
   getProfileHandle,
+  isValidIsoDate,
   MediaNote,
   resolveUserDisplayName,
   updateMediaNote,
@@ -81,11 +82,25 @@ function renderMentionsInSegment(segment: string, keyPrefix: string): React.Reac
     if (prefixSpace) {
       out.push(<React.Fragment key={`${keyPrefix}-s-${partIdx++}`}>{prefixSpace}</React.Fragment>);
     }
-    out.push(
-      <span key={`${keyPrefix}-m-${partIdx++}`} className="note-mention">
-        {trimmedMention}
-      </span>
-    );
+    const maybeDate = trimmedMention.slice(1);
+    if (isValidIsoDate(maybeDate)) {
+      out.push(
+        <span
+          key={`${keyPrefix}-r-${partIdx++}`}
+          className="note-reminder-tag"
+          title={`Reminder scheduled for ${maybeDate}`}
+        >
+          <CalendarClock size={11} />
+          {trimmedMention}
+        </span>
+      );
+    } else {
+      out.push(
+        <span key={`${keyPrefix}-m-${partIdx++}`} className="note-mention">
+          {trimmedMention}
+        </span>
+      );
+    }
     if (trailing) {
       out.push(<React.Fragment key={`${keyPrefix}-tr-${partIdx++}`}>{trailing}</React.Fragment>);
     }
@@ -536,7 +551,7 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
               type="text"
               className="m3-text-field"
               style={{ height: 34, fontSize: 12.5, padding: '0 12px', flex: 1 }}
-              placeholder="Add a note (type @ to tag someone)..."
+              placeholder="Add a note (@user to tag, @YYYY-MM-DD for reminder)..."
               maxLength={1000}
               value={draft}
               disabled={saving}
