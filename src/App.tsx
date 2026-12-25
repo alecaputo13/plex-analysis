@@ -783,8 +783,6 @@ export default function App() {
       unlabeled: 0,
       forced_audio: 0,
       wrong_title: 0,
-      '4k': 0,
-      multi_season: 0,
       has_notes: 0,
     };
     for (const s of tvShows) {
@@ -798,8 +796,6 @@ export default function App() {
       if (iss.unlabeled > 0) c.unlabeled++;
       if (iss.forced_audio > 0) c.forced_audio++;
       if (isTvShowWrongTitle(s)) c.wrong_title++;
-      if (getShowQuality(s) === '4K') c['4k']++;
-      if (s.seasons > 1) c.multi_season++;
       if (notesByKey.has(`show:${s.metadata_id}`)) c.has_notes++;
     }
     return c;
@@ -888,8 +884,6 @@ export default function App() {
       if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('forced_audio') && iss.forced_audio === 0) return false;
       if (tvFilters.has('wrong_title') && !isTvShowWrongTitle(s)) return false;
-      if (tvFilters.has('4k') && getShowQuality(s) !== '4K') return false;
-      if (tvFilters.has('multi_season') && s.seasons <= 1) return false;
       if (tvFilters.has('has_notes') && !notesByKey.has(`show:${s.metadata_id}`)) return false;
 
       if (q) {
@@ -1420,8 +1414,6 @@ export default function App() {
     { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled },
     { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio },
     { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title },
-    { key: '4k', label: '4K', count: tvCounts['4k'] },
-    { key: 'multi_season', label: 'Multi-Season', count: tvCounts.multi_season },
     { key: 'has_notes', label: 'Has Notes', count: tvCounts.has_notes },
   ];
 

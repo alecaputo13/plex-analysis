@@ -220,8 +220,6 @@ export type TvFilterKey =
   | 'unlabeled'
   | 'forced_audio'
   | 'wrong_title'
-  | '4k'
-  | 'multi_season'
   | 'has_notes';
 
 export type RequestMediaType = 'movie' | 'show';
