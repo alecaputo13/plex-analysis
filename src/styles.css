@@ -4518,7 +4518,9 @@ dialog.m3-native-dialog[open]::backdrop {
 [data-animations='off'] .pie-slice-arc,
 [data-animations='off'] .req-section-collapse,
 [data-animations='off'] .req-section-chevron,
-[data-animations='off'] .row-expand-collapse,
+[data-animations='off'] .row-expand-collapse {
+  transition: none !important;
+}
 [data-animations='off'] .ep-expand-row > td > *,
 [data-animations='off'] .req-section-body,
 [data-animations='off'] .notif-popover,
