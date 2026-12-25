@@ -506,11 +506,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     return map;
   }, [tvShows]);
 
-  // Handle jumping to a specific request from a Notification click or Back from Show Analytics
-  useEffect(() => {
-    if (!focusedRequestId) return;
-    const target = requests.find((r) => r.id === focusedRequestId);
-    if (!target) return;
+  function focusAndScrollToRequest(target: MediaRequest, smooth: boolean) {
     setExpandedSections((prev) => {
       if (prev.has(target.status)) return prev;
       const next = new Set(prev);
@@ -546,13 +542,21 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         setAppliedSearch('');
       }
     }
-    // Coming from another page: snap straight to the fully-expanded request in one frame.
-    // Already on Requests page: expand immediately (no height-shift jump) and smoothly scroll once.
-    const alreadyOnPage = mountedOnRequestsRef.current;
-    pendingScrollReqRef.current = { id: target.id, smooth: alreadyOnPage };
+    pendingScrollReqRef.current = { id: target.id, smooth };
     setInstantExpandReqId(target.id);
     setExpandedReqId(target.id);
     setScrollTrigger((n) => n + 1);
+  }
+
+  // Handle jumping to a specific request from a Notification click or Back from Show Analytics
+  useEffect(() => {
+    if (!focusedRequestId) return;
+    const target = requests.find((r) => r.id === focusedRequestId);
+    if (!target) return;
+    // Coming from another page: snap straight to the fully-expanded request in one frame.
+    // Already on Requests page: expand immediately (no height-shift jump) and smoothly scroll once.
+    const alreadyOnPage = mountedOnRequestsRef.current;
+    focusAndScrollToRequest(target, alreadyOnPage);
     onClearFocusedRequest();
   }, [focusedRequestId, requests, onClearFocusedRequest, extraFilters, priorityFilters, platformFilters, assigneeFilters, search, allProfiles]);
 
@@ -691,6 +695,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     [formMediaType, formParsedTmdb.tmdbId, showsByTmdb]
   );
 
+  // Block duplicate incomplete requests for the same item (or overlapping seasons for TV shows)
+  const conflictingRequest = useMemo(() => {
+    const tmdbId = formParsedTmdb.tmdbId;
+    if (!tmdbId) return null;
+    for (const r of requests) {
+      if (editingRequest && r.id === editingRequest.id) continue;
+      if (r.status === 'DONE') continue;
+      if (r.mediaType !== formMediaType) continue;
+      if (r.tmdbId !== tmdbId) continue;
+      if (formMediaType === 'show') {
+        const overlaps =
+          r.seasons.length === 0 ||
+          formSeasons.length === 0 ||
+          r.seasons.some((s) => formSeasons.includes(s));
+        if (!overlaps) continue;
+      }
+      return r;
+    }
+    return null;
+  }, [requests, editingRequest, formParsedTmdb.tmdbId, formMediaType, formSeasons]);
+
   // Auto-suggest action = 'replace' and pre-fill title if blank when TMDB matches an existing Plex item
   useEffect(() => {
     if (!dialogOpen || editingRequest) return;
@@ -797,6 +822,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
     if (formMediaType === 'show' && formSeasons.length === 0) {
       setFormError('Select at least 1 season for a TV show request.');
+      return;
+    }
+
+    if (conflictingRequest) {
       return;
     }
 
@@ -2822,7 +2851,29 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               <button type="button" className="m3-text-btn" style={{ flexShrink: 0 }} onClick={closeDialog}>
                 Cancel
               </button>
-              {formError ? (
+              {conflictingRequest ? (
+                <span
+                  role="alert"
+                  className="req-dup-warning"
+                  title={`An incomplete request for "${conflictingRequest.title}" already exists (${statusLabel(conflictingRequest.status)}).`}
+                >
+                  <AlertTriangle size={13} style={{ flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+                    Already requested ({statusLabel(conflictingRequest.status)})
+                  </span>
+                  <button
+                    type="button"
+                    className="req-dup-jump-btn"
+                    onClick={() => {
+                      const target = conflictingRequest;
+                      closeDialog();
+                      focusAndScrollToRequest(target, true);
+                    }}
+                  >
+                    Open →
+                  </button>
+                </span>
+              ) : formError ? (
                 <span
                   role="alert"
                   title={formError}
@@ -2859,14 +2910,18 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 type="button"
                 className="m3-tonal-btn"
                 style={{ height: 36 }}
-                disabled={formSubmitting}
+                disabled={formSubmitting || Boolean(conflictingRequest)}
                 onClick={() => submitRequest(true)}
               >
                 <Plus size={14} />
                 <span>Submit &amp; Add Another</span>
               </button>
             )}
-            <button type="submit" className="m3-primary-btn" disabled={formSubmitting}>
+            <button
+              type="submit"
+              className="m3-primary-btn"
+              disabled={formSubmitting || Boolean(conflictingRequest)}
+            >
               <Inbox size={14} />
               <span>{formSubmitting ? 'Saving...' : editingRequest ? 'Save Changes' : 'Submit Request'}</span>
             </button>
