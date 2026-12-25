@@ -208,8 +208,6 @@ export type MovieFilterKey =
   | 'wrong_year'
   | 'wrong_collection'
   | 'italian'
-  | '4k'
-  | 'large'
   | 'has_notes';
 
 export type TvFilterKey =

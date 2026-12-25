@@ -750,8 +750,6 @@ export default function App() {
       wrong_year: 0,
       wrong_collection: 0,
       italian: 0,
-      '4k': 0,
-      large: 0,
       has_notes: 0,
     };
     for (const m of movies) {
@@ -769,8 +767,6 @@ export default function App() {
       if (m.check_year === 'FALSE') c.wrong_year++;
       if (isMovieWrongCollection(m)) c.wrong_collection++;
       if (m.is_italian) c.italian++;
-      if (m.resolution === '4K') c['4k']++;
-      if (m.size_gb >= 15) c.large++;
       if (notesByKey.has(`movie:${m.metadata_id}`)) c.has_notes++;
     }
     return c;
@@ -826,8 +822,6 @@ export default function App() {
       if (movieFilters.has('wrong_year') && m.check_year !== 'FALSE') return false;
       if (movieFilters.has('wrong_collection') && !isMovieWrongCollection(m)) return false;
       if (movieFilters.has('italian') && !m.is_italian) return false;
-      if (movieFilters.has('4k') && m.resolution !== '4K') return false;
-      if (movieFilters.has('large') && m.size_gb < 15) return false;
       if (movieFilters.has('has_notes') && !notesByKey.has(`movie:${m.metadata_id}`)) return false;
 
       if (q) {
@@ -1401,29 +1395,27 @@ export default function App() {
   const movieChipDefs: { key: MovieFilterKey; label: string; count: number }[] = [
     { key: 'wrong_video', label: '≠1 Video', count: movieCounts.wrong_video },
     { key: 'wrong_tracks', label: 'Wrong Tracks', count: movieCounts.wrong_tracks },
-    { key: 'missing_sub', label: 'No IT Sub', count: movieCounts.missing_sub },
-    { key: 'en_sub_only', label: 'EN Sub Only', count: movieCounts.en_sub_only },
-    { key: 'no_subs', label: 'No Subs', count: movieCounts.no_subs },
-    { key: 'no_it_audio', label: 'No IT Audio', count: movieCounts.no_it_audio },
-    { key: 'missing_orig_lang', label: 'Missing Orig. Lang', count: movieCounts.missing_orig_lang },
+    { key: 'missing_sub', label: 'No Italian Subtitle', count: movieCounts.missing_sub },
+    { key: 'en_sub_only', label: 'English Subtitle Only', count: movieCounts.en_sub_only },
+    { key: 'no_subs', label: 'No Subtitles', count: movieCounts.no_subs },
+    { key: 'no_it_audio', label: 'No Italian Audio', count: movieCounts.no_it_audio },
+    { key: 'missing_orig_lang', label: 'No Original Language', count: movieCounts.missing_orig_lang },
     { key: 'missing_lang', label: '< 2 Audio', count: movieCounts.missing_lang },
     { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled },
     { key: 'forced_audio', label: 'Forced Audio', count: movieCounts.forced_audio },
     { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title },
     { key: 'wrong_year', label: 'Wrong Year', count: movieCounts.wrong_year },
-    { key: 'wrong_collection', label: 'Wrong Coll.', count: movieCounts.wrong_collection },
+    { key: 'wrong_collection', label: 'Wrong Collection', count: movieCounts.wrong_collection },
     { key: 'italian', label: 'Italian', count: movieCounts.italian },
-    { key: '4k', label: '4K', count: movieCounts['4k'] },
-    { key: 'large', label: '>15 GB', count: movieCounts.large },
     { key: 'has_notes', label: 'Has Notes', count: movieCounts.has_notes },
   ];
 
   const tvChipDefs: { key: TvFilterKey; label: string; count: number }[] = [
     { key: 'wrong_video', label: '≠1 Video', count: tvCounts.wrong_video },
     { key: 'wrong_tracks', label: 'Wrong Tracks', count: tvCounts.wrong_tracks },
-    { key: 'missing_sub', label: 'No IT Sub', count: tvCounts.missing_sub },
-    { key: 'en_sub_only', label: 'EN Sub Only', count: tvCounts.en_sub_only },
-    { key: 'no_it_audio', label: 'No IT Audio', count: tvCounts.no_it_audio },
+    { key: 'missing_sub', label: 'No Italian Subtitle', count: tvCounts.missing_sub },
+    { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only },
+    { key: 'no_it_audio', label: 'No Italian Audio', count: tvCounts.no_it_audio },
     { key: 'missing_lang', label: '< 2 Audio', count: tvCounts.missing_lang },
     { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled },
     { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio },
