@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, ExternalLink, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl } from '../utils/plex';
+import { formatCodec } from '../utils/codec';
 import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
 import { AuthUser, MediaNote, UserProfile } from '../utils/firebase';
@@ -472,7 +473,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                           </span>
                                           <span>{ep.title}</span>
                                           <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
-                                            {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {ep.video_codec}
+                                            {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {formatCodec(ep.video_codec)}
                                           </span>
                                           {issues.length > 0 && (
                                             <span style={{ color: 'var(--md-sys-color-error)', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
@@ -587,7 +588,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                                     t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
                                                                   )}
                                                                 </td>
-                                                                <td>{t.codec || '—'}</td>
+                                                                <td>{formatCodec(t.codec)}</td>
                                                                 <td>{t.forced ? 'True' : 'False'}</td>
                                                               </tr>
                                                             ))}
@@ -637,7 +638,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                 : QUALITY_COLORS[key] || '#9a8c7a',
                           }}
                         />
-                        {key}
+                        {barMode === 'codec' ? formatCodec(key) : key}
                       </span>
                     ))}
                   </div>
@@ -697,7 +698,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                               rx="3"
                               fill={colorMap[seriesKey] || '#9a8c7a'}
                             >
-                              <title>{`Season ${s.season_num} (${seriesKey}): ${cnt} episodes`}</title>
+                              <title>{`Season ${s.season_num} (${barMode === 'codec' ? formatCodec(seriesKey) : seriesKey}): ${cnt} episodes`}</title>
                             </rect>
                           );
                         })}

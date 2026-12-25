@@ -80,7 +80,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           : est >= 35 || c.avg_mbps >= 8
             ? 'High'
             : 'Medium';
-      const reason = `${c.h264_eps} H.264 eps (${c.h264_pct}%) averaging ${c.avg_ep_gb.toFixed(2)} GB/ep at ${c.avg_mbps.toFixed(1)} Mbps → save ~${est.toFixed(0)} GB.`;
+      const reason = `${c.h264_eps} H264 eps (${c.h264_pct}%) averaging ${c.avg_ep_gb.toFixed(2)} GB/ep at ${c.avg_mbps.toFixed(1)} Mbps → save ~${est.toFixed(0)} GB.`;
       return { ...c, est_savings_gb: est, tier, reason };
     });
   }, [tvCandidates, savingsRate]);
@@ -94,7 +94,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         const est = Math.round(m.size_gb * savingsRate * 100) / 100;
         const tier: 'Top Pick' | 'High' | 'Medium' =
           m.size_gb >= 12 || bitrate >= 14 ? 'Top Pick' : m.size_gb >= 6 || bitrate >= 9 ? 'High' : 'Medium';
-        const reason = `${m.size_gb.toFixed(2)} GB ${m.resolution} H.264 (${bitrate.toFixed(1)} Mbps) → save ~${est.toFixed(2)} GB.`;
+        const reason = `${m.size_gb.toFixed(2)} GB ${m.resolution} H264 (${bitrate.toFixed(1)} Mbps) → save ~${est.toFixed(2)} GB.`;
         return { movie: m, bitrate_mbps: bitrate, est_savings_gb: est, tier, reason };
       });
   }, [movies, savingsRate]);
@@ -197,10 +197,10 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               ),
             },
             { key: 'title', label: 'TV SHOW', width: '21%', render: (c) => c.title },
-            { key: 'h264_eps', label: 'H.264 EPS', width: '9%', align: 'right', render: (c) => `${c.h264_eps} / ${c.total_eps}` },
+            { key: 'h264_eps', label: 'H264 EPS', width: '9%', align: 'right', render: (c) => `${c.h264_eps} / ${c.total_eps}` },
             { key: 'avg_ep_gb', label: 'AVG / EP', width: '9%', align: 'right', render: (c) => `${c.avg_ep_gb.toFixed(2)} GB` },
             { key: 'avg_mbps', label: 'BITRATE', width: '8%', align: 'right', render: (c) => `${c.avg_mbps.toFixed(1)} Mbps` },
-            { key: 'h264_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.h264_gb.toLocaleString()} GB` },
+            { key: 'h264_gb', label: 'H264 SIZE', width: '10%', align: 'right', render: (c) => `${c.h264_gb.toLocaleString()} GB` },
             {
               key: 'est_savings_gb',
               label: 'EST. SAVINGS',
@@ -241,7 +241,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
             { key: 'title', label: 'MOVIE', width: '24%', render: (c) => `${c.movie.title} ${c.movie.year ? `(${c.movie.year})` : ''}` },
             { key: 'file', label: 'FILENAME', width: '28%', render: (c) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{c.movie.file}</span> },
             { key: 'bitrate_mbps', label: 'BITRATE', width: '9%', align: 'right', render: (c) => `${c.bitrate_mbps.toFixed(1)} Mbps` },
-            { key: 'size_gb', label: 'H.264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
+            { key: 'size_gb', label: 'H264 SIZE', width: '10%', align: 'right', render: (c) => `${c.movie.size_gb.toFixed(2)} GB` },
             {
               key: 'est_savings_gb',
               label: 'EST. SAVINGS',
@@ -272,13 +272,13 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   return (
     <>
       <header className="m3-top-bar">
-        <h1 className="m3-page-title">H.264 → H.265 Space Saver</h1>
+        <h1 className="m3-page-title">H264 → H265 Space Saver</h1>
 
         <div className="m3-search-bar">
           <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
           <input
             type="text"
-            placeholder={tab === 'tv' ? 'Search H.264 TV shows or folders...' : 'Search H.264 movies or filenames...'}
+            placeholder={tab === 'tv' ? 'Search H264 TV shows or folders...' : 'Search H264 movies or filenames...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -290,7 +290,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)', fontWeight: 600 }}>Est. HEVC savings:</span>
+          <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)', fontWeight: 600 }}>Est. H265 savings:</span>
           <div className="m3-segmented">
             {([0.35, 0.45, 0.55] as SavingsRate[]).map((r) => (
               <button
@@ -322,17 +322,17 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
 
         <div className="m3-kpi-card">
           <div className="m3-kpi-label">
-            <HardDriveDownload size={14} /> Total H.264 Footprint
+            <HardDriveDownload size={14} /> Total H264 Footprint
           </div>
           <div className="m3-kpi-value">
             <RollingNumber value={`${totals.totalH264Gb.toLocaleString()} GB`} />
           </div>
-          <div className="m3-kpi-sub">{(totals.totalH264Gb / 1024).toFixed(2)} TB currently in H.264</div>
+          <div className="m3-kpi-sub">{(totals.totalH264Gb / 1024).toFixed(2)} TB currently in H264</div>
         </div>
 
         <div className="m3-kpi-card">
           <div className="m3-kpi-label">
-            <Tv size={14} /> H.264 TV Shows
+            <Tv size={14} /> H264 TV Shows
           </div>
           <div className="m3-kpi-value">
             <RollingNumber value={totals.tvCount.toLocaleString()} />
@@ -342,12 +342,12 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
 
         <div className="m3-kpi-card">
           <div className="m3-kpi-label">
-            <Film size={14} /> H.264 Movies
+            <Film size={14} /> H264 Movies
           </div>
           <div className="m3-kpi-value">
             <RollingNumber value={totals.movCount.toLocaleString()} />
           </div>
-          <div className="m3-kpi-sub">{totals.movGb.toLocaleString()} GB across H.264 films</div>
+          <div className="m3-kpi-sub">{totals.movGb.toLocaleString()} GB across H264 films</div>
         </div>
       </section>
 
@@ -403,7 +403,7 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               onClick={() => runFilterTransition(() => setOnlyAllH264((v) => !v))}
             >
               <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
-              100% H.264
+              100% H264
             </button>
           </span>
         </span>

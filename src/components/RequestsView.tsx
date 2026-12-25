@@ -69,6 +69,7 @@ import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
 import { describeMovieIssues, describeShowIssues, isMovieWrongTitle } from '../utils/diagnostics';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from '../utils/flags';
 import { buildPlexUrl } from '../utils/plex';
+import { codecBadgeClass, formatCodec } from '../utils/codec';
 import { runFilterTransition, toVtRowName } from '../utils/transitions';
 import { useIsMobile } from '../utils/useIsMobile';
 
@@ -240,16 +241,6 @@ function renderStatusIcon(st: RequestStatus, size = 13): React.ReactNode {
   if (st === 'IN_PROGRESS') return <Clock size={size} />;
   if (st === 'DONE') return <CheckCircle2 size={size} />;
   return <Archive size={size} />;
-}
-
-function codecBadgeClass(codec: string | null | undefined): string {
-  const c = (codec || '').toLowerCase();
-  if (c === 'hevc' || c === 'h265') return 'badge-codec c-hevc';
-  if (c === 'h264') return 'badge-codec c-h264';
-  if (c === 'vp9') return 'badge-codec c-vp9';
-  if (c === 'av1') return 'badge-codec c-av1';
-  if (c === 'mixed') return 'badge-codec c-mixed';
-  return 'badge-codec c-other';
 }
 
 function statusBadgeClass(st: RequestStatus): string {
@@ -1515,8 +1506,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </span>
             <span className={codecBadgeClass(matched.video_codec)}>
               {isModernCodec
-                ? matched.video_codec || 'hevc'
-                : `${matched.video_codec || 'unknown'} · H.265 upgrade candidate`}
+                ? formatCodec(matched.video_codec || 'hevc')
+                : `${formatCodec(matched.video_codec) !== '—' ? formatCodec(matched.video_codec) : 'unknown'} · H265 upgrade candidate`}
             </span>
             <span
               className="check-chip"
@@ -1634,8 +1625,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </span>
             <span className={codecBadgeClass(showCodec)}>
               {isModernShowCodec
-                ? showCodec || 'hevc'
-                : `${showCodec || 'unknown'} · H.265 upgrade candidate`}
+                ? formatCodec(showCodec || 'hevc')
+                : `${formatCodec(showCodec) !== '—' ? formatCodec(showCodec) : 'unknown'} · H265 upgrade candidate`}
             </span>
           </div>
         )}
@@ -2502,7 +2493,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       (formAction === 'replace' && isNotFound) || (formAction === 'new' && isMatch);
                     const statusClass = isOk ? 'not-found' : isWarn ? 'found' : 'invalid';
                     const matchedDetails = formMatchedMovie
-                      ? `"${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formMatchedMovie.video_codec || '—'} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
+                      ? `"${formMatchedMovie.title}" (${formMatchedMovie.resolution} · ${formatCodec(formMatchedMovie.video_codec)} · ${formMatchedMovie.size_gb.toFixed(2)} GB)`
                       : formMatchedShow
                         ? `"${formMatchedShow.title}" (${formMatchedShow.seasons}S · ${formMatchedShow.episodes}E · ${formMatchedShow.resolution})`
                         : '';

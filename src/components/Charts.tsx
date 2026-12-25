@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BreakdownMode } from '../types';
+import { formatCodec } from '../utils/codec';
 import { RollingNumber } from './RollingNumber';
 
 const PIE_COLORS: Record<string, string> = {
@@ -10,12 +11,17 @@ const PIE_COLORS: Record<string, string> = {
   HD: '#5ea8ff',
   Mixed: '#4fd18b',
   SD: '#8e95a2',
-  // Codec tiers: mpeg4/other (Pewter) -> mixed (Jade) -> h264 (Cerulean) -> hevc/av1/vp9 (Sunset/Ember/Honey Orange)
+  // Codec tiers: MPEG4/other (Pewter) -> Mixed (Jade) -> H264 (Cerulean) -> H265/AV1/VP9 (Sunset/Ember/Honey Orange)
+  H265: '#ff8a4c',
   hevc: '#ff8a4c',
+  AV1: '#e8683c',
   av1: '#e8683c',
+  VP9: '#f4b254',
   vp9: '#f4b254',
+  H264: '#5ea8ff',
   h264: '#5ea8ff',
   mixed: '#4fd18b',
+  MPEG4: '#8e95a2',
   mpeg4: '#8e95a2',
   '2020s': '#f6bd41',
   '2010s': '#dac4a0',
@@ -42,7 +48,7 @@ export function getBreakdownKey(
   mode: BreakdownMode
 ): string {
   if (mode === 'resolution') return item.resolution || 'Unknown';
-  if (mode === 'codec') return item.video_codec || 'unknown';
+  if (mode === 'codec') return item.video_codec ? formatCodec(item.video_codec) : 'unknown';
   return getDecadeLabel(item.year);
 }
 

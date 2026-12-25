@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, MovieRow, TvShowRow } from '../types';
+import { formatCodec } from '../utils/codec';
 import { isMovieWrongTitle } from '../utils/diagnostics';
 
 interface MovieDrawerProps {
@@ -64,7 +65,7 @@ export const MovieDetailDrawer: React.FC<MovieDrawerProps> = ({ movie, onClose }
             </div>
             <div>
               <strong style={{ color: '#6b7280', display: 'block', fontSize: 11 }}>QUALITY / CODEC</strong>
-              {movie.resolution} · {movie.video_codec || '—'} ({movie.container || '—'})
+              {movie.resolution} · {formatCodec(movie.video_codec)} ({movie.container || '—'})
             </div>
             <div>
               <strong style={{ color: '#6b7280', display: 'block', fontSize: 11 }}>SIZE / LENGTH</strong>
@@ -248,7 +249,7 @@ export const TvShowDetailDrawer: React.FC<ShowDrawerProps> = ({ show, onClose })
                         <td>{ep.title}</td>
                         <td>{ep.size_gb.toFixed(2)} GB</td>
                         <td>
-                          {ep.resolution} · {ep.video_codec}
+                          {ep.resolution} · {formatCodec(ep.video_codec)}
                         </td>
                         <td style={{ color: issues.length ? '#dc2626' : '#059669', fontWeight: 600 }}>
                           {issues.length ? issues.join(', ') : 'OK'}

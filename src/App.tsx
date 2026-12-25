@@ -33,6 +33,7 @@ import {
   TvShowRow,
 } from './types';
 import { BreakdownPieChart, CumulativeSizeChart, getDecadeLabel, getTopBreakdownKeys } from './components/Charts';
+import { codecBadgeClass, formatCodec } from './utils/codec';
 import { RollingNumber } from './components/RollingNumber';
 import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
@@ -86,24 +87,6 @@ function qualityBadgeClass(res: string): string {
       return 'badge-quality q-mixed';
     default:
       return 'badge-quality q-sd';
-  }
-}
-
-function codecBadgeClass(codec: string | null | undefined): string {
-  switch ((codec || '').toLowerCase()) {
-    case 'hevc':
-    case 'h265':
-      return 'badge-codec c-hevc';
-    case 'h264':
-      return 'badge-codec c-h264';
-    case 'vp9':
-      return 'badge-codec c-vp9';
-    case 'av1':
-      return 'badge-codec c-av1';
-    case 'mixed':
-      return 'badge-codec c-mixed';
-    default:
-      return 'badge-codec c-other';
   }
 }
 
@@ -872,7 +855,7 @@ export default function App() {
         breakdownMode === 'resolution'
           ? m.resolution
           : breakdownMode === 'codec'
-            ? m.video_codec || 'unknown'
+            ? m.video_codec ? formatCodec(m.video_codec) : 'unknown'
             : getDecadeLabel(m.year);
       return selectedSlice === 'other' ? !movieTopSliceKeys.has(key) : key === selectedSlice;
     });
@@ -948,7 +931,7 @@ export default function App() {
         breakdownMode === 'resolution'
           ? getShowQuality(s)
           : breakdownMode === 'codec'
-            ? getShowCodec(s)
+            ? formatCodec(getShowCodec(s))
             : getDecadeLabel(s.year);
       return selectedSlice === 'other' ? !tvTopSliceKeys.has(key) : key === selectedSlice;
     });
@@ -1068,7 +1051,7 @@ export default function App() {
               label: 'CODEC',
               width: '6%',
               render: (m) =>
-                m.video_codec ? <span className={codecBadgeClass(m.video_codec)}>{m.video_codec}</span> : '—',
+                m.video_codec ? <span className={codecBadgeClass(m.video_codec)}>{formatCodec(m.video_codec)}</span> : '—',
             },
             { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
           ],
@@ -1146,7 +1129,7 @@ export default function App() {
               width: '7%',
               render: (s) => {
                 const c = getShowCodec(s);
-                return c !== '—' ? <span className={codecBadgeClass(c)}>{c}</span> : '—';
+                return c !== '—' ? <span className={codecBadgeClass(c)}>{formatCodec(c)}</span> : '—';
               },
             },
             { key: 'added_at', label: 'ADDED', width: '8%', render: (s) => s.added_at },
@@ -1170,7 +1153,7 @@ export default function App() {
         {isMobile && m && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px', fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
             <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Year:</strong> {m.year ?? '—'}</div>
-            <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Codec:</strong> {m.video_codec || '—'} ({m.resolution})</div>
+            <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Codec:</strong> {formatCodec(m.video_codec)} ({m.resolution})</div>
             <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Size:</strong> {m.size_gb.toFixed(2)} GB</div>
             <div><strong style={{ color: 'var(--md-sys-color-on-surface)' }}>Added:</strong> {m.added_at}</div>
             {m.collection && (
@@ -1344,7 +1327,7 @@ export default function App() {
                         t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
                       )}
                     </td>
-                    <td>{t.codec || '—'}</td>
+                    <td>{formatCodec(t.codec)}</td>
                     <td>{t.forced ? 'True' : 'False'}</td>
                   </tr>
                 ))}
@@ -1500,7 +1483,7 @@ export default function App() {
                 <NavRailIcon kind="optimizer" active={page === 'optimizer'} />
               </span>
             </span>
-            <span className="m3-rail-label">H.265</span>
+            <span className="m3-rail-label">H265</span>
           </button>
 
           <button
