@@ -1722,8 +1722,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    className="m3-text-btn"
-                    style={{ height: 32, padding: '0 10px', fontSize: 12, color: 'var(--md-sys-color-error)' }}
+                    className="m3-text-btn danger"
+                    style={{ height: 32, padding: '0 10px', fontSize: 12 }}
                     onClick={() => {
                       deleteMediaRequest(req.id);
                       setExpandedReqId(null);

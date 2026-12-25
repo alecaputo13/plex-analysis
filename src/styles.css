@@ -2932,6 +2932,14 @@ dialog.m3-native-dialog::backdrop {
   background: rgba(var(--md-sys-color-primary-rgb), 0.1);
 }
 
+.m3-text-btn.danger {
+  color: var(--md-sys-color-error);
+}
+
+.m3-text-btn.danger:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error) 12%, transparent);
+}
+
 /* M3 Data Table Container — tall enough to inspect at full screen when scrolled */
 .table-container {
   height: calc(100vh - 115px);

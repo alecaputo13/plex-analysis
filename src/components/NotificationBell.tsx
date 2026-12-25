@@ -142,8 +142,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 )}
                 <button
                   type="button"
-                  className="m3-text-btn"
-                  style={{ height: 24, fontSize: 11.5, padding: '0 8px', color: 'var(--md-sys-color-error)' }}
+                  className="m3-text-btn danger"
+                  style={{ height: 24, fontSize: 11.5, padding: '0 8px' }}
                   onClick={() => deleteAllNotifications(visibleNotifications)}
                 >
                   <Trash2 size={12.5} />
