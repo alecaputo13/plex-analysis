@@ -60,7 +60,7 @@ import {
   UserProfile,
 } from './utils/firebase';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
-import { describeMovieIssues, isMovieWrongTitle, isTvShowWrongTitle } from './utils/diagnostics';
+import { describeMovieIssues, isMovieWrongCollection, isMovieWrongTitle, isTvShowWrongTitle } from './utils/diagnostics';
 import {
   fetchInitialData,
   fetchMediaTracks,
@@ -767,7 +767,7 @@ export default function App() {
       if (m.forced_audio) c.forced_audio++;
       if (isMovieWrongTitle(m)) c.wrong_title++;
       if (m.check_year === 'FALSE') c.wrong_year++;
-      if (m.check_collection === 'FALSE') c.wrong_collection++;
+      if (isMovieWrongCollection(m)) c.wrong_collection++;
       if (m.is_italian) c.italian++;
       if (m.resolution === '4K') c['4k']++;
       if (m.size_gb >= 15) c.large++;
@@ -824,7 +824,7 @@ export default function App() {
       if (movieFilters.has('forced_audio') && !m.forced_audio) return false;
       if (movieFilters.has('wrong_title') && !isMovieWrongTitle(m)) return false;
       if (movieFilters.has('wrong_year') && m.check_year !== 'FALSE') return false;
-      if (movieFilters.has('wrong_collection') && m.check_collection !== 'FALSE') return false;
+      if (movieFilters.has('wrong_collection') && !isMovieWrongCollection(m)) return false;
       if (movieFilters.has('italian') && !m.is_italian) return false;
       if (movieFilters.has('4k') && m.resolution !== '4K') return false;
       if (movieFilters.has('large') && m.size_gb < 15) return false;
@@ -1268,7 +1268,7 @@ export default function App() {
                 {m.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
                 {isMovieWrongTitle(m) && <span className="check-chip warn">Title mismatch</span>}
                 {m.check_year === 'FALSE' && <span className="check-chip warn">Year mismatch</span>}
-                {m.check_collection === 'FALSE' && <span className="check-chip warn">Collection mismatch</span>}
+                {isMovieWrongCollection(m) && <span className="check-chip warn">Collection mismatch</span>}
               </>
             )}
           </div>

@@ -66,7 +66,7 @@ import {
   normalizeDbLangToIso3,
 } from '../utils/languages';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
-import { describeMovieIssues, describeShowIssues, isMovieWrongTitle } from '../utils/diagnostics';
+import { describeMovieIssues, describeShowIssues, isMovieWrongCollection, isMovieWrongTitle } from '../utils/diagnostics';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from '../utils/flags';
 import { buildPlexUrl } from '../utils/plex';
 import { codecBadgeClass, formatCodec } from '../utils/codec';
@@ -1527,7 +1527,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             {matched.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
             {isMovieWrongTitle(matched) && <span className="check-chip warn">Title mismatch</span>}
             {matched.check_year === 'FALSE' && <span className="check-chip warn">Year mismatch</span>}
-            {matched.check_collection === 'FALSE' && <span className="check-chip warn">Collection mismatch</span>}
+            {isMovieWrongCollection(matched) && <span className="check-chip warn">Collection mismatch</span>}
             <span className={`badge-quality q-${matched.resolution.toLowerCase()}`}>
               {isLowRes ? `${matched.resolution} · upgrade candidate` : matched.resolution}
             </span>

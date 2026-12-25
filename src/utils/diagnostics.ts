@@ -51,15 +51,51 @@ function inspectStreamAnomalies(tracks: MediaStreamRow[]): DiagnosticItem[] {
   return notes;
 }
 
-export function isMovieWrongTitle(movie: Pick<MovieRow, 'title' | 'file_title' | 'check_title'>): boolean {
+export function parseMovieFileParts(
+  movie: Pick<MovieRow, 'file_title' | 'file_collection'>
+): { fileTitle: string; fileCollection: string | null } {
+  const rawTitle = (movie.file_title || '').trim();
+  const slashIdx = rawTitle.lastIndexOf('/');
+  if (slashIdx !== -1) {
+    const folderPart = rawTitle.slice(0, slashIdx).trim();
+    const titlePart = rawTitle.slice(slashIdx + 1).trim();
+    return {
+      fileTitle: titlePart,
+      fileCollection: movie.file_collection || folderPart || null,
+    };
+  }
+  return {
+    fileTitle: rawTitle,
+    fileCollection: movie.file_collection || null,
+  };
+}
+
+export function isMovieWrongTitle(
+  movie: Pick<MovieRow, 'title' | 'file_title' | 'file_collection' | 'check_title'>
+): boolean {
   if (movie.check_title !== 'FALSE') return false;
+  const { fileTitle } = parseMovieFileParts(movie);
   const cleanPlex = movie.title
     .replace(/[:?*]/g, '')
     .replace(/\//g, ' ')
     .replace(/^[.\u2026]+\s*/, '')
     .trim();
-  const cleanFile = (movie.file_title || '').replace(/^[.\u2026]+\s*/, '').trim();
+  const cleanFile = fileTitle.replace(/^[.\u2026]+\s*/, '').trim();
   return cleanFile !== cleanPlex;
+}
+
+export function isMovieWrongCollection(
+  movie: Pick<MovieRow, 'collection' | 'file_title' | 'file_collection' | 'check_collection'>
+): boolean {
+  if (movie.check_collection === 'FALSE') return true;
+  const rawTitle = (movie.file_title || '').trim();
+  if (!rawTitle.includes('/')) return false;
+  const { fileCollection } = parseMovieFileParts(movie);
+  const cleanPlexCol = (movie.collection || '')
+    .replace(/[:?*]/g, '')
+    .replace(/\//g, ' ')
+    .trim();
+  return (fileCollection || '').trim() !== cleanPlexCol;
 }
 
 export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]): DiagnosticItem[] {
@@ -128,10 +164,11 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     }
   }
 
+  const { fileTitle, fileCollection } = parseMovieFileParts(movie);
   if (isMovieWrongTitle(movie)) {
     items.push({
       severity: 'warn',
-      text: `Filename title "${movie.file_title || '—'}" does not match Plex title "${movie.title}".`,
+      text: `Filename title "${fileTitle || '—'}" does not match Plex title "${movie.title}".`,
     });
   }
   if (movie.check_year === 'FALSE') {
@@ -140,10 +177,10 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
       text: `Filename year "${movie.file_year || '—'}" does not match Plex year "${movie.year ?? '—'}".`,
     });
   }
-  if (movie.check_collection === 'FALSE') {
+  if (isMovieWrongCollection(movie)) {
     items.push({
       severity: 'warn',
-      text: `Collection folder "${movie.file_collection || '—'}" does not match Plex collection "${movie.collection || '—'}".`,
+      text: `Collection folder "${fileCollection || '—'}" does not match Plex collection "${movie.collection || '—'}".`,
     });
   }
 
