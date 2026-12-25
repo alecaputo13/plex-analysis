@@ -173,6 +173,33 @@ function buildNetflixCommand(req: MediaRequest, streamId: string): string {
   return `uv run unshackle dl ${langFlags} -fs --sub-format srt -nc -v h.264 -q 1080 -a aac --vaults-only ${seasonFlag}NF ${streamId} -fc it`;
 }
 
+function buildDisneyCommand(req: MediaRequest, streamId: string): string {
+  const langs = Array.from(new Set(req.languages.map((l) => getLanguageIso2(l))));
+  const hasIta = langs.includes('it');
+  const otherLang = langs.find((l) => l !== 'it');
+
+  let audioLangs: string;
+  if (hasIta && otherLang) {
+    audioLangs = `${otherLang},it`;
+  } else if (hasIta || langs.length === 0) {
+    audioLangs = 'it';
+  } else {
+    audioLangs = langs.join(',');
+  }
+
+  const seasonArg = req.mediaType === 'show' ? formatUnshackleSeasons(req.seasons) : '';
+  const seasonFlag = seasonArg ? `-w ${seasonArg} ` : '';
+  const movieFlag = req.mediaType === 'movie' ? '-m ' : '';
+
+  return `poetry run vt dl -al ${audioLangs} -sl it -nc -ab 256 ${seasonFlag}DisneyPlus ${movieFlag}${streamId}`;
+}
+
+function buildDownloadCommand(req: MediaRequest, streamId: string): string | null {
+  if (req.platform === 'netflix') return buildNetflixCommand(req, streamId);
+  if (req.platform === 'disney') return buildDisneyCommand(req, streamId);
+  return null;
+}
+
 const ALL_SEASONS = Array.from({ length: 30 }, (_, i) => i + 1);
 
 function parseTmdbInput(raw: string, mediaType: RequestMediaType): { tmdbId: string; tmdbUrl: string } {
@@ -1649,8 +1676,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const matchedShow = req.mediaType === 'show' && req.tmdbId ? showsByTmdb.get(req.tmdbId) : undefined;
     const matchedPlexId = matchedMovie?.metadata_id ?? matchedShow?.metadata_id;
     const streamId = req.platformUrl ? extractStreamingId(req.platform, req.platformUrl) : null;
-    const netflixCommand = streamId && req.platform === 'netflix' ? buildNetflixCommand(req, streamId) : null;
-    const copyKey = netflixCommand ? `cmd:${req.id}` : req.id;
+    const downloadCommand = streamId ? buildDownloadCommand(req, streamId) : null;
+    const copyKey = downloadCommand ? `cmd:${req.id}` : req.id;
     const isCopied = copiedStreamReqId === copyKey;
 
     const hasLinks = Boolean(req.platformUrl || streamId || req.tmdbUrl || (plexServerId && matchedPlexId));
@@ -1844,9 +1871,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     <button
                       type="button"
                       className={`platform-btn ${req.platform} copy-btn-stack`}
-                      title={netflixCommand ? `Copy Command: ${netflixCommand}` : `Copy ID: ${streamId}`}
+                      title={downloadCommand ? `Copy Command: ${downloadCommand}` : `Copy ID: ${streamId}`}
                       onClick={() => {
-                        navigator.clipboard?.writeText(netflixCommand ?? streamId).catch(() => {});
+                        navigator.clipboard?.writeText(downloadCommand ?? streamId).catch(() => {});
                         setCopiedStreamReqId(copyKey);
                         setTimeout(() => {
                           setCopiedStreamReqId((cur) => (cur === copyKey ? null : cur));
@@ -1855,11 +1882,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     >
                       <span className={`copy-btn-layer${isCopied ? ' hidden' : ''}`} aria-hidden={isCopied}>
                         <Copy size={14} />
-                        <span>{netflixCommand ? 'Copy Command' : 'Copy ID'}</span>
+                        <span>{downloadCommand ? 'Copy Command' : 'Copy ID'}</span>
                       </span>
                       <span className={`copy-btn-layer${isCopied ? '' : ' hidden'}`} aria-hidden={!isCopied}>
                         <Check size={14} />
-                        <span>{netflixCommand ? 'Copied' : 'ID Copied'}</span>
+                        <span>{downloadCommand ? 'Copied' : 'ID Copied'}</span>
                       </span>
                     </button>
                   )}
