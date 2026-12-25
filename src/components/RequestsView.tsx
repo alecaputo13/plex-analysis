@@ -60,6 +60,7 @@ import {
 } from '../utils/firebase';
 import {
   getLanguageFlagUrl,
+  getLanguageIso2,
   getLanguageLabel,
   LIBRARY_LANGUAGES,
   normalizeDbLangToIso3,
@@ -129,6 +130,46 @@ function extractStreamingId(platform: StreamingPlatform, rawUrl: string): string
     return null;
   }
   return null;
+}
+
+function formatUnshackleSeasons(seasons: number[]): string {
+  if (seasons.length === 0) return '';
+  const sorted = Array.from(new Set(seasons)).toSorted((a, b) => a - b);
+  const pad = (n: number) => `S${String(n).padStart(2, '0')}`;
+  const parts: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === prev + 1) {
+      prev = sorted[i];
+    } else {
+      parts.push(start === prev ? pad(start) : `${pad(start)}-${pad(prev)}`);
+      start = sorted[i];
+      prev = sorted[i];
+    }
+  }
+  parts.push(start === prev ? pad(start) : `${pad(start)}-${pad(prev)}`);
+  return parts.join(',');
+}
+
+function buildNetflixCommand(req: MediaRequest, streamId: string): string {
+  const langs = Array.from(new Set(req.languages.map((l) => getLanguageIso2(l))));
+  const hasIta = langs.includes('it');
+  const otherLang = langs.find((l) => l !== 'it');
+
+  let langFlags: string;
+  if (hasIta && otherLang) {
+    langFlags = `-vl "${otherLang}" -al "${otherLang},it" -sl "it"`;
+  } else if (hasIta || langs.length === 0) {
+    langFlags = `-vl "it" -al "it"`;
+  } else {
+    langFlags = `-vl "${langs[0]}" -al "${langs.join(',')}" -sl "it"`;
+  }
+
+  const seasonArg = req.mediaType === 'show' ? formatUnshackleSeasons(req.seasons) : '';
+  const seasonFlag = seasonArg ? `-w ${seasonArg} ` : '';
+
+  return `uv run unshackle dl ${langFlags} -fs --sub-format srt -nc -v h.264 -q 1080 -a aac --vaults-only ${seasonFlag}NF ${streamId} -fc it`;
 }
 
 const ALL_SEASONS = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -1588,7 +1629,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const matchedShow = req.mediaType === 'show' && req.tmdbId ? showsByTmdb.get(req.tmdbId) : undefined;
     const matchedPlexId = matchedMovie?.metadata_id ?? matchedShow?.metadata_id;
     const streamId = req.platformUrl ? extractStreamingId(req.platform, req.platformUrl) : null;
-    const isCopied = copiedStreamReqId === req.id;
+    const netflixCommand = streamId && req.platform === 'netflix' ? buildNetflixCommand(req, streamId) : null;
+    const copyKey = netflixCommand ? `cmd:${req.id}` : req.id;
+    const isCopied = copiedStreamReqId === copyKey;
 
     const hasLinks = Boolean(req.platformUrl || streamId || req.tmdbUrl || (plexServerId && matchedPlexId));
     const comparisonCard = renderComparisonSection(req);
@@ -1781,17 +1824,25 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     <button
                       type="button"
                       className={`platform-btn ${req.platform}`}
-                      title={`Copy ID: ${streamId}`}
+                      title={netflixCommand ? `Copy Command: ${netflixCommand}` : `Copy ID: ${streamId}`}
                       onClick={() => {
-                        navigator.clipboard?.writeText(streamId).catch(() => {});
-                        setCopiedStreamReqId(req.id);
+                        navigator.clipboard?.writeText(netflixCommand ?? streamId).catch(() => {});
+                        setCopiedStreamReqId(copyKey);
                         setTimeout(() => {
-                          setCopiedStreamReqId((cur) => (cur === req.id ? null : cur));
+                          setCopiedStreamReqId((cur) => (cur === copyKey ? null : cur));
                         }, 2000);
                       }}
                     >
                       {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                      <span>{isCopied ? 'Copied ID' : 'Copy ID'}</span>
+                      <span>
+                        {netflixCommand
+                          ? isCopied
+                            ? 'Copied Command'
+                            : 'Copy Command'
+                          : isCopied
+                            ? 'Copied ID'
+                            : 'Copy ID'}
+                      </span>
                     </button>
                   )}
 

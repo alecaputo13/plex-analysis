@@ -103,3 +103,8 @@ export function getLanguageFlagUrl(iso3: string): string | null {
   const opt = ISO3_TO_OPTION.get(iso3.toUpperCase());
   return opt ? `https://flagcdn.com/w40/${opt.flagIso}.png` : null;
 }
+
+export function getLanguageIso2(iso3: string): string {
+  const opt = ISO3_TO_OPTION.get(iso3.toUpperCase());
+  return opt?.dbCodes[0] || iso3.toLowerCase();
+}
