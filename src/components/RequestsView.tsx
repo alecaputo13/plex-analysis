@@ -1716,7 +1716,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
               {isOwner && (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <button type="button" className="m3-tonal-btn" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
+                  <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
                     <Pencil size={13} />
                     Edit
                   </button>
