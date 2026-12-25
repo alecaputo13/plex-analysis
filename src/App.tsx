@@ -139,7 +139,19 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 
   // Material Design 3 filled icons when active
   if (kind === 'tv') {
-    return <Tv size={20} fill="currentColor" strokeWidth={2} />;
+    return (
+      <svg width={20} height={20} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="7" width="20" height="15" rx="2" ry="2" fill="currentColor" stroke="currentColor" strokeWidth="2" />
+        <polyline
+          points="17 2 12 7 7 2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
   }
   if (kind === 'optimizer') {
     return <Sparkles size={20} fill="currentColor" strokeWidth={1.8} />;
