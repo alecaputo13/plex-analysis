@@ -2470,6 +2470,30 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     }}
                   />
                   {formTmdbRaw.trim() && (() => {
+                    if (conflictingRequest) {
+                      const seasonInfo =
+                        conflictingRequest.mediaType === 'show' && conflictingRequest.seasons.length > 0
+                          ? `${formatSeasonsCompact(conflictingRequest.seasons)} · `
+                          : '';
+                      const dupTooltip = `Already requested (${seasonInfo}${statusLabel(conflictingRequest.status)}) — click to open`;
+                      return (
+                        <button
+                          type="button"
+                          className="tmdb-status-badge found clickable"
+                          aria-label={dupTooltip}
+                          onClick={() => {
+                            const target = conflictingRequest;
+                            closeDialog();
+                            focusAndScrollToRequest(target, true);
+                          }}
+                        >
+                          <AlertTriangle size={15} />
+                          <span className="tmdb-status-tooltip" role="tooltip">
+                            {dupTooltip}
+                          </span>
+                        </button>
+                      );
+                    }
                     const isMatch = Boolean(formParsedTmdb.tmdbId && (formMatchedMovie || formMatchedShow));
                     const isNotFound = Boolean(formParsedTmdb.tmdbId && !formMatchedMovie && !formMatchedShow);
                     const isOk =
@@ -2851,29 +2875,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               <button type="button" className="m3-text-btn" style={{ flexShrink: 0 }} onClick={closeDialog}>
                 Cancel
               </button>
-              {conflictingRequest ? (
-                <span
-                  role="alert"
-                  className="req-dup-warning"
-                  title={`An incomplete request for "${conflictingRequest.title}" already exists (${statusLabel(conflictingRequest.status)}).`}
-                >
-                  <AlertTriangle size={13} style={{ flexShrink: 0 }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-                    Already requested ({statusLabel(conflictingRequest.status)})
-                  </span>
-                  <button
-                    type="button"
-                    className="req-dup-jump-btn"
-                    onClick={() => {
-                      const target = conflictingRequest;
-                      closeDialog();
-                      focusAndScrollToRequest(target, true);
-                    }}
-                  >
-                    Open →
-                  </button>
-                </span>
-              ) : formError ? (
+              {formError ? (
                 <span
                   role="alert"
                   title={formError}
