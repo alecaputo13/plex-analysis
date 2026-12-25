@@ -2560,6 +2560,28 @@ dialog.m3-native-dialog::backdrop {
   filter: brightness(1.09);
 }
 
+.platform-btn.copy-btn-stack {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.copy-btn-stack > .copy-btn-layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: opacity var(--m3-motion-effects-fast);
+}
+
+.copy-btn-stack > .copy-btn-layer.hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .platform-picker {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

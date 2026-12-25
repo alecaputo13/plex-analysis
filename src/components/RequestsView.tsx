@@ -1195,7 +1195,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     <button
                       type="button"
                       className={`platform-badge ${r.platform} clickable`}
-                      title={isCopied ? 'Copied ID!' : `Click to copy ID: ${streamId}`}
+                      title={isCopied ? 'ID Copied!' : `Click to copy ID: ${streamId}`}
                       aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1209,7 +1209,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       {isCopied ? (
                         <>
                           <Check size={11} />
-                          <span>Copied</span>
+                          <span>ID Copied</span>
                         </>
                       ) : (
                         <span>{PLATFORM_LABELS[r.platform]}</span>
@@ -1823,7 +1823,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   {streamId && (
                     <button
                       type="button"
-                      className={`platform-btn ${req.platform}`}
+                      className={`platform-btn ${req.platform} copy-btn-stack`}
                       title={netflixCommand ? `Copy Command: ${netflixCommand}` : `Copy ID: ${streamId}`}
                       onClick={() => {
                         navigator.clipboard?.writeText(netflixCommand ?? streamId).catch(() => {});
@@ -1833,15 +1833,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         }, 2000);
                       }}
                     >
-                      {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                      <span>
-                        {netflixCommand
-                          ? isCopied
-                            ? 'Copied Command'
-                            : 'Copy Command'
-                          : isCopied
-                            ? 'Copied ID'
-                            : 'Copy ID'}
+                      <span className={`copy-btn-layer${isCopied ? ' hidden' : ''}`} aria-hidden={isCopied}>
+                        <Copy size={14} />
+                        <span>{netflixCommand ? 'Copy Command' : 'Copy ID'}</span>
+                      </span>
+                      <span className={`copy-btn-layer${isCopied ? '' : ' hidden'}`} aria-hidden={!isCopied}>
+                        <Check size={14} />
+                        <span>{netflixCommand ? 'Copied' : 'ID Copied'}</span>
                       </span>
                     </button>
                   )}
