@@ -105,7 +105,7 @@ export const MovieDetailDrawer: React.FC<MovieDrawerProps> = ({ movie, onClose }
                     <tr key={`${t.index}-${t.track_type}`}>
                       <td>{t.index}</td>
                       <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
-                      <td>{t.codec || '—'}</td>
+                      <td>{formatCodec(t.codec)}</td>
                       <td>{t.language || <span style={{ color: '#9ca3af' }}>null</span>}</td>
                       <td>{t.forced ? 'Yes' : 'No'}</td>
                       <td style={{ color: '#6b7280' }}>{t.channels ?? '—'}</td>
@@ -271,7 +271,7 @@ export const TvShowDetailDrawer: React.FC<ShowDrawerProps> = ({ show, onClose })
                                     color: '#1e293b',
                                   }}
                                 >
-                                  #{t.index} {t.track_type}: {t.codec} ({t.language || 'null'}
+                                  #{t.index} {t.track_type}: {formatCodec(t.codec)} ({t.language || 'null'}
                                   {t.forced ? ', forced' : ''})
                                 </span>
                               ))}

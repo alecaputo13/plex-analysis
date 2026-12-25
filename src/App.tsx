@@ -872,7 +872,7 @@ export default function App() {
         case 'file': av = a.file || ''; bv = b.file || ''; break;
         case 'size_gb': av = a.size_gb; bv = b.size_gb; break;
         case 'resolution': av = a.resolution; bv = b.resolution; break;
-        case 'video_codec': av = a.video_codec || ''; bv = b.video_codec || ''; break;
+        case 'video_codec': av = formatCodec(a.video_codec); bv = formatCodec(b.video_codec); break;
         case 'added_at': av = a.added_at_ts; bv = b.added_at_ts; break;
         default: av = a.title || ''; bv = b.title || '';
       }
@@ -949,7 +949,7 @@ export default function App() {
         case 'size_gb': av = a.size_gb; bv = b.size_gb; break;
         case 'avg_ep_gb': av = a.avg_ep_gb; bv = b.avg_ep_gb; break;
         case 'resolution': av = getShowQuality(a); bv = getShowQuality(b); break;
-        case 'video_codec': av = getShowCodec(a); bv = getShowCodec(b); break;
+        case 'video_codec': av = formatCodec(getShowCodec(a)); bv = formatCodec(getShowCodec(b)); break;
         case 'added_at': av = a.added_at_ts; bv = b.added_at_ts; break;
         default: av = a.title || ''; bv = b.title || '';
       }
