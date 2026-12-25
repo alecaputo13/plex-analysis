@@ -4332,15 +4332,15 @@ dialog.m3-native-dialog[open]::backdrop {
 
 .odometer-inner {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
+  line-height: 1em;
 }
 
 .odometer-slot {
   display: inline-block;
-  height: 1.15em;
-  line-height: 1.15em;
+  height: 1em;
+  line-height: 1em;
   overflow: hidden;
-  vertical-align: -0.14em;
 }
 
 .odometer-strip {
@@ -4352,13 +4352,15 @@ dialog.m3-native-dialog[open]::backdrop {
 
 .odometer-digit {
   display: block;
-  height: 1.15em;
-  line-height: 1.15em;
+  flex: 0 0 1em;
+  height: 1em;
+  line-height: 1em;
   text-align: center;
 }
 
 .odometer-static {
   display: inline-block;
+  line-height: 1em;
 }
 
 /* Smooth SVG Donut Pie Chart (M3 Spatial arcs + Effects color/opacity) */

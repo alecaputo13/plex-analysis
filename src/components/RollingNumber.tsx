@@ -39,7 +39,7 @@ export const RollingNumber: React.FC<RollingNumberProps> = ({ value, className }
             <span key={t.key} className="odometer-slot">
               <span
                 className="odometer-strip"
-                style={{ transform: `translateY(${-Number(t.ch) * 10}%)` }}
+                style={{ transform: `translateY(${-Number(t.ch)}em)` }}
               >
                 {DIGITS.map((d) => (
                   <span key={d} className="odometer-digit">
