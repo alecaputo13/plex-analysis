@@ -957,8 +957,8 @@ body,
   padding: 14px 18px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 6px;
   transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1);
 }
 
