@@ -3396,6 +3396,40 @@ dialog.m3-native-dialog::backdrop {
   font-weight: 400;
 }
 
+.matrix-ep-table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.matrix-ep-row {
+  cursor: pointer;
+}
+
+.matrix-ep-row > td {
+  padding: 7px 6px;
+  background: var(--ep-row-bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  border-right: 1px solid var(--row-divider);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.matrix-ep-row > td.matrix-ep-title-cell {
+  text-align: left;
+  padding: 7px 14px 7px 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+
+.matrix-ep-row:hover > td {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 7%, var(--ep-row-bg));
+}
+
+.matrix-ep-row.open > td {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 11%, var(--ep-row-bg));
+}
+
 .show-charts-col {
   display: flex;
   flex-direction: column;

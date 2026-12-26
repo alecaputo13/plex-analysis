@@ -343,7 +343,16 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
           {/* Left: Season Track Matrix */}
           <div className="matrix-card">
             <div className="matrix-scroll">
-              <table className="matrix-table">
+              <table
+                className="matrix-table"
+                style={{ tableLayout: 'fixed', minWidth: 300 + matrixCols.length * 96 }}
+              >
+                <colgroup>
+                  <col />
+                  {matrixCols.map((c) => (
+                    <col key={c.key} style={{ width: 96 }} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Season</th>
@@ -364,6 +373,19 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     const isSeasonClosing = isSeasonRendered && !isOpen;
                     const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
                     const sInfo = isSeasonRendered ? describeSeasonIssues(s) : null;
+                    const seasonColTotals = new Map<string, number>();
+                    for (const c of matrixCols) {
+                      const total = s.streams
+                        .filter((st) =>
+                          c.track_type === 'video'
+                            ? st.track_type === 'video'
+                            : st.track_type === c.track_type &&
+                              (st.language || null) === (c.language || null) &&
+                              st.forced === c.forced
+                        )
+                        .reduce((sum, st) => sum + st.count, 0);
+                      seasonColTotals.set(c.key, total);
+                    }
                     return (
                       <React.Fragment key={s.season_num}>
                         <tr
@@ -377,15 +399,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                             </span>
                           </td>
                           {matrixCols.map((c) => {
-                            const totalCount = s.streams
-                              .filter((st) =>
-                                c.track_type === 'video'
-                                  ? st.track_type === 'video'
-                                  : st.track_type === c.track_type &&
-                                    (st.language || null) === (c.language || null) &&
-                                    st.forced === c.forced
-                              )
-                              .reduce((sum, st) => sum + st.count, 0);
+                            const totalCount = seasonColTotals.get(c.key) || 0;
                             const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && totalCount > 0;
                             const mismatch =
                               totalCount > 0 &&
@@ -441,63 +455,119 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                     {sInfo.ok ? '✓ ' : '• '}
                                     {sInfo.text}
                                   </div>
-                                  {seasonEps.map((ep) => {
-                                    const epOpen = expandedEpId === ep.metadata_id;
-                                    const epRendered = renderedEpId === ep.metadata_id;
-                                    const epClosing = epRendered && !epOpen;
-                                    const issues = [
-                                      ep.wrong_video ? '≠1 Video' : null,
-                                      ep.check_tracks !== 'FALSE' ? 'Duplicate tracks' : null,
-                                      ep.no_it_audio ? 'No IT audio' : null,
-                                      ep.check_missingsub !== 'FALSE' ? 'No IT sub' : null,
-                                      ep.en_sub_only ? 'EN sub only' : null,
-                                    ].filter(Boolean);
-                                    const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epTracks;
-                                    const hasAnySub = visibleTracks.some((t) => t.track_type === 'subtitle');
+                                  <table className="matrix-ep-table" style={{ tableLayout: 'fixed', width: '100%' }}>
+                                    <colgroup>
+                                      <col />
+                                      {matrixCols.map((c) => (
+                                        <col key={c.key} style={{ width: 96 }} />
+                                      ))}
+                                    </colgroup>
+                                    <tbody>
+                                      {seasonEps.map((ep) => {
+                                        const epOpen = expandedEpId === ep.metadata_id;
+                                        const epRendered = renderedEpId === ep.metadata_id;
+                                        const epClosing = epRendered && !epOpen;
+                                        const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epTracks;
+                                        const hasTracksData = Boolean(ep.tracks && ep.tracks.length > 0);
+                                        const hasAnySub = visibleTracks.some((t) => t.track_type === 'subtitle');
 
-                                    return (
-                                      <div key={ep.metadata_id}>
-                                        <div
-                                          style={{
-                                            background: 'var(--ep-row-bg)',
-                                            cursor: 'pointer',
-                                            textAlign: 'left',
-                                            padding: '7px 14px 7px 26px',
-                                            borderBottom: '1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent)',
-                                            whiteSpace: 'nowrap',
-                                          }}
-                                          onClick={() => toggleEpTracks(ep)}
-                                        >
-                                          <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
-                                            E{String(ep.ep_num).padStart(2, '0')}
-                                          </span>
-                                          <span>{ep.title}</span>
-                                          <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
-                                            {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {formatCodec(ep.video_codec)}
-                                          </span>
-                                          {issues.length > 0 && (
-                                            <span style={{ color: 'var(--md-sys-color-error)', marginLeft: 10, fontSize: 11, fontWeight: 700 }}>
-                                              {issues.join(' · ')}
-                                            </span>
-                                          )}
-                                        </div>
-                                        {epRendered && (
-                                          <div
-                                            className={`ep-expand-row ${epClosing ? 'closing' : ''}`}
-                                            style={{ background: 'var(--ep-detail-bg)' }}
-                                          >
-                                            <div className="row-expand-collapse">
-                                              <div className="row-expand-inner">
-                                                <div
+                                        return (
+                                          <React.Fragment key={ep.metadata_id}>
+                                            <tr
+                                              className={`matrix-ep-row${epOpen ? ' open' : ''}`}
+                                              onClick={() => toggleEpTracks(ep)}
+                                            >
+                                              <td className="matrix-ep-title-cell" title={`E${String(ep.ep_num).padStart(2, '0')} ${ep.title} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`}>
+                                                <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
+                                                  E{String(ep.ep_num).padStart(2, '0')}
+                                                </span>
+                                                <span>{ep.title}</span>
+                                                <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
+                                                  {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {formatCodec(ep.video_codec)}
+                                                </span>
+                                              </td>
+                                              {matrixCols.map((c) => {
+                                                if (!hasTracksData) {
+                                                  return (
+                                                    <td key={c.key} style={{ color: 'var(--md-sys-color-outline-variant)' }}>
+                                                      —
+                                                    </td>
+                                                  );
+                                                }
+                                                const epCount = ep.tracks!.filter((t) =>
+                                                  c.track_type === 'video'
+                                                    ? t.track_type === 'video'
+                                                    : t.track_type === c.track_type &&
+                                                      (t.language || null) === (c.language || null) &&
+                                                      t.forced === c.forced
+                                                ).length;
+                                                const seasonHasCol = (seasonColTotals.get(c.key) || 0) > 0;
+                                                const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && epCount > 0;
+                                                const isMissing =
+                                                  epCount === 0 &&
+                                                  (c.track_type === 'video' || (c.forced === 0 && seasonHasCol));
+                                                const isDuplicate =
+                                                  c.track_type === 'video' ? epCount > 1 : !isForcedAudio && epCount > 1;
+
+                                                let content: string = '—';
+                                                let color = 'var(--md-sys-color-outline-variant)';
+                                                let fontWeight = 400;
+                                                let cellTitle: string | undefined;
+
+                                                if (isForcedAudio) {
+                                                  content = String(epCount);
+                                                  color = 'var(--md-sys-color-primary)';
+                                                  fontWeight = 700;
+                                                  cellTitle = 'Audio track is marked forced';
+                                                } else if (isMissing) {
+                                                  content = '✗';
+                                                  color = 'var(--md-sys-color-error)';
+                                                  fontWeight = 700;
+                                                  cellTitle =
+                                                    c.track_type === 'video'
+                                                      ? 'Missing video track'
+                                                      : `Missing ${c.track_type} (${c.language || 'null'})`;
+                                                } else if (isDuplicate) {
+                                                  content = String(epCount);
+                                                  color = 'var(--md-sys-color-error)';
+                                                  fontWeight = 700;
+                                                  cellTitle = `${epCount} duplicate tracks`;
+                                                } else if (epCount === 1) {
+                                                  content = c.track_type === 'video' ? '1' : '✓';
+                                                  color = 'var(--md-sys-color-on-surface-variant)';
+                                                }
+
+                                                return (
+                                                  <td key={c.key} style={{ color, fontWeight }} title={cellTitle}>
+                                                    {content}
+                                                  </td>
+                                                );
+                                              })}
+                                            </tr>
+                                            {epRendered && (
+                                              <tr className={`ep-expand-row ${epClosing ? 'closing' : ''}`}>
+                                                <td
+                                                  colSpan={matrixCols.length + 1}
                                                   style={{
-                                                    textAlign: 'left',
-                                                    padding: '12px 16px',
-                                                    whiteSpace: 'normal',
-                                                    position: 'sticky',
-                                                    left: 0,
-                                                    borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+                                                    padding: 0,
+                                                    border: 'none',
+                                                    position: 'static',
+                                                    left: 'auto',
+                                                    background: 'var(--ep-detail-bg)',
                                                   }}
                                                 >
+                                                  <div className="row-expand-collapse">
+                                                    <div className="row-expand-inner">
+                                                      <div
+                                                        style={{
+                                                          textAlign: 'left',
+                                                          padding: '12px 16px',
+                                                          whiteSpace: 'normal',
+                                                          position: 'sticky',
+                                                          left: 0,
+                                                          borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+                                                        }}
+                                                      >
                                                   <div style={{ maxWidth: 'min(640px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                     <div className="diagnostic-box">
                                                       {describeEpisodeIssues(ep, visibleTracks).map((d, i) => (
@@ -597,14 +667,17 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                       </div>
                                                     )}
                                                   </div>
-                                                </div>
-                                              </div>
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
+                                                      </div>
+                                                    </div>
+                                                  </div>
+                                                </td>
+                                              </tr>
+                                            )}
+                                          </React.Fragment>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
                                 </div>
                               </div>
                             </td>
