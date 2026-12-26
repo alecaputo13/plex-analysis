@@ -222,7 +222,13 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const padT = 14;
   const padB = 30;
   const plotH = chartHeight - padT - padB;
-  const svgWidth = Math.max(460, padL + padR + seasons.length * slotW);
+  const svgWidth = Math.max(320, padL + padR + seasons.length * slotW);
+  const chartsColWidth =
+    seasons.length <= 6
+      ? 'minmax(380px, 460px)'
+      : seasons.length <= 12
+        ? 'minmax(440px, 560px)'
+        : 'minmax(480px, 42%)';
 
   return (
     <div className="show-analytics-view">
@@ -339,18 +345,21 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
       {loading ? (
         <div style={{ padding: 40, textAlign: 'center', color: 'var(--md-sys-color-on-surface-variant)' }}>Loading show track matrix...</div>
       ) : (
-        <div className="show-split">
+        <div
+          className="show-split"
+          style={{ '--show-charts-width': chartsColWidth } as React.CSSProperties}
+        >
           {/* Left: Season Track Matrix */}
           <div className="matrix-card">
             <div className="matrix-scroll">
               <table
                 className="matrix-table"
-                style={{ tableLayout: 'fixed', minWidth: 300 + matrixCols.length * 96 }}
+                style={{ tableLayout: 'fixed', minWidth: 280 + matrixCols.length * 84 }}
               >
                 <colgroup>
                   <col />
                   {matrixCols.map((c) => (
-                    <col key={c.key} style={{ width: 96 }} />
+                    <col key={c.key} style={{ width: 84 }} />
                   ))}
                 </colgroup>
                 <thead>
@@ -459,7 +468,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                     <colgroup>
                                       <col />
                                       {matrixCols.map((c) => (
-                                        <col key={c.key} style={{ width: 96 }} />
+                                        <col key={c.key} style={{ width: 84 }} />
                                       ))}
                                     </colgroup>
                                     <tbody>
