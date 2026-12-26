@@ -1174,6 +1174,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '74%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
+                const titleCopyKey = `title:${r.id}`;
+                const titleCopied = copiedStreamReqId === titleCopyKey;
                 return (
                   <span
                     title={r.title}
@@ -1199,6 +1201,22 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         {noteCnt}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      className={`req-copy-title-btn${titleCopied ? ' copied' : ''}`}
+                      title={titleCopied ? 'Title copied!' : `Copy "${r.title}"`}
+                      aria-label={`Copy title ${r.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigator.clipboard?.writeText(r.title).catch(() => {});
+                        setCopiedStreamReqId(titleCopyKey);
+                        setTimeout(() => {
+                          setCopiedStreamReqId((cur) => (cur === titleCopyKey ? null : cur));
+                        }, 1600);
+                      }}
+                    >
+                      {titleCopied ? <Check size={12} /> : <Copy size={12} />}
+                    </button>
                   </span>
                 );
               },
@@ -1248,20 +1266,40 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               width: '30%',
               render: (r) => {
                 const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
+                const titleCopyKey = `title:${r.id}`;
+                const titleCopied = copiedStreamReqId === titleCopyKey;
                 return (
-                  <span title={r.title}>
-                    {r.title}
-                    {r.mediaType === 'show' && r.seasons.length > 0 && (
-                      <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                        ({formatSeasonsCompact(r.seasons)})
-                      </span>
-                    )}
+                  <span className="req-title-cell" title={r.title}>
+                    <span className="req-title-text">
+                      {r.title}
+                      {r.mediaType === 'show' && r.seasons.length > 0 && (
+                        <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                          ({formatSeasonsCompact(r.seasons)})
+                        </span>
+                      )}
+                    </span>
                     {noteCnt > 0 && (
-                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                      <span className="note-badge-icon" style={{ flexShrink: 0 }} title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
                         <MessageSquare size={10} />
                         {noteCnt}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      className={`req-copy-title-btn${titleCopied ? ' copied' : ''}`}
+                      title={titleCopied ? 'Title copied!' : `Copy "${r.title}"`}
+                      aria-label={`Copy title ${r.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigator.clipboard?.writeText(r.title).catch(() => {});
+                        setCopiedStreamReqId(titleCopyKey);
+                        setTimeout(() => {
+                          setCopiedStreamReqId((cur) => (cur === titleCopyKey ? null : cur));
+                        }, 1600);
+                      }}
+                    >
+                      {titleCopied ? <Check size={12} /> : <Copy size={12} />}
+                    </button>
                   </span>
                 );
               },
