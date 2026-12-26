@@ -3326,7 +3326,7 @@ dialog.m3-native-dialog::backdrop {
 
 .show-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--show-charts-width, minmax(380px, 460px));
+  grid-template-columns: var(--show-matrix-width, minmax(0, 1.15fr)) minmax(0, 1fr);
   gap: 14px;
   min-height: 520px;
 }

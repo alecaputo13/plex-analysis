@@ -222,13 +222,10 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const padT = 14;
   const padB = 30;
   const plotH = chartHeight - padT - padB;
-  const svgWidth = Math.max(320, padL + padR + seasons.length * slotW);
-  const chartsColWidth =
-    seasons.length <= 6
-      ? 'minmax(380px, 460px)'
-      : seasons.length <= 12
-        ? 'minmax(440px, 560px)'
-        : 'minmax(480px, 42%)';
+  const svgWidth = Math.max(360, padL + padR + seasons.length * slotW);
+  const matrixMinWidth = 320 + matrixCols.length * 84;
+  // Fit the matrix without a horizontal scrollbar, capped at 64% so the right charts keep single-line headers
+  const matrixColWidth = `minmax(0, min(${matrixMinWidth + 24}px, 64%))`;
 
   return (
     <div className="show-analytics-view">
@@ -347,14 +344,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
       ) : (
         <div
           className="show-split"
-          style={{ '--show-charts-width': chartsColWidth } as React.CSSProperties}
+          style={{ '--show-matrix-width': matrixColWidth } as React.CSSProperties}
         >
           {/* Left: Season Track Matrix */}
           <div className="matrix-card">
             <div className="matrix-scroll">
               <table
                 className="matrix-table"
-                style={{ tableLayout: 'fixed', minWidth: 280 + matrixCols.length * 84 }}
+                style={{ tableLayout: 'fixed', minWidth: matrixMinWidth }}
               >
                 <colgroup>
                   <col />
@@ -806,11 +803,11 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     </span>
                   ) : (
                     <>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                         <span className="legend-dot" style={{ background: 'var(--md-sys-color-primary)' }} />
                         Total GB
                       </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
                         <span className="legend-dot" style={{ background: '#b4cfab' }} />
                         GB / ep
                       </span>
