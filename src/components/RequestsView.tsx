@@ -734,9 +734,15 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     return null;
   }, [requests, editingRequest, formParsedTmdb.tmdbId, formMediaType, formSeasons]);
 
+  const skipAutoActionRef = useRef(false);
+
   // Auto-suggest action = 'replace' and pre-fill title if blank when TMDB matches an existing Plex item
   useEffect(() => {
     if (!dialogOpen || editingRequest) return;
+    if (skipAutoActionRef.current) {
+      skipAutoActionRef.current = false;
+      return;
+    }
     const match = formMatchedMovie || formMatchedShow;
     if (match) {
       setFormAction('replace');
@@ -779,6 +785,36 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     setFormAction(req.action);
     setFormSeasons(req.seasons.length > 0 ? req.seasons : [1]);
     setSeasonPage(0);
+    setSeasonSearch('');
+    setFormInitialNote('');
+    setNoteMentionQuery(null);
+    setFormError(null);
+    setSavedAnotherMsg(null);
+    setLangSearch('');
+    setDialogOpen(true);
+    dialogRef.current?.showModal();
+  }
+
+  function openDuplicateDialog(req: MediaRequest) {
+    if (!user || !canWrite) return;
+    skipAutoActionRef.current = true;
+    setEditingRequest(null);
+    setFormMediaType(req.mediaType);
+    setFormTitle(req.title);
+    setFormPlatformUrl(req.platformUrl);
+    setFormTmdbRaw(req.tmdbUrl || req.tmdbId);
+    setFormPriority(req.priority);
+    setFormLanguages(req.languages.length > 0 ? req.languages : ['ITA']);
+    setFormAction(req.action);
+    if (req.mediaType === 'show') {
+      const maxSeason = req.seasons.length > 0 ? Math.max(...req.seasons) : 0;
+      const nextSeason = maxSeason > 0 && maxSeason < 30 ? maxSeason + 1 : 1;
+      setFormSeasons([nextSeason]);
+      setSeasonPage(Math.min(2, Math.floor((nextSeason - 1) / 10)) as 0 | 1 | 2);
+    } else {
+      setFormSeasons([1]);
+      setSeasonPage(0);
+    }
     setSeasonSearch('');
     setFormInitialNote('');
     setNoteMentionQuery(null);
@@ -1732,24 +1768,37 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 </div>
               )}
 
-              {isOwner && (
+              {user && canWrite && (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
-                    <Pencil size={13} />
-                    Edit
-                  </button>
                   <button
                     type="button"
-                    className="m3-text-btn danger"
+                    className="m3-text-btn"
                     style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-                    onClick={() => {
-                      deleteMediaRequest(req.id);
-                      setExpandedReqId(null);
-                    }}
+                    onClick={() => openDuplicateDialog(req)}
                   >
-                    <Trash2 size={13} />
-                    Delete
+                    <Copy size={13} />
+                    Duplicate
                   </button>
+                  {isOwner && (
+                    <>
+                      <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
+                        <Pencil size={13} />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="m3-text-btn danger"
+                        style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+                        onClick={() => {
+                          deleteMediaRequest(req.id);
+                          setExpandedReqId(null);
+                        }}
+                      >
+                        <Trash2 size={13} />
+                        Delete
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
