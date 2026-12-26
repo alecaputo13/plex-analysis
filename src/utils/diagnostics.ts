@@ -73,14 +73,13 @@ export function parseMovieFileParts(
 export function isMovieWrongTitle(
   movie: Pick<MovieRow, 'title' | 'file_title' | 'file_collection' | 'check_title'>
 ): boolean {
-  if (movie.check_title !== 'FALSE') return false;
+  if (!movie.file_title) return movie.check_title === 'FALSE';
   const { fileTitle } = parseMovieFileParts(movie);
   const cleanPlex = movie.title
-    .replace(/[:?*]/g, '')
+    .replace(/[:?*<>]/g, '')
     .replace(/\//g, ' ')
-    .replace(/^[.\u2026]+\s*/, '')
     .trim();
-  const cleanFile = fileTitle.replace(/^[.\u2026]+\s*/, '').trim();
+  const cleanFile = fileTitle.trim();
   return cleanFile !== cleanPlex;
 }
 
@@ -199,7 +198,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
 export function isTvShowWrongTitle(show: Pick<TvShowRow, 'title' | 'folder' | 'wrong_title'>): boolean {
   if (!show.wrong_title || !show.folder) return false;
   const sanitized = show.title
-    .replace(/[:?*]/g, '')
+    .replace(/[:?*<>]/g, '')
     .replace(/\//g, ' ')
     .replace(/\s*\(\d{4}\)/g, '')
     .trim();

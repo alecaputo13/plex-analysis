@@ -276,7 +276,7 @@ movies3 as (
       ELSE 'TRUE'
     END AS check_collection,
     CASE
-      WHEN file_title <> REPLACE(REPLACE(REPLACE(REPLACE(title, ':', ''), '?', ''), '/', ' '), '*', '') THEN 'FALSE'
+      WHEN file_title <> REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(title, ':', ''), '?', ''), '/', ' '), '*', ''), '<', ''), '>', '') THEN 'FALSE'
       ELSE 'TRUE'
     END AS check_title,
     CASE
@@ -658,7 +658,7 @@ SELECT
   CASE
     WHEN ea.sample_file IS NOT NULL AND instr(ea.sample_file, '/') > 0
       AND instr(substr(ea.sample_file, 1, instr(ea.sample_file, '/') - 1),
-        REPLACE(REPLACE(REPLACE(REPLACE(show.title, ':', ''), '?', ''), '/', ' '), '*', '')) = 0
+        REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(show.title, ':', ''), '?', ''), '/', ' '), '*', ''), '<', ''), '>', '')) = 0
     THEN 1 ELSE 0
   END AS wrong_title,
   coalesce(sf2.wrong_video_eps, 0) AS wrong_video_eps,
@@ -724,11 +724,10 @@ export function getMovies(): MovieRow[] {
     for (const m of rows) {
       if (m.check_title === 'FALSE') {
         const cleanPlex = m.title
-          .replace(/[:?*]/g, '')
+          .replace(/[:?*<>]/g, '')
           .replace(/\//g, ' ')
-          .replace(/^[.\u2026]+\s*/, '')
           .trim();
-        const cleanFile = (m.file_title || '').replace(/^[.\u2026]+\s*/, '').trim();
+        const cleanFile = (m.file_title || '').trim();
         if (cleanFile === cleanPlex) {
           m.check_title = 'TRUE';
         }
@@ -746,7 +745,7 @@ export function getTvShows(): TvShowRow[] {
     for (const s of rows) {
       if (s.wrong_title && s.folder) {
         const sanitized = s.title
-          .replace(/[:?*]/g, '')
+          .replace(/[:?*<>]/g, '')
           .replace(/\//g, ' ')
           .replace(/\s*\(\d{4}\)/g, '')
           .trim();
