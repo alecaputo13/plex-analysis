@@ -223,9 +223,15 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const padB = 30;
   const plotH = chartHeight - padT - padB;
   const svgWidth = Math.max(360, padL + padR + seasons.length * slotW);
-  const matrixMinWidth = 320 + matrixCols.length * 84;
-  // Fit the matrix without a horizontal scrollbar, capped at 64% so the right charts keep single-line headers
-  const matrixColWidth = `minmax(0, min(${matrixMinWidth + 24}px, 64%))`;
+  const maxTitleChars = useMemo(
+    () => episodes.reduce((max, ep) => Math.max(max, (ep.title || '').length), 14),
+    [episodes]
+  );
+  const titleColWidth = Math.min(460, Math.max(320, Math.ceil(maxTitleChars * 6.8 + 175)));
+  const matrixMinWidth = titleColWidth + matrixCols.length * 84;
+  // Fit the matrix (including episode titles + metadata) without a horizontal scrollbar,
+  // while guaranteeing at least 560px for the right charts so their titles & legends stay on one line
+  const matrixColWidth = `minmax(0, min(${matrixMinWidth + 24}px, calc(100% - 560px)))`;
 
   return (
     <div className="show-analytics-view">
