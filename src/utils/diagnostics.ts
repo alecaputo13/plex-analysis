@@ -38,7 +38,7 @@ function inspectStreamAnomalies(tracks: MediaStreamRow[]): DiagnosticItem[] {
       const [type, lang] = key.split('|');
       notes.push({
         severity: 'error',
-        text: `Duplicate non-forced ${type} track: ${cnt} "${lang}" streams found (one may need to be marked forced or removed).`,
+        text: `Duplicate ${type} track: ${cnt} "${lang}" streams found (one may need to be marked forced or removed).`,
       });
     }
   }
@@ -107,7 +107,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
       items.push({ severity: 'error', text: 'Video stream count is not 1.' });
     }
     if (movie.check_tracks === 'Wrong tracks') {
-      items.push({ severity: 'error', text: 'Duplicate or imbalanced non-forced audio/subtitle tracks.' });
+      items.push({ severity: 'error', text: 'Duplicate or imbalanced audio/subtitle tracks.' });
     }
     if (movie.has_unlabeled) {
       items.push({ severity: 'warn', text: 'One or more audio/subtitle tracks are missing a language tag.' });
@@ -158,7 +158,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     } else if (movie.check_missingsub === 'Missing sub') {
       items.push({
         severity: 'error',
-        text: 'Has foreign audio but no non-forced Italian subtitle track.',
+        text: 'Has foreign audio but no Italian subtitle track.',
       });
     }
   }
@@ -218,13 +218,13 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   if (show.wrong_tracks_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.wrong_tracks_eps} episode${show.wrong_tracks_eps > 1 ? 's have' : ' has'} duplicate non-forced audio or subtitle tracks.`,
+      text: `${show.wrong_tracks_eps} episode${show.wrong_tracks_eps > 1 ? 's have' : ' has'} duplicate audio or subtitle tracks.`,
     });
   }
   if (show.missing_sub_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.missing_sub_eps} episode${show.missing_sub_eps > 1 ? 's are' : ' is'} missing non-forced Italian subtitles.`,
+      text: `${show.missing_sub_eps} episode${show.missing_sub_eps > 1 ? 's are' : ' is'} missing Italian subtitles.`,
     });
   }
   if (show.en_sub_only_eps > 0) {
@@ -313,7 +313,7 @@ export function describeEpisodeIssues(ep: EpisodeRow, tracks?: MediaStreamRow[])
   } else {
     if (ep.wrong_video) items.push({ severity: 'error', text: 'Video stream count is not 1.' });
     if (ep.check_tracks === 'Wrong tracks') {
-      items.push({ severity: 'error', text: 'Duplicate non-forced audio or subtitle tracks.' });
+      items.push({ severity: 'error', text: 'Duplicate audio or subtitle tracks.' });
     }
   }
 
@@ -329,7 +329,7 @@ export function describeEpisodeIssues(ep: EpisodeRow, tracks?: MediaStreamRow[])
   } else if (ep.en_sub_only) {
     items.push({ severity: 'warn', text: 'English subtitles are present, but no Italian subtitle track was found.' });
   } else if (ep.check_missingsub === 'Missing sub') {
-    items.push({ severity: 'error', text: 'Has foreign audio but no non-forced Italian subtitle track.' });
+    items.push({ severity: 'error', text: 'Has foreign audio but no Italian subtitle track.' });
   }
 
   if (items.length === 0) {
