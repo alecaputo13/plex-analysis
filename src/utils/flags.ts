@@ -183,6 +183,82 @@ const ENGLISH_ONLY_COUNTRIES = new Set([
  * If original_title differs from title and non-English countries are listed,
  * minor UK/USA co-production tags won't let English pass as the original language.
  */
+const LANG_CODE_NAMES: Record<string, string> = {
+  en: 'English',
+  it: 'Italian',
+  fr: 'French',
+  de: 'German',
+  es: 'Spanish',
+  ja: 'Japanese',
+  ko: 'Korean',
+  zh: 'Chinese',
+  da: 'Danish',
+  no: 'Norwegian',
+  sv: 'Swedish',
+  fi: 'Finnish',
+  nl: 'Dutch',
+  pl: 'Polish',
+  ru: 'Russian',
+  pt: 'Portuguese',
+  hi: 'Hindi',
+  tr: 'Turkish',
+  cs: 'Czech',
+  sk: 'Slovak',
+  hu: 'Hungarian',
+  el: 'Greek',
+  is: 'Icelandic',
+  fa: 'Persian',
+  he: 'Hebrew',
+  th: 'Thai',
+  ro: 'Romanian',
+  uk: 'Ukrainian',
+  id: 'Indonesian',
+  tl: 'Filipino',
+  vi: 'Vietnamese',
+  ms: 'Malay',
+  ar: 'Arabic',
+  bg: 'Bulgarian',
+  sr: 'Serbian',
+  hr: 'Croatian',
+  sl: 'Slovenian',
+  et: 'Estonian',
+  lv: 'Latvian',
+  lt: 'Lithuanian',
+};
+
+/**
+ * Derive human-readable primary original language name(s) from origin countries
+ * (e.g. "United States of America" -> "English", "Japan" -> "Japanese").
+ */
+export function getExpectedLanguageNames(
+  countriesStr: string | null | undefined,
+  title?: string | null,
+  originalTitle?: string | null
+): string {
+  if (!countriesStr) return '';
+  const countries = countriesStr
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  if (countries.length === 0) return '';
+
+  const hasNonEnglishOrigTitle =
+    Boolean(originalTitle && title) &&
+    originalTitle!.trim().toLowerCase() !== title!.trim().toLowerCase();
+  const nonEnglishCountries = countries.filter((c) => !ENGLISH_ONLY_COUNTRIES.has(c));
+  const effectiveCountries =
+    hasNonEnglishOrigTitle && nonEnglishCountries.length > 0 ? nonEnglishCountries : countries;
+
+  const names = new Set<string>();
+  for (const c of effectiveCountries) {
+    const primaryCode = COUNTRY_LANGUAGES[c]?.[0];
+    if (primaryCode && LANG_CODE_NAMES[primaryCode]) {
+      names.add(LANG_CODE_NAMES[primaryCode]);
+    }
+  }
+  return Array.from(names).join(' / ');
+}
+
 export function isMissingOriginalAudio(
   countriesStr: string | null | undefined,
   audioLangsStr: string | null | undefined,

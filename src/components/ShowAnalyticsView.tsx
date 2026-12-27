@@ -3,7 +3,7 @@ import { ArrowLeft, Check, ChevronRight, ExternalLink, Gauge, HardDrive, Layers,
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl } from '../utils/plex';
 import { formatCodec } from '../utils/codec';
-import { describeEpisodeIssues, describeSeasonIssues, describeShowIssues } from '../utils/diagnostics';
+import { describeEpisodeIssues, describeSeasonDiagnostics, describeShowIssues } from '../utils/diagnostics';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
 import { AuthUser, MediaNote, UserProfile } from '../utils/firebase';
 import { NotesSection } from './NotesSection';
@@ -402,7 +402,9 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     const isSeasonRendered = renderedSeasons.has(s.season_num);
                     const isSeasonClosing = isSeasonRendered && !isOpen;
                     const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
-                    const sInfo = isSeasonRendered ? describeSeasonIssues(s, show.is_italian === 1) : null;
+                    const seasonDiagnostics = isSeasonRendered
+                      ? describeSeasonDiagnostics(s, seasonEps, show)
+                      : null;
                     const seasonColTotals = new Map<string, number>();
                     for (const c of matrixCols) {
                       const total = s.streams
@@ -471,7 +473,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                             );
                           })}
                         </tr>
-                        {isSeasonRendered && sInfo && (
+                        {isSeasonRendered && seasonDiagnostics && (
                           <tr className={`season-expand-row ${isSeasonClosing ? 'closing' : ''}`}>
                             <td colSpan={matrixCols.length + 1} style={{ padding: 0, border: 'none' }}>
                               <div className="row-expand-collapse">
@@ -481,14 +483,19 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                       background: 'var(--season-note-bg)',
                                       textAlign: 'left',
                                       padding: '8px 26px',
-                                      color: sInfo.ok ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-primary)',
-                                      fontSize: 12,
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 3,
                                       whiteSpace: 'normal',
                                       borderBottom: '1px solid var(--md-sys-color-outline-variant)',
                                     }}
                                   >
-                                    {sInfo.ok ? '✓ ' : '• '}
-                                    {sInfo.text}
+                                    {seasonDiagnostics.map((d, i) => (
+                                      <div key={i} className={`diagnostic-item ${d.severity}`} style={{ fontSize: 12 }}>
+                                        <span>{d.severity === 'ok' ? '✓' : '•'}</span>
+                                        <span>{d.text}</span>
+                                      </div>
+                                    ))}
                                   </div>
                                   <table className="matrix-ep-table" style={{ tableLayout: 'fixed', width: '100%' }}>
                                     <colgroup>

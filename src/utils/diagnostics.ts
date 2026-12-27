@@ -1,5 +1,5 @@
 import { EpisodeRow, MediaStreamRow, MovieRow, ShowSeasonAnalytics, TvShowRow } from '../types';
-import { isMissingOriginalAudio, shortCountryName } from './flags';
+import { getExpectedLanguageNames, isMissingOriginalAudio, shortCountryName } from './flags';
 
 export interface DiagnosticItem {
   severity: 'error' | 'warn' | 'ok';
@@ -255,23 +255,20 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   const missingOrig = show.missing_orig_lang_eps;
   if (missingOrig !== undefined) {
     if (missingOrig > 0) {
-      const countryList = (show.countries || '')
-        .split(',')
-        .map((c) => shortCountryName(c.trim()))
-        .filter(Boolean)
-        .join(', ');
+      const langNames = getExpectedLanguageNames(show.countries, show.title, show.original_title);
       items.push({
         severity: 'error',
-        text: `${epCount(missingOrig, 'are', 'is')} missing original language${countryList ? ` (${countryList})` : ''}.`,
+        text: `${epCount(missingOrig, 'are', 'is')} missing original language${langNames ? ` (${langNames})` : ''}.`,
       });
     }
   } else {
     // Fallback before next DB export: < 2 audio tracks means missing original language only on episodes that HAVE Italian audio
     const onlyItaEps = Math.max(0, show.missing_lang_eps - show.no_it_audio_eps);
     if (onlyItaEps > 0) {
+      const langNames = getExpectedLanguageNames(show.countries, show.title, show.original_title);
       items.push({
         severity: 'error',
-        text: `${epCount(onlyItaEps, 'are', 'is')} missing original language.`,
+        text: `${epCount(onlyItaEps, 'are', 'is')} missing original language${langNames ? ` (${langNames})` : ''}.`,
       });
     }
   }
@@ -299,6 +296,127 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
     items.push({
       severity: 'ok',
       text: `All ${show.episodes.toLocaleString()} episodes across ${show.seasons} seasons passed video, audio, subtitle, and folder checks.`,
+    });
+  }
+  return items;
+}
+
+/**
+ * Season-scoped diagnostics matching the exact style, severity colors, and wording
+ * of `describeShowIssues`, computed over just the episodes in this season.
+ */
+export function describeSeasonDiagnostics(
+  season: ShowSeasonAnalytics,
+  seasonEps: EpisodeRow[],
+  show: Pick<TvShowRow, 'is_italian' | 'countries' | 'title' | 'original_title'>
+): DiagnosticItem[] {
+  const total = seasonEps.length || season.episodes;
+  const isItalianShow = show.is_italian === 1;
+  const epCount = (cnt: number, pluralVerb: string, singularVerb: string) =>
+    total > 1 && cnt >= total
+      ? `All episodes ${pluralVerb}`
+      : `${cnt} episode${cnt > 1 ? `s ${pluralVerb}` : ` ${singularVerb}`}`;
+
+  let wrongVideo = 0;
+  let wrongTracks = 0;
+  let missingSub = 0;
+  let enSubOnly = 0;
+  let noItAudio = 0;
+  let missingOrigLang = 0;
+  let unlabeled = 0;
+  let forcedAudio = 0;
+
+  for (const ep of seasonEps) {
+    const tracks = ep.tracks || [];
+    if (ep.wrong_video) wrongVideo++;
+    if (ep.check_tracks !== 'FALSE') wrongTracks++;
+    if (ep.no_it_audio) noItAudio++;
+
+    if (!isItalianShow) {
+      const hasItaSub =
+        tracks.length > 0
+          ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
+          : ep.check_missingsub === 'FALSE';
+      if (!hasItaSub) missingSub++;
+      if (ep.en_sub_only) enSubOnly++;
+
+      const audioLangs = tracks
+        .filter((t) => t.track_type === 'audio' && t.language)
+        .map((t) => t.language as string)
+        .join(',');
+      if (show.countries && audioLangs) {
+        if (isMissingOriginalAudio(show.countries, audioLangs, show.title, show.original_title)) {
+          missingOrigLang++;
+        }
+      } else if (ep.check_missinglang === 'Missing lang' && !ep.no_it_audio) {
+        missingOrigLang++;
+      }
+    }
+
+    if (tracks.some((t) => t.track_type !== 'video' && !t.language)) unlabeled++;
+    if (tracks.some((t) => t.track_type === 'audio' && t.forced === 1)) forcedAudio++;
+  }
+
+  const items: DiagnosticItem[] = [];
+  if (wrongVideo > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(wrongVideo, 'do', 'does')} not have exactly 1 video stream.`,
+    });
+  }
+  if (wrongTracks > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(wrongTracks, 'have', 'has')} duplicate audio or subtitle tracks.`,
+    });
+  }
+  if (missingSub > 0 && enSubOnly > 0) {
+    const enNote = missingSub === enSubOnly ? 'English-only' : `${enSubOnly} English-only`;
+    items.push({
+      severity: 'error',
+      text: `${epCount(missingSub, 'are', 'is')} missing Italian subtitles (${enNote}).`,
+    });
+  } else if (missingSub > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(missingSub, 'are', 'is')} missing Italian subtitles.`,
+    });
+  } else if (enSubOnly > 0) {
+    items.push({
+      severity: 'warn',
+      text: `${epCount(enSubOnly, 'have', 'has')} English-only subtitles (no Italian).`,
+    });
+  }
+  if (noItAudio > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(noItAudio, 'are', 'is')} missing Italian audio.`,
+    });
+  }
+  if (missingOrigLang > 0) {
+    const langNames = getExpectedLanguageNames(show.countries, show.title, show.original_title);
+    items.push({
+      severity: 'error',
+      text: `${epCount(missingOrigLang, 'are', 'is')} missing original language${langNames ? ` (${langNames})` : ''}.`,
+    });
+  }
+  if (unlabeled > 0) {
+    items.push({
+      severity: 'warn',
+      text: `${epCount(unlabeled, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
+    });
+  }
+  if (forcedAudio > 0) {
+    items.push({
+      severity: 'warn',
+      text: `${epCount(forcedAudio, 'have', 'has')} an audio track marked as forced.`,
+    });
+  }
+
+  if (items.length === 0) {
+    items.push({
+      severity: 'ok',
+      text: `All ${total} episode${total === 1 ? '' : 's'} passed video, audio, and subtitle checks.`,
     });
   }
   return items;
