@@ -1814,7 +1814,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     style={{ height: 32, padding: '0 10px', fontSize: 12 }}
                     onClick={() => openDuplicateDialog(req)}
                   >
-                    <Copy size={13} />
+                    <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M14,16h2V13h3V11H16V8H14v3H11v2h3v3ZM6,20.5q-2.72-0.95-4.36-3.29Q0,14.88 0,12T1.64,6.79T6,3.5V5.7Q4.15,6.57 3.08,8.27Q2,9.98 2,12q0,2.02 1.08,3.72T6,18.3v2.2Zm5.49-0.21q-1.64-0.71-2.85-1.93T6.71,15.51T6,12T6.71,8.49T8.64,5.64q1.21-1.21 2.85-1.93T15,3t3.51,0.71t2.85,1.93t1.93,2.85T24,12t-0.71,3.51t-1.93,2.85t-2.85,1.93Q16.88,21 15,21t-3.51-0.71ZM15,12Zm0,7q2.93,0 4.96-2.04Q22,14.93 22,12q0-2.93-2.04-4.96T15,5T10.04,7.04T8,12t2.04,4.96T15,19Z" />
+                    </svg>
                     Duplicate
                   </button>
                   {isOwner && (
