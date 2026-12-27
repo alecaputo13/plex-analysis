@@ -448,7 +448,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                           <td>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                               <ChevronRight size={14} className={`req-section-chevron ${isOpen ? 'open' : ''}`} />
-                              <span>Season {s.season_num} ({s.episodes})</span>
                               {hasSeasonError && (
                                 <span
                                   className="issue-dot red"
@@ -463,6 +462,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                   title={seasonIssueTooltip}
                                 />
                               )}
+                              <span>Season {s.season_num} ({s.episodes})</span>
                             </span>
                           </td>
                           {matrixCols.map((c) => {

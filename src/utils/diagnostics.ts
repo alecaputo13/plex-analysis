@@ -214,29 +214,11 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       ? `All episodes ${pluralVerb}`
       : `${cnt} episode${cnt > 1 ? `s ${pluralVerb}` : ` ${singularVerb}`}`;
 
+  // Red errors first: Video -> Audio -> Subtitles
   if (show.wrong_video_eps > 0) {
     items.push({
       severity: 'error',
       text: `${epCount(show.wrong_video_eps, 'do', 'does')} not have exactly 1 video stream.`,
-    });
-  }
-  if (show.wrong_tracks_eps > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(show.wrong_tracks_eps, 'have', 'has')} duplicate audio or subtitle tracks.`,
-    });
-  }
-  const noSubEps = Math.max(0, show.missing_sub_eps - show.en_sub_only_eps);
-  if (noSubEps > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(noSubEps, 'have', 'has')} no subtitles.`,
-    });
-  }
-  if (show.en_sub_only_eps > 0) {
-    items.push({
-      severity: 'warn',
-      text: `${epCount(show.en_sub_only_eps, 'have', 'has')} English-only subtitles (no Italian).`,
     });
   }
   if (show.no_it_audio_eps > 0) {
@@ -265,17 +247,38 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       });
     }
   }
+  if (show.wrong_tracks_eps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(show.wrong_tracks_eps, 'have', 'has')} duplicate audio or subtitle tracks.`,
+    });
+  }
+  const noSubEps = Math.max(0, show.missing_sub_eps - show.en_sub_only_eps);
+  if (noSubEps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(noSubEps, 'have', 'has')} no subtitles.`,
+    });
+  }
+
+  // Orange warnings next: Audio -> Subtitles -> Naming
+  if ((show.forced_audio_eps || 0) > 0) {
+    const cnt = show.forced_audio_eps || 0;
+    items.push({
+      severity: 'warn',
+      text: `${epCount(cnt, 'have', 'has')} an audio track marked as forced.`,
+    });
+  }
   if (show.unlabeled_eps > 0) {
     items.push({
       severity: 'warn',
       text: `${epCount(show.unlabeled_eps, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
     });
   }
-  if ((show.forced_audio_eps || 0) > 0) {
-    const cnt = show.forced_audio_eps || 0;
+  if (show.en_sub_only_eps > 0) {
     items.push({
       severity: 'warn',
-      text: `${epCount(cnt, 'have', 'has')} an audio track marked as forced.`,
+      text: `${epCount(show.en_sub_only_eps, 'have', 'has')} English-only subtitles (no Italian).`,
     });
   }
   if (isTvShowWrongTitle(show)) {
@@ -357,28 +360,11 @@ export function describeSeasonDiagnostics(
   }
 
   const items: DiagnosticItem[] = [];
+  // Red errors first: Video -> Audio -> Subtitles
   if (wrongVideo > 0) {
     items.push({
       severity: 'error',
       text: `${epCount(wrongVideo, 'do', 'does')} not have exactly 1 video stream.`,
-    });
-  }
-  if (wrongTracks > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(wrongTracks, 'have', 'has')} duplicate audio or subtitle tracks.`,
-    });
-  }
-  if (noSub > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(noSub, 'have', 'has')} no subtitles.`,
-    });
-  }
-  if (enSubOnly > 0) {
-    items.push({
-      severity: 'warn',
-      text: `${epCount(enSubOnly, 'have', 'has')} English-only subtitles (no Italian).`,
     });
   }
   if (noItAudio > 0) {
@@ -394,16 +380,36 @@ export function describeSeasonDiagnostics(
       text: `${epCount(missingOrigLang, 'are', 'is')} missing original language${langNames ? ` (${langNames})` : ''}.`,
     });
   }
+  if (wrongTracks > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(wrongTracks, 'have', 'has')} duplicate audio or subtitle tracks.`,
+    });
+  }
+  if (noSub > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(noSub, 'have', 'has')} no subtitles.`,
+    });
+  }
+
+  // Orange warnings next: Audio -> Subtitles
+  if (forcedAudio > 0) {
+    items.push({
+      severity: 'warn',
+      text: `${epCount(forcedAudio, 'have', 'has')} an audio track marked as forced.`,
+    });
+  }
   if (unlabeled > 0) {
     items.push({
       severity: 'warn',
       text: `${epCount(unlabeled, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
     });
   }
-  if (forcedAudio > 0) {
+  if (enSubOnly > 0) {
     items.push({
       severity: 'warn',
-      text: `${epCount(forcedAudio, 'have', 'has')} an audio track marked as forced.`,
+      text: `${epCount(enSubOnly, 'have', 'has')} English-only subtitles (no Italian).`,
     });
   }
 
