@@ -221,13 +221,21 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${show.wrong_tracks_eps} episode${show.wrong_tracks_eps > 1 ? 's have' : ' has'} duplicate audio or subtitle tracks.`,
     });
   }
-  if (show.missing_sub_eps > 0) {
+  if (show.missing_sub_eps > 0 && show.en_sub_only_eps > 0) {
+    const enNote =
+      show.missing_sub_eps === show.en_sub_only_eps
+        ? 'English-only'
+        : `${show.en_sub_only_eps} English-only`;
+    items.push({
+      severity: 'error',
+      text: `${show.missing_sub_eps} episode${show.missing_sub_eps > 1 ? 's are' : ' is'} missing Italian subtitles (${enNote}).`,
+    });
+  } else if (show.missing_sub_eps > 0) {
     items.push({
       severity: 'error',
       text: `${show.missing_sub_eps} episode${show.missing_sub_eps > 1 ? 's are' : ' is'} missing Italian subtitles.`,
     });
-  }
-  if (show.en_sub_only_eps > 0) {
+  } else if (show.en_sub_only_eps > 0) {
     items.push({
       severity: 'warn',
       text: `${show.en_sub_only_eps} episode${show.en_sub_only_eps > 1 ? 's have' : ' has'} English-only subtitles (no Italian).`,
