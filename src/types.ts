@@ -204,7 +204,6 @@ export type MovieFilterKey =
   | 'no_subs'
   | 'no_it_audio'
   | 'missing_orig_lang'
-  | 'unlabeled'
   | 'forced_audio'
   | 'wrong_title'
   | 'wrong_year'
@@ -218,7 +217,6 @@ export type TvFilterKey =
   | 'en_sub_only'
   | 'no_it_audio'
   | 'missing_orig_lang'
-  | 'unlabeled'
   | 'forced_audio'
   | 'wrong_title'
   | 'has_notes';

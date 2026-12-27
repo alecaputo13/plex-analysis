@@ -20,7 +20,6 @@ import {
   Settings,
   Sparkles,
   Subtitles,
-  Tag,
   Timer,
   Tv,
   Volume2,
@@ -779,7 +778,6 @@ export default function App() {
       no_subs: 0,
       no_it_audio: 0,
       missing_orig_lang: 0,
-      unlabeled: 0,
       forced_audio: 0,
       wrong_title: 0,
       wrong_year: 0,
@@ -788,7 +786,7 @@ export default function App() {
       has_notes: 0,
     };
     for (const m of movies) {
-      if (m.wrong_video || m.check_tracks === 'Wrong tracks') c.wrong_tracks++;
+      if (m.wrong_video || m.check_tracks === 'Wrong tracks' || m.has_unlabeled) c.wrong_tracks++;
       if (m.check_missingsub === 'Missing sub') c.missing_sub++;
       if (m.en_sub_only) c.en_sub_only++;
       if (m.no_subs) c.no_subs++;
@@ -799,7 +797,6 @@ export default function App() {
       ) {
         c.missing_orig_lang++;
       }
-      if (m.has_unlabeled) c.unlabeled++;
       if (m.forced_audio) c.forced_audio++;
       if (isMovieWrongTitle(m)) c.wrong_title++;
       if (m.check_year === 'FALSE') c.wrong_year++;
@@ -817,19 +814,17 @@ export default function App() {
       en_sub_only: 0,
       no_it_audio: 0,
       missing_orig_lang: 0,
-      unlabeled: 0,
       forced_audio: 0,
       wrong_title: 0,
       has_notes: 0,
     };
     for (const s of tvShows) {
       const iss = getShowIssues(s);
-      if (iss.wrong_video > 0 || iss.wrong_tracks > 0) c.wrong_tracks++;
+      if (iss.wrong_video > 0 || iss.wrong_tracks > 0 || iss.unlabeled > 0) c.wrong_tracks++;
       if (iss.missing_sub > 0) c.missing_sub++;
       if (iss.en_sub_only > 0) c.en_sub_only++;
       if (iss.no_it_audio > 0) c.no_it_audio++;
       if (iss.missing_orig_lang > 0) c.missing_orig_lang++;
-      if (iss.unlabeled > 0) c.unlabeled++;
       if (iss.forced_audio > 0) c.forced_audio++;
       if (isTvShowWrongTitle(s)) c.wrong_title++;
       if (notesByKey.has(`show:${s.metadata_id}`)) c.has_notes++;
@@ -840,7 +835,7 @@ export default function App() {
   const moviesBaseFiltered = useMemo(() => {
     const q = appliedSearch.trim().toLowerCase();
     return movies.filter((m) => {
-      if (movieFilters.has('wrong_tracks') && !m.wrong_video && m.check_tracks !== 'Wrong tracks') return false;
+      if (movieFilters.has('wrong_tracks') && !m.wrong_video && m.check_tracks !== 'Wrong tracks' && !m.has_unlabeled) return false;
       if (movieFilters.has('missing_sub') && m.check_missingsub !== 'Missing sub') return false;
       if (movieFilters.has('en_sub_only') && !m.en_sub_only) return false;
       if (movieFilters.has('no_subs') && !m.no_subs) return false;
@@ -850,7 +845,6 @@ export default function App() {
         !isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title) &&
         !( !m.is_italian && !m.no_it_audio && m.check_missinglang === 'Missing lang' )
       ) return false;
-      if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
       if (movieFilters.has('forced_audio') && !m.forced_audio) return false;
       if (movieFilters.has('wrong_title') && !isMovieWrongTitle(m)) return false;
       if (movieFilters.has('wrong_year') && m.check_year !== 'FALSE') return false;
@@ -913,12 +907,11 @@ export default function App() {
     const q = appliedSearch.trim().toLowerCase();
     return tvShows.filter((s) => {
       const iss = getShowIssues(s);
-      if (tvFilters.has('wrong_tracks') && iss.wrong_video === 0 && iss.wrong_tracks === 0) return false;
+      if (tvFilters.has('wrong_tracks') && iss.wrong_video === 0 && iss.wrong_tracks === 0 && iss.unlabeled === 0) return false;
       if (tvFilters.has('missing_sub') && iss.missing_sub === 0) return false;
       if (tvFilters.has('en_sub_only') && iss.en_sub_only === 0) return false;
       if (tvFilters.has('no_it_audio') && iss.no_it_audio === 0) return false;
       if (tvFilters.has('missing_orig_lang') && iss.missing_orig_lang === 0) return false;
-      if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('forced_audio') && iss.forced_audio === 0) return false;
       if (tvFilters.has('wrong_title') && !isTvShowWrongTitle(s)) return false;
       if (tvFilters.has('has_notes') && !notesByKey.has(`show:${s.metadata_id}`)) return false;
@@ -1440,7 +1433,6 @@ export default function App() {
     { key: 'no_subs', label: 'No Subtitles', count: movieCounts.no_subs, icon: <MessageSquareOff size={13} /> },
     { key: 'no_it_audio', label: 'No Italian Audio', count: movieCounts.no_it_audio, icon: <VolumeX size={13} /> },
     { key: 'missing_orig_lang', label: 'No Original Language', count: movieCounts.missing_orig_lang, icon: <Globe size={13} /> },
-    { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled, icon: <Tag size={13} /> },
     { key: 'forced_audio', label: 'Forced Audio', count: movieCounts.forced_audio, icon: <Volume2 size={13} /> },
     { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title, icon: <FileWarning size={13} /> },
     { key: 'wrong_year', label: 'Wrong Year', count: movieCounts.wrong_year, icon: <CalendarX size={13} /> },
@@ -1468,7 +1460,6 @@ export default function App() {
     { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only, icon: <Subtitles size={13} /> },
     { key: 'no_it_audio', label: 'No Italian Audio', count: tvCounts.no_it_audio, icon: <VolumeX size={13} /> },
     { key: 'missing_orig_lang', label: 'No Original Language', count: tvCounts.missing_orig_lang, icon: <Globe size={13} /> },
-    { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled, icon: <Tag size={13} /> },
     { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio, icon: <Volume2 size={13} /> },
     { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title, icon: <FileWarning size={13} /> },
     { key: 'has_notes', label: 'Has Notes', count: tvCounts.has_notes, icon: <MessageSquare size={13} /> },
