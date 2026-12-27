@@ -209,16 +209,21 @@ export function isTvShowWrongTitle(show: Pick<TvShowRow, 'title' | 'folder' | 'w
 
 export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   const items: DiagnosticItem[] = [];
+  const epCount = (cnt: number, pluralVerb: string, singularVerb: string) =>
+    show.episodes > 1 && cnt >= show.episodes
+      ? `All episodes ${pluralVerb}`
+      : `${cnt} episode${cnt > 1 ? `s ${pluralVerb}` : ` ${singularVerb}`}`;
+
   if (show.wrong_video_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.wrong_video_eps} episode${show.wrong_video_eps > 1 ? 's do' : ' does'} not have exactly 1 video stream.`,
+      text: `${epCount(show.wrong_video_eps, 'do', 'does')} not have exactly 1 video stream.`,
     });
   }
   if (show.wrong_tracks_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.wrong_tracks_eps} episode${show.wrong_tracks_eps > 1 ? 's have' : ' has'} duplicate audio or subtitle tracks.`,
+      text: `${epCount(show.wrong_tracks_eps, 'have', 'has')} duplicate audio or subtitle tracks.`,
     });
   }
   if (show.missing_sub_eps > 0 && show.en_sub_only_eps > 0) {
@@ -228,23 +233,23 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
         : `${show.en_sub_only_eps} English-only`;
     items.push({
       severity: 'error',
-      text: `${show.missing_sub_eps} episode${show.missing_sub_eps > 1 ? 's are' : ' is'} missing Italian subtitles (${enNote}).`,
+      text: `${epCount(show.missing_sub_eps, 'are', 'is')} missing Italian subtitles (${enNote}).`,
     });
   } else if (show.missing_sub_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.missing_sub_eps} episode${show.missing_sub_eps > 1 ? 's are' : ' is'} missing Italian subtitles.`,
+      text: `${epCount(show.missing_sub_eps, 'are', 'is')} missing Italian subtitles.`,
     });
   } else if (show.en_sub_only_eps > 0) {
     items.push({
       severity: 'warn',
-      text: `${show.en_sub_only_eps} episode${show.en_sub_only_eps > 1 ? 's have' : ' has'} English-only subtitles (no Italian).`,
+      text: `${epCount(show.en_sub_only_eps, 'have', 'has')} English-only subtitles (no Italian).`,
     });
   }
   if (show.no_it_audio_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.no_it_audio_eps} episode${show.no_it_audio_eps > 1 ? 's are' : ' is'} missing Italian audio.`,
+      text: `${epCount(show.no_it_audio_eps, 'are', 'is')} missing Italian audio.`,
     });
   }
   const missingOrig = show.missing_orig_lang_eps || 0;
@@ -256,25 +261,25 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       .join(', ');
     items.push({
       severity: 'error',
-      text: `${missingOrig} episode${missingOrig > 1 ? 's are' : ' is'} missing original language${countryList ? ` (${countryList})` : ''}.`,
+      text: `${epCount(missingOrig, 'are', 'is')} missing original language${countryList ? ` (${countryList})` : ''}.`,
     });
   } else if (show.missing_lang_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.missing_lang_eps} episode${show.missing_lang_eps > 1 ? 's are' : ' is'} missing original language.`,
+      text: `${epCount(show.missing_lang_eps, 'are', 'is')} missing original language.`,
     });
   }
   if (show.unlabeled_eps > 0) {
     items.push({
       severity: 'warn',
-      text: `${show.unlabeled_eps} episode${show.unlabeled_eps > 1 ? 's contain' : ' contains'} unlabeled (null language) audio/subtitle tracks.`,
+      text: `${epCount(show.unlabeled_eps, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
     });
   }
   if ((show.forced_audio_eps || 0) > 0) {
     const cnt = show.forced_audio_eps || 0;
     items.push({
       severity: 'warn',
-      text: `${cnt} episode${cnt > 1 ? 's have' : ' has'} an audio track marked as forced.`,
+      text: `${epCount(cnt, 'have', 'has')} an audio track marked as forced.`,
     });
   }
   if (isTvShowWrongTitle(show)) {
