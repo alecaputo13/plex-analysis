@@ -52,12 +52,12 @@ function applyPreWrap(container: HTMLElement): void {
   let prevVisible: HTMLElement | null = null;
 
   for (const el of children) {
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 1) continue;
+    const rawW = el.offsetWidth;
+    if (rawW < 1) continue;
 
     const elStyle = getComputedStyle(el);
     const extraMargin = (parseFloat(elStyle.marginLeft) || 0) + (parseFloat(elStyle.marginRight) || 0);
-    const w = rect.width + extraMargin;
+    const w = rawW + extraMargin;
 
     const isUnselectedExpandingChip =
       el.classList.contains('m3-chip') &&
@@ -77,10 +77,14 @@ function applyPreWrap(container: HTMLElement): void {
       rowWidth = w;
       prevVisible = el;
     } else if (naturalNext + extra > containerWidth + 0.5 && prevVisible) {
-      // Fits now, but selecting it would push it to the next row — pre-wrap it now
-      prevVisible.dataset.origMarginRight = prevVisible.style.marginRight || '';
-      prevVisible.dataset.wrapSpacer = '1';
-      prevVisible.style.marginRight = `${Math.ceil(containerWidth - rowWidth + 1)}px`;
+      // Fits now, but selecting it would push it to the next row — pre-wrap ONLY this chip
+      // Keep prevVisible strictly within containerWidth (-2px safety) so prevVisible never wraps too
+      const spacer = Math.max(0, Math.floor(containerWidth - rowWidth - 2));
+      if (spacer > 0) {
+        prevVisible.dataset.origMarginRight = prevVisible.style.marginRight || '';
+        prevVisible.dataset.wrapSpacer = '1';
+        prevVisible.style.marginRight = `${spacer}px`;
+      }
       rowWidth = w;
       prevVisible = el;
     } else {
