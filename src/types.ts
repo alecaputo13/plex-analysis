@@ -198,7 +198,6 @@ export interface H264TvCandidate {
 export type SortDirection = 'asc' | 'desc';
 
 export type MovieFilterKey =
-  | 'wrong_video'
   | 'wrong_tracks'
   | 'missing_sub'
   | 'en_sub_only'
@@ -215,7 +214,6 @@ export type MovieFilterKey =
   | 'has_notes';
 
 export type TvFilterKey =
-  | 'wrong_video'
   | 'wrong_tracks'
   | 'missing_sub'
   | 'en_sub_only'

@@ -23,7 +23,6 @@ import {
   Tag,
   Timer,
   Tv,
-  VideoOff,
   Volume1,
   Volume2,
   VolumeX,
@@ -775,7 +774,6 @@ export default function App() {
 
   const movieCounts = useMemo(() => {
     const c = {
-      wrong_video: 0,
       wrong_tracks: 0,
       missing_sub: 0,
       en_sub_only: 0,
@@ -792,8 +790,7 @@ export default function App() {
       has_notes: 0,
     };
     for (const m of movies) {
-      if (m.wrong_video) c.wrong_video++;
-      if (m.check_tracks === 'Wrong tracks') c.wrong_tracks++;
+      if (m.wrong_video || m.check_tracks === 'Wrong tracks') c.wrong_tracks++;
       if (m.check_missingsub === 'Missing sub') c.missing_sub++;
       if (m.en_sub_only) c.en_sub_only++;
       if (m.no_subs) c.no_subs++;
@@ -818,7 +815,6 @@ export default function App() {
 
   const tvCounts = useMemo(() => {
     const c = {
-      wrong_video: 0,
       wrong_tracks: 0,
       missing_sub: 0,
       en_sub_only: 0,
@@ -832,8 +828,7 @@ export default function App() {
     };
     for (const s of tvShows) {
       const iss = getShowIssues(s);
-      if (iss.wrong_video > 0) c.wrong_video++;
-      if (iss.wrong_tracks > 0) c.wrong_tracks++;
+      if (iss.wrong_video > 0 || iss.wrong_tracks > 0) c.wrong_tracks++;
       if (iss.missing_sub > 0) c.missing_sub++;
       if (iss.en_sub_only > 0) c.en_sub_only++;
       if (iss.no_it_audio > 0) c.no_it_audio++;
@@ -850,8 +845,7 @@ export default function App() {
   const moviesBaseFiltered = useMemo(() => {
     const q = appliedSearch.trim().toLowerCase();
     return movies.filter((m) => {
-      if (movieFilters.has('wrong_video') && !m.wrong_video) return false;
-      if (movieFilters.has('wrong_tracks') && m.check_tracks !== 'Wrong tracks') return false;
+      if (movieFilters.has('wrong_tracks') && !m.wrong_video && m.check_tracks !== 'Wrong tracks') return false;
       if (movieFilters.has('missing_sub') && m.check_missingsub !== 'Missing sub') return false;
       if (movieFilters.has('en_sub_only') && !m.en_sub_only) return false;
       if (movieFilters.has('no_subs') && !m.no_subs) return false;
@@ -925,8 +919,7 @@ export default function App() {
     const q = appliedSearch.trim().toLowerCase();
     return tvShows.filter((s) => {
       const iss = getShowIssues(s);
-      if (tvFilters.has('wrong_video') && iss.wrong_video === 0) return false;
-      if (tvFilters.has('wrong_tracks') && iss.wrong_tracks === 0) return false;
+      if (tvFilters.has('wrong_tracks') && iss.wrong_video === 0 && iss.wrong_tracks === 0) return false;
       if (tvFilters.has('missing_sub') && iss.missing_sub === 0) return false;
       if (tvFilters.has('en_sub_only') && iss.en_sub_only === 0) return false;
       if (tvFilters.has('no_it_audio') && iss.no_it_audio === 0) return false;
@@ -1448,7 +1441,6 @@ export default function App() {
   }
 
   const movieChipDefs: { key: MovieFilterKey; label: string; count: number; icon: React.ReactNode }[] = [
-    { key: 'wrong_video', label: '≠1 Video', count: movieCounts.wrong_video, icon: <VideoOff size={13} /> },
     { key: 'wrong_tracks', label: 'Wrong Tracks', count: movieCounts.wrong_tracks, icon: <Layers size={13} /> },
     { key: 'missing_sub', label: 'No Italian Subtitle', count: movieCounts.missing_sub, icon: <CaptionsOff size={13} /> },
     { key: 'en_sub_only', label: 'English Subtitle Only', count: movieCounts.en_sub_only, icon: <Subtitles size={13} /> },
@@ -1479,7 +1471,6 @@ export default function App() {
   ];
 
   const tvChipDefs: { key: TvFilterKey; label: string; count: number; icon: React.ReactNode }[] = [
-    { key: 'wrong_video', label: '≠1 Video', count: tvCounts.wrong_video, icon: <VideoOff size={13} /> },
     { key: 'wrong_tracks', label: 'Wrong Tracks', count: tvCounts.wrong_tracks, icon: <Layers size={13} /> },
     { key: 'missing_sub', label: 'No Italian Subtitle', count: tvCounts.missing_sub, icon: <CaptionsOff size={13} /> },
     { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only, icon: <Subtitles size={13} /> },
