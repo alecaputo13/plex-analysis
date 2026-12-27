@@ -207,6 +207,7 @@ export function VirtualTable<T>({
                     return (
                       <React.Fragment key={k}>
                         <tr
+                          data-row-key={String(k)}
                           className={`data-row ${vtName ? 'vt-row' : ''} ${isExpanded ? 'expanded' : ''}`}
                           style={vtName ? ({ '--vt-name': vtName } as React.CSSProperties) : undefined}
                           onClick={() => onRowClick?.(row)}

@@ -87,7 +87,7 @@ import {
 } from './utils/dataClient';
 import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
-import { runFilterTransition, runViewTransition } from './utils/transitions';
+import { runFilterTransition, runShowMorphTransition, runViewTransition } from './utils/transitions';
 
 const BASE_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 
@@ -1669,24 +1669,29 @@ export default function App() {
             hideEpisodeNames={hideEpisodeNames}
             onHideEpisodeNamesChange={setHideEpisodeNames}
             onBack={() => {
-              runViewTransition(() => {
-                if (returnToRequestId) {
-                  const reqId = returnToRequestId;
+              if (returnToRequestId) {
+                const reqId = returnToRequestId;
+                runViewTransition(() => {
                   setReturnToRequestId(null);
                   setReturnToPage(null);
                   setActiveShow(null);
                   setFocusedRequestId(reqId);
                   setPage('requests');
-                } else if (returnToPage) {
-                  const dest = returnToPage;
+                }, 'backward');
+              } else if (returnToPage) {
+                const dest = returnToPage;
+                runViewTransition(() => {
                   setReturnToPage(null);
                   setActiveShow(null);
                   setPage(dest);
-                } else {
+                }, 'backward');
+              } else {
+                const closingId = activeShow.metadata_id;
+                runShowMorphTransition('collapse', closingId, () => {
                   restoreTvScrollRef.current = true;
                   setActiveShow(null);
-                }
-              }, 'backward');
+                });
+              }
             }}
             notes={notesByKey.get(`show:${activeShow.metadata_id}`) || []}
             user={user}
@@ -1900,7 +1905,7 @@ export default function App() {
                 }}
                 onRowClick={(s) => {
                   tvMainScrollTopRef.current = mainRef.current?.scrollTop ?? 0;
-                  runViewTransition(() => setActiveShow(s), 'forward');
+                  runShowMorphTransition('expand', s.metadata_id, () => setActiveShow(s));
                 }}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
