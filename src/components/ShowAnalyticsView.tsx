@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, ExternalLink, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl } from '../utils/plex';
@@ -120,6 +120,25 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const [hoveredSeason, setHoveredSeason] = useState<ShowSeasonAnalytics | null>(null);
   const [barMode, setBarMode] = useState<'codec' | 'quality'>('codec');
   const [loading, setLoading] = useState(true);
+  const chartBodyRef = useRef<HTMLDivElement>(null);
+  const [chartHeight, setChartHeight] = useState(190);
+
+  useEffect(() => {
+    const el = chartBodyRef.current;
+    if (!el) return;
+    const update = () => {
+      const h = Math.max(160, Math.floor(el.clientHeight) - 2);
+      setChartHeight((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [loading]);
 
   useEffect(() => {
     let active = true;
@@ -218,10 +237,9 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const barW = 24;
   const padL = 56;
   const padR = 58;
-  const chartHeight = 190;
   const padT = 14;
   const padB = 30;
-  const plotH = chartHeight - padT - padB;
+  const plotH = Math.max(80, chartHeight - padT - padB);
   const svgWidth = Math.max(360, padL + padR + seasons.length * slotW);
   const maxTitleChars = useMemo(
     () => episodes.reduce((max, ep) => Math.max(max, (ep.title || '').length), 14),
@@ -705,7 +723,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
 
           {/* Right: Horizontally Scrollable Season Charts with Clear Labeled Axes */}
           <div className="show-charts-col">
-            <div className="m3-card" style={{ height: 'auto', minHeight: 245 }}>
+            <div className="m3-card" style={{ height: 'auto', minHeight: 200 }}>
               <div className="m3-card-header" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <span className="m3-card-title">
                   Episodes per Season by {barMode === 'codec' ? 'Codec' : 'Resolution'}
@@ -747,7 +765,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                   </div>
                 </div>
               </div>
-              <div style={{ overflowX: 'auto', flex: 1 }}>
+              <div ref={chartBodyRef} style={{ overflowX: 'auto', overflowY: 'hidden', flex: 1, minHeight: 0 }}>
                 <svg width={svgWidth} height={chartHeight} style={{ display: 'block' }}>
                   {epsScale.ticks.map((tick) => {
                     const y = padT + plotH - (tick / epsScale.niceMax) * plotH;
@@ -797,7 +815,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
               </div>
             </div>
 
-            <div className="m3-card" style={{ height: 'auto', minHeight: 255 }}>
+            <div className="m3-card" style={{ height: 'auto', minHeight: 200 }}>
               <div className="m3-card-header">
                 <span className="m3-card-title">
                   Season Total Size (Left: GB) &amp; Avg per Ep (Right: GB/ep)
@@ -821,7 +839,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                   )}
                 </div>
               </div>
-              <div style={{ overflowX: 'auto', flex: 1 }}>
+              <div style={{ overflowX: 'auto', overflowY: 'hidden', flex: 1, minHeight: 0 }}>
                 <svg
                   width={svgWidth}
                   height={chartHeight}
