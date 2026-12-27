@@ -665,6 +665,7 @@ export function subscribeToAllRequests(
             assigneePhoto: String(data.assigneePhoto || ''),
             createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
             updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
+            completedAt: data.completedAt instanceof Timestamp ? data.completedAt.toDate() : null,
           };
         })
         .toSorted((a, b) => (b.createdAt?.getTime() ?? Date.now()) - (a.createdAt?.getTime() ?? Date.now()));
@@ -771,6 +772,12 @@ export async function updateMediaRequestStatus(params: {
     status: nextStatus,
     updatedAt: serverTimestamp(),
   };
+
+  if (nextStatus === 'DONE') {
+    updatePayload.completedAt = serverTimestamp();
+  } else if (request.status === 'DONE') {
+    updatePayload.completedAt = null;
+  }
 
   // Moving to IN_PROGRESS or DONE automatically assigns the request to the acting user;
   // moving back to OPEN or ARCHIVED preserves whatever assignee is already set.

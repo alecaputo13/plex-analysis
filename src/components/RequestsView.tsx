@@ -270,6 +270,22 @@ function renderStatusIcon(st: RequestStatus, size = 13): React.ReactNode {
   return <Archive size={size} />;
 }
 
+function getCompletedDate(r: MediaRequest): Date | null {
+  return r.completedAt ?? r.updatedAt ?? r.createdAt;
+}
+
+function formatCompletionDuration(opened: Date | null, completed: Date | null): string | null {
+  if (!opened || !completed) return null;
+  const diffMs = Math.max(0, completed.getTime() - opened.getTime());
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (diffDays === 0) {
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    if (diffHours < 1) return 'same day';
+    return `${diffHours}h`;
+  }
+  return `${diffDays} ${diffDays === 1 ? 'day' : 'days'}`;
+}
+
 function statusBadgeClass(st: RequestStatus): string {
   if (st === 'OPEN') return 'req-status-badge open';
   if (st === 'DONE') return 'req-status-badge done';
@@ -1072,8 +1088,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           return aa.localeCompare(ab, undefined, { sensitivity: 'base' }) * dir;
         }
         default: {
-          const ta = a.createdAt?.getTime() ?? 0;
-          const tb = b.createdAt?.getTime() ?? 0;
+          const ta = (a.status === 'DONE' ? getCompletedDate(a) : a.createdAt)?.getTime() ?? 0;
+          const tb = (b.status === 'DONE' ? getCompletedDate(b) : b.createdAt)?.getTime() ?? 0;
           return (ta - tb) * dir;
         }
       }
@@ -1444,30 +1460,33 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               label: 'OPENED',
               width: '10%',
               align: 'right',
-              render: (r) => (
-                <span
-                  style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}
-                  title={
-                    r.createdAt
-                      ? r.createdAt.toLocaleString('en-GB', {
+              render: (r) => {
+                const dateVal = r.status === 'DONE' ? getCompletedDate(r) : r.createdAt;
+                return (
+                  <span
+                    style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}
+                    title={
+                      dateVal
+                        ? dateVal.toLocaleString('en-GB', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Just now'
+                    }
+                  >
+                    {dateVal
+                      ? dateVal.toLocaleDateString('en-GB', {
                           day: '2-digit',
                           month: '2-digit',
                           year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
                         })
-                      : 'Just now'
-                  }
-                >
-                  {r.createdAt
-                    ? r.createdAt.toLocaleDateString('en-GB', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                      })
-                    : 'Just now'}
-                </span>
-              ),
+                      : 'Just now'}
+                  </span>
+                );
+              },
             },
           ],
     [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId, user, canWrite, allProfiles]
@@ -1788,6 +1807,20 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   ? ` on ${req.createdAt.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
                   : ''}
               </span>
+              {req.status === 'DONE' && (() => {
+                const completedDate = getCompletedDate(req);
+                if (!completedDate) return null;
+                const dur = formatCompletionDuration(req.createdAt, completedDate);
+                return (
+                  <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                    · Completed on{' '}
+                    <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>
+                      {completedDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    </strong>
+                    {dur ? ` (${dur === 'same day' ? 'same day' : `in ${dur}`})` : ''}
+                  </span>
+                );
+              })()}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -2408,7 +2441,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                                     className={col.align === 'right' ? 'align-right' : undefined}
                                     onClick={() => handleSort(col.key)}
                                   >
-                                    {col.label}
+                                    {col.key === 'createdAt' && sec.status === 'DONE' ? 'COMPLETED' : col.label}
                                     {sortKey === col.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
                                   </th>
                                 ))}

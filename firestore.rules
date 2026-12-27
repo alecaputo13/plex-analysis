@@ -14,7 +14,7 @@ rules_version = '2';
 // Access: Publicly readable (media requests visible to all visitors).
 //         Create restricted to verified allowlisted users (initial status 'OPEN', unassigned).
 //         Update restricted to verified allowlisted users:
-//           (a) Any allowlisted user may update a subset of ['status', 'assigneeEmail', 'assigneeName', 'assigneePhoto', 'updatedAt'].
+//           (a) Any allowlisted user may update a subset of ['status', 'assigneeEmail', 'assigneeName', 'assigneePhoto', 'completedAt', 'updatedAt'].
 //           (b) Request author may perform a full edit (preserving immutable fields).
 //         Delete restricted to verified allowlisted request author.
 // Fields (no extraneous fields allowed):
@@ -37,6 +37,7 @@ rules_version = '2';
 //   - assigneeEmail: string    (optional, 0..320 chars; '' if present on create)
 //   - assigneeName:  string    (optional, 0..100 chars; '' if present on create)
 //   - assigneePhoto: string    (optional, 0..500 chars, '' or valid http/https URL; '' if present on create)
+//   - completedAt:   timestamp | null (optional; null/absent on create; == request.time when set on DONE, null when moving away from DONE)
 //   - createdAt:     timestamp (required, immutable, == request.time on create)
 //   - updatedAt:     timestamp (required, == request.time on create and update)
 //
@@ -177,6 +178,21 @@ service cloud.firestore {
              ));
     }
 
+    function isValidCompletedAtUpdate() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['completedAt']) ||
+             (
+               (!('completedAt' in request.resource.data) &&
+                request.resource.data.status != 'DONE') ||
+               ('completedAt' in request.resource.data &&
+                request.resource.data.completedAt == null &&
+                request.resource.data.status != 'DONE') ||
+               ('completedAt' in request.resource.data &&
+                request.resource.data.completedAt is timestamp &&
+                request.resource.data.completedAt == request.time &&
+                request.resource.data.status == 'DONE')
+             );
+    }
+
     function isValidRequestData(data) {
       let requestFields = [
         'mediaType',
@@ -197,6 +213,7 @@ service cloud.firestore {
         'assigneeEmail',
         'assigneeName',
         'assigneePhoto',
+        'completedAt',
         'createdAt',
         'updatedAt'
       ];
@@ -278,6 +295,7 @@ service cloud.firestore {
              data.authorPhoto.size() <= 500 &&
              (data.authorPhoto == '' || isValidUrl(data.authorPhoto)) &&
              isValidAssigneeFields(data) &&
+             (!('completedAt' in data) || data.completedAt == null || data.completedAt is timestamp) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
@@ -342,6 +360,7 @@ service cloud.firestore {
              data.authorPhoto.size() <= 500 &&
              (data.authorPhoto == '' || isValidUrl(data.authorPhoto)) &&
              isValidAssigneeFields(data) &&
+             (!('completedAt' in data) || data.completedAt == null || data.completedAt is timestamp) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
     }
@@ -541,6 +560,7 @@ service cloud.firestore {
                        (!('assigneeEmail' in request.resource.data) || request.resource.data.assigneeEmail == '') &&
                        (!('assigneeName' in request.resource.data) || request.resource.data.assigneeName == '') &&
                        (!('assigneePhoto' in request.resource.data) || request.resource.data.assigneePhoto == '') &&
+                       (!('completedAt' in request.resource.data) || request.resource.data.completedAt == null) &&
                        request.resource.data.createdAt == request.time;
 
       allow update: if isAllowedUser() && (
@@ -550,17 +570,20 @@ service cloud.firestore {
                            'assigneeEmail',
                            'assigneeName',
                            'assigneePhoto',
+                           'completedAt',
                            'updatedAt'
                          ]) &&
                          request.resource.data.status is string &&
                          request.resource.data.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] &&
                          isValidAssigneeFields(request.resource.data) &&
+                         isValidCompletedAtUpdate() &&
                          request.resource.data.updatedAt is timestamp &&
                          request.resource.data.updatedAt == request.time
                        ) ||
                        (
                          resource.data.authorUid == request.auth.uid &&
                          isValidRequestData(request.resource.data) &&
+                         isValidCompletedAtUpdate() &&
                          request.resource.data.authorUid == resource.data.authorUid &&
                          request.resource.data.authorEmail == resource.data.authorEmail &&
                          request.resource.data.createdAt == resource.data.createdAt &&
