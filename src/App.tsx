@@ -257,6 +257,7 @@ export default function App() {
             if (saved.accent) setAccent(saved.accent);
             if (typeof saved.ignoreSpecials === 'boolean') setIgnoreSpecials(saved.ignoreSpecials);
             if (typeof saved.animationsEnabled === 'boolean') setAnimationsEnabled(saved.animationsEnabled);
+            if (typeof saved.hideEpisodeNames === 'boolean') setHideEpisodeNames(saved.hideEpisodeNames);
             if (saved.tvQualityMode) setTvQualityMode(saved.tvQualityMode);
             if (typeof saved.plexServerId === 'string') {
               setPlexServerId(saved.plexServerId);
@@ -542,6 +543,23 @@ export default function App() {
     }
   }, [animationsEnabled]);
 
+  // Hide episode names in TV show detail (spoiler-free mode, default: off)
+  const [hideEpisodeNames, setHideEpisodeNames] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('plexHideEpisodeNames') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('plexHideEpisodeNames', String(hideEpisodeNames));
+    } catch {
+      // Ignore if localStorage is blocked
+    }
+  }, [hideEpisodeNames]);
+
   // TV Show Quality calculation mode: mixed | min | max (default: mixed)
   const [tvQualityMode, setTvQualityMode] = useState<TvQualityMode>(() => {
     try {
@@ -615,8 +633,9 @@ export default function App() {
       tvQualityMode,
       plexServerId,
       animationsEnabled,
+      hideEpisodeNames,
     });
-  }, [user, profileSyncedUid, themeMode, accent, ignoreSpecials, tvQualityMode, plexServerId, animationsEnabled]);
+  }, [user, profileSyncedUid, themeMode, accent, ignoreSpecials, tvQualityMode, plexServerId, animationsEnabled, hideEpisodeNames]);
 
   useEffect(() => {
     setLoading(true);
@@ -1567,6 +1586,8 @@ export default function App() {
             onAccentChange={setAccent}
             ignoreSpecials={ignoreSpecials}
             onIgnoreSpecialsChange={setIgnoreSpecials}
+            hideEpisodeNames={hideEpisodeNames}
+            onHideEpisodeNamesChange={setHideEpisodeNames}
             animationsEnabled={animationsEnabled}
             onAnimationsEnabledChange={setAnimationsEnabled}
             tvQualityMode={tvQualityMode}
@@ -1633,6 +1654,8 @@ export default function App() {
           <ShowAnalyticsView
             show={activeShow}
             plexServerId={plexServerId}
+            hideEpisodeNames={hideEpisodeNames}
+            onHideEpisodeNamesChange={setHideEpisodeNames}
             onBack={() => {
               runViewTransition(() => {
                 if (returnToRequestId) {

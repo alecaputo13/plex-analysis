@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronRight, ExternalLink, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, ExternalLink, Eye, EyeOff, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl } from '../utils/plex';
 import { formatCodec } from '../utils/codec';
@@ -11,6 +11,8 @@ import { NotesSection } from './NotesSection';
 interface ShowAnalyticsViewProps {
   show: TvShowRow;
   plexServerId: string;
+  hideEpisodeNames: boolean;
+  onHideEpisodeNamesChange: (value: boolean) => void;
   onBack: () => void;
   notes: MediaNote[];
   user: AuthUser | null;
@@ -53,6 +55,8 @@ function makeNiceTicks(maxVal: number, count = 4): { ticks: number[]; niceMax: n
 export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   show,
   plexServerId,
+  hideEpisodeNames,
+  onHideEpisodeNamesChange,
   onBack,
   notes,
   user,
@@ -262,7 +266,9 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
     () => episodes.reduce((max, ep) => Math.max(max, (ep.title || '').length), 14),
     [episodes]
   );
-  const titleColWidth = Math.min(460, Math.max(320, Math.ceil(maxTitleChars * 6.8 + 175)));
+  const titleColWidth = hideEpisodeNames
+    ? 220
+    : Math.min(460, Math.max(320, Math.ceil(maxTitleChars * 6.8 + 175)));
   const matrixMinWidth = titleColWidth + matrixCols.length * 84;
   // Keep an even 50/50 split when both sides have plenty of room; expand the matrix only when
   // needed for many tracks or long episode titles, while keeping at least 560px for the right charts
@@ -305,6 +311,20 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideEpisodeNames}
+            className={`m3-chip ${hideEpisodeNames ? 'selected' : ''}`}
+            style={{ height: 34 }}
+            title="Hide episode titles to avoid spoilers (synced with Settings)"
+            onClick={() => onHideEpisodeNamesChange(!hideEpisodeNames)}
+          >
+            <span className="m3-chip-icon" aria-hidden="true">
+              {hideEpisodeNames ? <EyeOff size={14} /> : <Eye size={14} />}
+            </span>
+            <span>Hide Episode Names</span>
+          </button>
           {show.tmdb_id && (
             <a
               href={`https://www.themoviedb.org/tv/${show.tmdb_id}`}
@@ -554,12 +574,25 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                               className={`matrix-ep-row${epOpen ? ' open' : ''}`}
                                               onClick={() => toggleEpTracks(ep)}
                                             >
-                                              <td className="matrix-ep-title-cell" title={`E${String(ep.ep_num).padStart(2, '0')} ${ep.title} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`}>
+                                              <td
+                                                className="matrix-ep-title-cell"
+                                                title={
+                                                  hideEpisodeNames
+                                                    ? `E${String(ep.ep_num).padStart(2, '0')} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
+                                                    : `E${String(ep.ep_num).padStart(2, '0')} ${ep.title} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
+                                                }
+                                              >
                                                 <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
                                                   E{String(ep.ep_num).padStart(2, '0')}
                                                 </span>
-                                                <span>{ep.title}</span>
-                                                <span style={{ color: 'var(--md-sys-color-on-surface-variant)', marginLeft: 10, fontSize: 11 }}>
+                                                {!hideEpisodeNames && <span>{ep.title}</span>}
+                                                <span
+                                                  style={{
+                                                    color: 'var(--md-sys-color-on-surface-variant)',
+                                                    marginLeft: hideEpisodeNames ? 0 : 10,
+                                                    fontSize: 11,
+                                                  }}
+                                                >
                                                   {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {formatCodec(ep.video_codec)}
                                                 </span>
                                               </td>

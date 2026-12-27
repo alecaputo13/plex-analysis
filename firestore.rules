@@ -68,6 +68,7 @@ rules_version = '2';
 //   - tvQualityMode:     string    (required, enum: 'mixed' | 'min' | 'max')
 //   - plexServerId:      string    (required, <= 128 chars)
 //   - animationsEnabled: bool      (optional)
+//   - hideEpisodeNames:  bool      (optional)
 //   - updatedAt:         timestamp (required, == request.time on create and update)
 //
 // Collection: user_profiles
@@ -373,6 +374,7 @@ service cloud.firestore {
         'tvQualityMode',
         'plexServerId',
         'animationsEnabled',
+        'hideEpisodeNames',
         'updatedAt'
       ];
       let requiredSettingsFields = [
@@ -406,6 +408,7 @@ service cloud.firestore {
              data.plexServerId is string &&
              data.plexServerId.size() <= 128 &&
              (!('animationsEnabled' in data) || data.animationsEnabled is bool) &&
+             (!('hideEpisodeNames' in data) || data.hideEpisodeNames is bool) &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
     }

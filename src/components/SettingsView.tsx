@@ -25,6 +25,8 @@ interface SettingsViewProps {
   onAccentChange: (accent: AccentColor) => void;
   ignoreSpecials: boolean;
   onIgnoreSpecialsChange: (value: boolean) => void;
+  hideEpisodeNames: boolean;
+  onHideEpisodeNamesChange: (value: boolean) => void;
   animationsEnabled: boolean;
   onAnimationsEnabledChange: (value: boolean) => void;
   tvQualityMode: TvQualityMode;
@@ -49,6 +51,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onAccentChange,
   ignoreSpecials,
   onIgnoreSpecialsChange,
+  hideEpisodeNames,
+  onHideEpisodeNamesChange,
   animationsEnabled,
   onAnimationsEnabledChange,
   tvQualityMode,
@@ -535,6 +539,66 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               }}
             >
               {ignoreSpecials && <Check size={13} strokeWidth={3} />}
+            </span>
+          </button>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+            paddingTop: 14,
+            borderTop: '1px solid var(--md-sys-color-outline-variant)',
+          }}
+        >
+          <div>
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <EyeOff size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Hide Episode Names</span>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3, lineHeight: 1.45 }}>
+              Hide episode titles inside TV show detail pages to avoid spoilers. Can also be toggled directly from any
+              show&apos;s detail view.
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideEpisodeNames}
+            aria-label="Hide Episode Names"
+            onClick={() => onHideEpisodeNamesChange(!hideEpisodeNames)}
+            style={{
+              width: 52,
+              height: 32,
+              borderRadius: 999,
+              border: hideEpisodeNames ? '2px solid var(--md-sys-color-primary)' : '2px solid var(--md-sys-color-outline)',
+              background: hideEpisodeNames ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-container-highest)',
+              padding: 3,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: hideEpisodeNames ? 'flex-end' : 'flex-start',
+              transition: 'background 0.18s ease, border-color 0.18s ease',
+              flexShrink: 0,
+            }}
+          >
+            <span
+              style={{
+                width: hideEpisodeNames ? 22 : 16,
+                height: hideEpisodeNames ? 22 : 16,
+                borderRadius: '50%',
+                background: hideEpisodeNames ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--md-sys-color-primary)',
+                transition: 'all 0.18s ease',
+              }}
+            >
+              {hideEpisodeNames && <Check size={13} strokeWidth={3} />}
             </span>
           </button>
         </div>
