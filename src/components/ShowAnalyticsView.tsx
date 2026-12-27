@@ -488,19 +488,21 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                           {matrixCols.map((c) => {
                             const totalCount = seasonColTotals.get(c.key) || 0;
                             const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && totalCount > 0;
+                            const isUnlabeledCol = c.track_type !== 'video' && !c.language && totalCount > 0;
                             const isOptionalSub =
                               c.track_type === 'subtitle' &&
                               (c.forced === 1 || show.is_italian === 1 || (c.language !== 'it' && c.language !== 'ita'));
                             const mismatch =
                               totalCount > 0 &&
                               !isForcedAudio &&
-                              (c.track_type === 'video'
-                                ? totalCount !== s.episodes
-                                : isOptionalSub
-                                  ? totalCount > s.episodes
-                                  : c.forced === 0
-                                    ? totalCount !== s.episodes
-                                    : totalCount > s.episodes);
+                              (isUnlabeledCol ||
+                                (c.track_type === 'video'
+                                  ? totalCount !== s.episodes
+                                  : isOptionalSub
+                                    ? totalCount > s.episodes
+                                    : c.forced === 0
+                                      ? totalCount !== s.episodes
+                                      : totalCount > s.episodes));
                             return (
                               <td
                                 key={c.key}
@@ -511,16 +513,18 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                       : mismatch
                                         ? 'var(--md-sys-color-error)'
                                         : isForcedAudio
-                                          ? 'var(--md-sys-color-primary)'
+                                          ? 'var(--status-dot-amber)'
                                           : 'var(--md-sys-color-on-surface)',
                                   fontWeight: mismatch || isForcedAudio ? 700 : 400,
                                 }}
                                 title={
-                                  isForcedAudio
-                                    ? 'Audio track should not have the forced flag set'
-                                    : mismatch
-                                      ? `${totalCount} tracks vs ${s.episodes} episodes`
-                                      : undefined
+                                  isUnlabeledCol
+                                    ? 'Unlabeled (null language) track'
+                                    : isForcedAudio
+                                      ? 'Audio track is marked as forced'
+                                      : mismatch
+                                        ? `${totalCount} tracks vs ${s.episodes} episodes`
+                                        : undefined
                                 }
                               >
                                 {totalCount > 0 ? totalCount : '—'}
@@ -626,6 +630,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                 ).length;
                                                 const seasonHasCol = (seasonColTotals.get(c.key) || 0) > 0;
                                                 const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && epCount > 0;
+                                                const isUnlabeledEp = c.track_type !== 'video' && !c.language && epCount > 0;
                                                 const isOptionalSub =
                                                   c.track_type === 'subtitle' &&
                                                   (c.forced === 1 || show.is_italian === 1 || (c.language !== 'it' && c.language !== 'ita'));
@@ -641,9 +646,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                 let fontWeight = 400;
                                                 let cellTitle: string | undefined;
 
-                                                if (isForcedAudio) {
+                                                if (isUnlabeledEp) {
                                                   content = String(epCount);
-                                                  color = 'var(--md-sys-color-primary)';
+                                                  color = 'var(--md-sys-color-error)';
+                                                  fontWeight = 700;
+                                                  cellTitle = 'Unlabeled (null language) track';
+                                                } else if (isForcedAudio) {
+                                                  content = String(epCount);
+                                                  color = 'var(--status-dot-amber)';
                                                   fontWeight = 700;
                                                   cellTitle = 'Audio track is marked forced';
                                                 } else if (isMissing) {

@@ -1859,11 +1859,11 @@ export default function App() {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot red" />
-                      Error (video, audio, or missing subtitles)
+                      Error (video, audio, missing subtitles, or unlabeled)
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot amber" />
-                      Warning (forced audio, unlabeled, English-only subs, or naming)
+                      Warning (forced audio, English-only subs, or naming)
                     </span>
                   </span>
                 }
@@ -1881,11 +1881,11 @@ export default function App() {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot red" />
-                      Error (video, audio, or missing subtitles)
+                      Error (video, audio, missing subtitles, or unlabeled)
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot amber" />
-                      Warning (forced audio, unlabeled, English-only subs, or folder)
+                      Warning (forced audio, English-only subs, or folder)
                     </span>
                   </span>
                 }

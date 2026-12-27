@@ -41,13 +41,13 @@ interface MediaItemDiagnosticInput {
 function inspectStreamIssues(tracks: MediaStreamRow[]): {
   videoErrors: DiagnosticItem[];
   duplicateErrors: DiagnosticItem[];
+  unlabeledErrors: DiagnosticItem[];
   audioWarnings: DiagnosticItem[];
-  unlabeledWarnings: DiagnosticItem[];
 } {
   const videoErrors: DiagnosticItem[] = [];
   const duplicateErrors: DiagnosticItem[] = [];
+  const unlabeledErrors: DiagnosticItem[] = [];
   const audioWarnings: DiagnosticItem[] = [];
-  const unlabeledWarnings: DiagnosticItem[] = [];
 
   const videoCount = tracks.filter((t) => t.track_type === 'video').length;
   if (tracks.length > 0 && videoCount !== 1) {
@@ -83,13 +83,13 @@ function inspectStreamIssues(tracks: MediaStreamRow[]): {
     }
   }
   if (unlabeledCount > 0) {
-    unlabeledWarnings.push({
-      severity: 'warn',
+    unlabeledErrors.push({
+      severity: 'error',
       text: `${unlabeledCount} audio/subtitle track${unlabeledCount > 1 ? 's have' : ' has'} no language tag (null).`,
     });
   }
 
-  return { videoErrors, duplicateErrors, audioWarnings, unlabeledWarnings };
+  return { videoErrors, duplicateErrors, unlabeledErrors, audioWarnings };
 }
 
 /**
@@ -136,17 +136,17 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
     }
   }
 
+  if (stream) {
+    items.push(...stream.unlabeledErrors);
+  } else if (input.hasUnlabeled) {
+    items.push({ severity: 'error', text: 'One or more audio/subtitle tracks are missing a language tag.' });
+  }
+
   // === ORANGE WARNINGS: Audio -> Subtitles -> Naming ===
   if (stream) {
     items.push(...stream.audioWarnings);
-    items.push(...stream.unlabeledWarnings);
-  } else {
-    if (input.forcedAudio) {
-      items.push({ severity: 'warn', text: 'Audio is marked as forced.' });
-    }
-    if (input.hasUnlabeled) {
-      items.push({ severity: 'warn', text: 'One or more audio/subtitle tracks are missing a language tag.' });
-    }
+  } else if (input.forcedAudio) {
+    items.push({ severity: 'warn', text: 'Audio is marked as forced.' });
   }
 
   if (!input.isItalian && input.enSubOnly) {
@@ -274,13 +274,13 @@ export function getShowIssueSeverity(show: TvShowRow, iss: ShowIssueCounts): Iss
     iss.no_it_audio > 0 ||
     hasMissingOrig ||
     iss.wrong_tracks > 0 ||
-    hasNoSub
+    hasNoSub ||
+    iss.unlabeled > 0
   ) {
     return 'error';
   }
   if (
     iss.forced_audio > 0 ||
-    iss.unlabeled > 0 ||
     iss.en_sub_only > 0 ||
     isTvShowWrongTitle(show)
   ) {
@@ -354,6 +354,12 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${epCount(noSubEps, 'have', 'has')} no subtitles.`,
     });
   }
+  if (show.unlabeled_eps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(show.unlabeled_eps, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
+    });
+  }
 
   // Orange warnings next: Audio -> Subtitles -> Naming
   if ((show.forced_audio_eps || 0) > 0) {
@@ -361,12 +367,6 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
     items.push({
       severity: 'warn',
       text: `${epCount(cnt, 'have', 'has')} an audio track marked as forced.`,
-    });
-  }
-  if (show.unlabeled_eps > 0) {
-    items.push({
-      severity: 'warn',
-      text: `${epCount(show.unlabeled_eps, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
     });
   }
   if (show.en_sub_only_eps > 0) {
@@ -486,18 +486,18 @@ export function describeSeasonDiagnostics(
       text: `${epCount(noSub, 'have', 'has')} no subtitles.`,
     });
   }
+  if (unlabeled > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(unlabeled, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
+    });
+  }
 
   // Orange warnings next: Audio -> Subtitles
   if (forcedAudio > 0) {
     items.push({
       severity: 'warn',
       text: `${epCount(forcedAudio, 'have', 'has')} an audio track marked as forced.`,
-    });
-  }
-  if (unlabeled > 0) {
-    items.push({
-      severity: 'warn',
-      text: `${epCount(unlabeled, 'contain', 'contains')} unlabeled (null language) audio/subtitle tracks.`,
     });
   }
   if (enSubOnly > 0) {
