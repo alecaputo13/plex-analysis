@@ -73,7 +73,14 @@ import {
   UserProfile,
 } from './utils/firebase';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
-import { describeMovieIssues, isMovieWrongCollection, isMovieWrongTitle, isTvShowWrongTitle } from './utils/diagnostics';
+import {
+  describeMovieIssues,
+  getMovieIssueSeverity,
+  getShowIssueSeverity,
+  isMovieWrongCollection,
+  isMovieWrongTitle,
+  isTvShowWrongTitle,
+} from './utils/diagnostics';
 import {
   fetchInitialData,
   fetchMediaTracks,
@@ -1018,13 +1025,11 @@ export default function App() {
               label: 'TITLE',
               width: '56%',
               render: (m) => {
-                const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
-                const hasSoftIssue =
-                  isMovieWrongTitle(m) || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                const sev = getMovieIssueSeverity(m);
                 return (
                   <span title={m.title}>
-                    {hasHardIssue && <span className="issue-dot red" />}
-                    {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" />}
+                    {sev === 'error' && <span className="issue-dot red" />}
+                    {sev === 'warn' && <span className="issue-dot amber" />}
                     {m.title}
                   </span>
                 );
@@ -1046,14 +1051,12 @@ export default function App() {
               label: 'TITLE',
               width: '21%',
               render: (m) => {
-                const hasHardIssue = m.wrong_video || m.check_tracks === 'Wrong tracks';
-                const hasSoftIssue =
-                  isMovieWrongTitle(m) || m.check_year === 'FALSE' || m.check_missingsub === 'Missing sub';
+                const sev = getMovieIssueSeverity(m);
                 const noteCnt = notesByKey.get(`movie:${m.metadata_id}`)?.length || 0;
                 return (
                   <span title={m.title}>
-                    {hasHardIssue && <span className="issue-dot red" title="Video/Track issue" />}
-                    {!hasHardIssue && hasSoftIssue && <span className="issue-dot amber" title="Subtitle or naming issue" />}
+                    {sev === 'error' && <span className="issue-dot red" title="Video, audio, or missing subtitles error" />}
+                    {sev === 'warn' && <span className="issue-dot amber" title="Warning (forced audio, unlabeled, English-only subs, or naming)" />}
                     {m.title}
                     {noteCnt > 0 && (
                       <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
@@ -1090,13 +1093,11 @@ export default function App() {
               label: 'SHOW',
               width: '58%',
               render: (s) => {
-                const iss = getShowIssues(s);
+                const sev = getShowIssueSeverity(s, getShowIssues(s));
                 return (
                   <span title={s.title}>
-                    {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && <span className="issue-dot red" />}
-                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (isTvShowWrongTitle(s) || iss.missing_sub > 0) && (
-                      <span className="issue-dot amber" />
-                    )}
+                    {sev === 'error' && <span className="issue-dot red" />}
+                    {sev === 'warn' && <span className="issue-dot amber" />}
                     {s.title}
                   </span>
                 );
@@ -1111,15 +1112,15 @@ export default function App() {
               label: 'SHOW',
               width: '24%',
               render: (s) => {
-                const iss = getShowIssues(s);
+                const sev = getShowIssueSeverity(s, getShowIssues(s));
                 const noteCnt = notesByKey.get(`show:${s.metadata_id}`)?.length || 0;
                 return (
                   <span title={s.title}>
-                    {(iss.wrong_tracks > 0 || iss.wrong_video > 0) && (
-                      <span className="issue-dot red" title="Episodes with video/track issues" />
+                    {sev === 'error' && (
+                      <span className="issue-dot red" title="Episodes with video, audio, or missing subtitle errors" />
                     )}
-                    {iss.wrong_tracks === 0 && iss.wrong_video === 0 && (isTvShowWrongTitle(s) || iss.missing_sub > 0) && (
-                      <span className="issue-dot amber" title="Title or subtitle issue" />
+                    {sev === 'warn' && (
+                      <span className="issue-dot amber" title="Episodes with warnings (forced audio, unlabeled, English-only subs, or naming)" />
                     )}
                     {s.title}
                     {noteCnt > 0 && (
@@ -1858,11 +1859,11 @@ export default function App() {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot red" />
-                      Video / Duplicate track error
+                      Error (video, audio, or missing subtitles)
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot amber" />
-                      Subtitle / Naming warning
+                      Warning (forced audio, unlabeled, English-only subs, or naming)
                     </span>
                   </span>
                 }
@@ -1880,11 +1881,11 @@ export default function App() {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot red" />
-                      Video / Duplicate track error
+                      Error (video, audio, or missing subtitles)
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot amber" />
-                      Subtitle / Folder warning
+                      Warning (forced audio, unlabeled, English-only subs, or folder)
                     </span>
                   </span>
                 }
