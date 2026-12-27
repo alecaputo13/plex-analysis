@@ -141,9 +141,9 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
 
   if (!input.isItalian && input.hasForeignAudio) {
     if (input.noSubs) {
-      items.push({ severity: 'error', text: 'No subtitles present.' });
+      items.push({ severity: 'error', text: 'Missing subtitles.' });
     } else if (!input.enSubOnly && input.missingItaSub) {
-      items.push({ severity: 'error', text: 'No subtitles present.' });
+      items.push({ severity: 'error', text: 'Missing subtitles.' });
     }
   }
 
@@ -255,6 +255,17 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
           .map((l) => l.trim().toLowerCase())
           .some((l) => l !== '' && l !== 'it' && l !== 'ita');
 
+  const hasTracks = Boolean(tracks && tracks.length > 0);
+  const hasItaSub = hasTracks
+    ? tracks!.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
+    : movie.check_missingsub === 'FALSE' && !movie.no_subs;
+  const hasEnSub = hasTracks
+    ? tracks!.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng') && !t.forced)
+    : Boolean(movie.en_sub_only);
+  const enSubOnly = hasTracks ? !hasItaSub && hasEnSub : Boolean(movie.en_sub_only);
+  const noSubs = hasTracks ? !hasItaSub && !hasEnSub : Boolean(movie.no_subs);
+  const missingItaSub = hasTracks ? !hasItaSub : movie.check_missingsub === 'Missing sub';
+
   return describeMediaItemIssues({
     kind: 'movie',
     isItalian: Boolean(movie.is_italian),
@@ -268,9 +279,9 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     missingOrigAudio: missingOrig,
     missingLangFallback: movie.check_missinglang === 'Missing lang',
     expectedLanguages: getExpectedLanguageNames(movie.countries, movie.title, movie.original_title),
-    noSubs: Boolean(movie.no_subs),
-    enSubOnly: Boolean(movie.en_sub_only),
-    missingItaSub: movie.check_missingsub === 'Missing sub',
+    noSubs,
+    enSubOnly,
+    missingItaSub,
     extraWarnings,
   });
 }
@@ -409,7 +420,7 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
   if (noSubEps > 0) {
     items.push({
       severity: 'error',
-      text: `${epCount(noSubEps, 'have', 'has')} no subtitles.`,
+      text: `${epCount(noSubEps, 'are', 'is')} missing subtitles.`,
     });
   }
   if (unlabeledSubEps > 0) {
@@ -562,7 +573,7 @@ export function describeSeasonDiagnostics(
   if (noSub > 0) {
     items.push({
       severity: 'error',
-      text: `${epCount(noSub, 'have', 'has')} no subtitles.`,
+      text: `${epCount(noSub, 'are', 'is')} missing subtitles.`,
     });
   }
   if (unlabeledSub > 0) {

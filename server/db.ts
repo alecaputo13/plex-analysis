@@ -438,7 +438,7 @@ movies4 as (
     case when ms.metadata_id is not null then 'Missing sub' else 'FALSE' end as check_missingsub,
     case when wv.metadata_id is not null then 1 else 0 end as wrong_video,
     case when ita.metadata_id is null then 1 else 0 end as no_it_audio,
-    case when se.metadata_id is not null and sia.metadata_id is null then 1 else 0 end as en_sub_only,
+    case when se.metadata_id is not null and si.metadata_id is null then 1 else 0 end as en_sub_only,
     case when hasub.metadata_id is null and fc.id is not null then 1 else 0 end as no_subs,
     case when ul.metadata_id is not null then 1 else 0 end as has_unlabeled,
     case when fa2.metadata_id is not null then 1 else 0 end as forced_audio,
@@ -457,7 +457,7 @@ movies4 as (
   left join has_it_audio ita on m.metadata_id = ita.metadata_id
   left join missingsubs ms on m.metadata_id = ms.metadata_id
   left join suben se on m.metadata_id = se.metadata_id
-  left join subita_any sia on m.metadata_id = sia.metadata_id
+  left join subita si on m.metadata_id = si.metadata_id
   left join has_any_sub hasub on m.metadata_id = hasub.metadata_id
   left join unlabeled ul on m.metadata_id = ul.metadata_id
   left join forced_audio fa2 on m.metadata_id = fa2.metadata_id
@@ -581,7 +581,7 @@ show_flags AS (
     count(DISTINCT CASE WHEN oa.ep_id IS NOT NULL AND ita.ep_id IS NOT NULL AND coalesce(sc2.has_italy, 0) = 0 THEN oa.ep_id END) AS missing_lang_eps,
     count(DISTINCT CASE WHEN ita.ep_id IS NULL THEN eb.ep_id END) AS no_it_audio_eps,
     count(DISTINCT ms.ep_id) AS missing_sub_eps,
-    count(DISTINCT CASE WHEN coalesce(sc2.has_italy, 0) = 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS en_sub_only_eps,
+    count(DISTINCT CASE WHEN coalesce(sc2.has_italy, 0) = 0 AND se.ep_id IS NOT NULL AND si.ep_id IS NULL THEN eb.ep_id END) AS en_sub_only_eps,
     count(DISTINCT ul.ep_id) AS unlabeled_eps,
     count(DISTINCT fa2.ep_id) AS forced_audio_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wv.ep_id END) AS main_wrong_video_eps,
@@ -589,7 +589,7 @@ show_flags AS (
     count(DISTINCT CASE WHEN eb.season_num <> 0 AND oa.ep_id IS NOT NULL AND ita.ep_id IS NOT NULL AND coalesce(sc2.has_italy, 0) = 0 THEN oa.ep_id END) AS main_missing_lang_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 AND ita.ep_id IS NULL THEN eb.ep_id END) AS main_no_it_audio_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ms.ep_id END) AS main_missing_sub_eps,
-    count(DISTINCT CASE WHEN eb.season_num <> 0 AND coalesce(sc2.has_italy, 0) = 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS main_en_sub_only_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 AND coalesce(sc2.has_italy, 0) = 0 AND se.ep_id IS NOT NULL AND si.ep_id IS NULL THEN eb.ep_id END) AS main_en_sub_only_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ul.ep_id END) AS main_unlabeled_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN fa2.ep_id END) AS main_forced_audio_eps
   FROM ep_base eb
@@ -600,7 +600,7 @@ show_flags AS (
   LEFT JOIN ep_it_audio ita ON eb.ep_id = ita.ep_id
   LEFT JOIN ep_missing_sub ms ON eb.ep_id = ms.ep_id
   LEFT JOIN ep_sub_en se ON eb.ep_id = se.ep_id
-  LEFT JOIN ep_sub_ita_any sia ON eb.ep_id = sia.ep_id
+  LEFT JOIN ep_sub_ita si ON eb.ep_id = si.ep_id
   LEFT JOIN ep_unlabeled ul ON eb.ep_id = ul.ep_id
   LEFT JOIN ep_forced_audio fa2 ON eb.ep_id = fa2.ep_id
   GROUP BY eb.show_id
@@ -1086,7 +1086,7 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
         CASE WHEN ms.metadata_id IS NOT NULL THEN 'Missing sub' ELSE 'FALSE' END AS check_missingsub,
         CASE WHEN wv.metadata_id IS NOT NULL THEN 1 ELSE 0 END AS wrong_video,
         CASE WHEN ita.metadata_id IS NULL THEN 1 ELSE 0 END AS no_it_audio,
-        CASE WHEN EXISTS (SELECT 1 FROM is_foreign) AND se.metadata_id IS NOT NULL AND sia.metadata_id IS NULL THEN 1 ELSE 0 END AS en_sub_only
+        CASE WHEN EXISTS (SELECT 1 FROM is_foreign) AND se.metadata_id IS NOT NULL AND si.metadata_id IS NULL THEN 1 ELSE 0 END AS en_sub_only
       FROM ep_base eb
       LEFT JOIN wv ON eb.metadata_id = wv.metadata_id
       LEFT JOIN wt ON eb.metadata_id = wt.metadata_id
@@ -1094,7 +1094,7 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
       LEFT JOIN ita ON eb.metadata_id = ita.metadata_id
       LEFT JOIN ms ON eb.metadata_id = ms.metadata_id
       LEFT JOIN se ON eb.metadata_id = se.metadata_id
-      LEFT JOIN sia ON eb.metadata_id = sia.metadata_id
+      LEFT JOIN si ON eb.metadata_id = si.metadata_id
       ORDER BY eb.season_num ASC, eb.ep_num ASC
     `
     )
