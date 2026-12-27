@@ -1025,7 +1025,7 @@ export default function App() {
               label: 'TITLE',
               width: '56%',
               render: (m) => {
-                const sev = getMovieIssueSeverity(m);
+                const sev = getMovieIssueSeverity(m, getCachedMediaTracks(m.metadata_id) ?? undefined);
                 return (
                   <span title={m.title}>
                     {sev === 'error' && <span className="issue-dot red" />}
@@ -1052,7 +1052,7 @@ export default function App() {
               label: 'TITLE',
               width: '21%',
               render: (m) => {
-                const sev = getMovieIssueSeverity(m);
+                const sev = getMovieIssueSeverity(m, getCachedMediaTracks(m.metadata_id) ?? undefined);
                 const noteCnt = notesByKey.get(`movie:${m.metadata_id}`)?.length || 0;
                 return (
                   <span title={m.title}>
@@ -1267,32 +1267,37 @@ export default function App() {
                           ? 'Italian only (missing original)'
                           : 'Original + Italian'}
                 </span>
-                <span
-                  className={`check-chip ${
-                    m.is_italian
-                      ? 'ok'
-                      : m.no_subs
-                        ? 'warn'
-                        : m.check_missingsub === 'FALSE'
-                          ? 'ok'
-                          : m.en_sub_only
-                            ? 'warn'
-                            : 'bad'
-                  }`}
-                >
-                  Subtitle:{' '}
-                  {m.is_italian
-                    ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita'))
-                      ? 'Italian subtitle'
-                      : 'Optional'
-                    : m.no_subs
-                      ? 'None'
-                      : m.check_missingsub === 'FALSE'
-                        ? 'Italian subtitle'
-                        : m.en_sub_only
-                          ? 'English only'
-                          : 'Missing Italian subtitle'}
-                </span>
+                {(() => {
+                  const hasLoaded = !loadingTracks && inlineTracks.length > 0;
+                  const hasItaSub = hasLoaded
+                    ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
+                    : m.check_missingsub === 'FALSE' && !m.no_subs;
+                  const hasEnSub = hasLoaded
+                    ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng') && !t.forced)
+                    : Boolean(m.en_sub_only);
+                  const isEnOnly = !hasItaSub && hasEnSub;
+                  const isNoSubs = !hasItaSub && !hasEnSub;
+                  return (
+                    <span
+                      className={`check-chip ${
+                        m.is_italian ? 'ok' : hasItaSub ? 'ok' : isEnOnly ? 'warn' : 'bad'
+                      }`}
+                    >
+                      Subtitle:{' '}
+                      {m.is_italian
+                        ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita'))
+                          ? 'Italian subtitle'
+                          : 'Optional'
+                        : hasItaSub
+                          ? 'Italian subtitle'
+                          : isEnOnly
+                            ? 'English only'
+                            : isNoSubs
+                              ? 'Missing subtitles'
+                              : 'Missing Italian subtitle'}
+                    </span>
+                  );
+                })()}
                 {m.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
                 {isMovieWrongTitle(m) && <span className="check-chip warn">Title mismatch</span>}
                 {m.check_year === 'FALSE' && <span className="check-chip warn">Year mismatch</span>}

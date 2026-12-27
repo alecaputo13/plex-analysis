@@ -286,8 +286,8 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
   });
 }
 
-export function getMovieIssueSeverity(movie: MovieRow): IssueSeverity {
-  const items = describeMovieIssues(movie);
+export function getMovieIssueSeverity(movie: MovieRow, tracks?: MediaStreamRow[]): IssueSeverity {
+  const items = describeMovieIssues(movie, tracks);
   if (items.some((d) => d.severity === 'error')) return 'error';
   if (items.some((d) => d.severity === 'warn')) return 'warn';
   if (items.some((d) => d.severity === 'info')) return 'info';
