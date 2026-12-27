@@ -153,7 +153,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     } else if (movie.en_sub_only) {
       items.push({
         severity: 'warn',
-        text: 'English-only subtitles (no Italian).',
+        text: 'Has only English subtitles.',
       });
     } else if (movie.check_missingsub === 'Missing sub') {
       items.push({
@@ -278,7 +278,7 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   if (show.en_sub_only_eps > 0) {
     items.push({
       severity: 'warn',
-      text: `${epCount(show.en_sub_only_eps, 'have', 'has')} English-only subtitles (no Italian).`,
+      text: `${epCount(show.en_sub_only_eps, 'have', 'has')} only English subtitles.`,
     });
   }
   if (isTvShowWrongTitle(show)) {
@@ -409,7 +409,7 @@ export function describeSeasonDiagnostics(
   if (enSubOnly > 0) {
     items.push({
       severity: 'warn',
-      text: `${epCount(enSubOnly, 'have', 'has')} English-only subtitles (no Italian).`,
+      text: `${epCount(enSubOnly, 'have', 'has')} only English subtitles.`,
     });
   }
 
@@ -514,7 +514,7 @@ export function describeEpisodeIssues(
     if (list.length > 0 && !hasAnySub) {
       items.push({ severity: 'error', text: 'No subtitles present.' });
     } else if (ep.en_sub_only) {
-      items.push({ severity: 'warn', text: 'English-only subtitles (no Italian).' });
+      items.push({ severity: 'warn', text: 'Has only English subtitles.' });
     } else if (ep.check_missingsub === 'Missing sub') {
       items.push({ severity: 'error', text: 'No Italian subtitle.' });
     }
