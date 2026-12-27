@@ -509,13 +509,50 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
     return matched;
   };
 
+  const formatWholeSeasons = (seasons: number[], pluralVerb: string, singularVerb: string): string => {
+    if (seasons.length === 1) return `Season ${seasons[0]} ${singularVerb}`;
+    // Group contiguous runs (e.g. [1..15] -> ["1 to 15"], [1,2,3,7] -> ["1 to 3", "7"])
+    const segments: string[] = [];
+    let start = seasons[0];
+    let prev = seasons[0];
+    const flushRun = () => {
+      const len = prev - start + 1;
+      if (len >= 3) {
+        segments.push(`${start} to ${prev}`);
+      } else if (len === 2) {
+        segments.push(String(start), String(prev));
+      } else {
+        segments.push(String(start));
+      }
+    };
+    for (let i = 1; i < seasons.length; i++) {
+      if (seasons[i] === prev + 1) {
+        prev = seasons[i];
+      } else {
+        flushRun();
+        start = seasons[i];
+        prev = seasons[i];
+      }
+    }
+    flushRun();
+
+    if (segments.length > 5) {
+      return `${seasons.length} seasons ${pluralVerb}`;
+    }
+    if (segments.length === 1) {
+      return `Seasons ${segments[0]} ${pluralVerb}`;
+    }
+    if (segments.length === 2) {
+      return `Seasons ${segments[0]} and ${segments[1]} ${pluralVerb}`;
+    }
+    return `Seasons ${segments.slice(0, -1).join(', ')} and ${segments[segments.length - 1]} ${pluralVerb}`;
+  };
+
   const epCount = (cnt: number, pluralVerb: string, singularVerb: string, key?: IssueCountKey) => {
     if (totalEps > 1 && cnt >= totalEps) return `All episodes ${pluralVerb}`;
     const wholeSeasons = key ? getWholeSeasons(key) : null;
     if (wholeSeasons && wholeSeasons.length > 0) {
-      if (wholeSeasons.length === 1) return `Season ${wholeSeasons[0]} ${singularVerb}`;
-      if (wholeSeasons.length === 2) return `Seasons ${wholeSeasons[0]} and ${wholeSeasons[1]} ${pluralVerb}`;
-      return `Seasons ${wholeSeasons.slice(0, -1).join(', ')} and ${wholeSeasons[wholeSeasons.length - 1]} ${pluralVerb}`;
+      return formatWholeSeasons(wholeSeasons, pluralVerb, singularVerb);
     }
     return `${cnt} episode${cnt > 1 ? `s ${pluralVerb}` : ` ${singularVerb}`}`;
   };
