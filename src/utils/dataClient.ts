@@ -86,12 +86,17 @@ export async function savePlexServerId(serverId: string): Promise<void> {
   }).catch(() => {});
 }
 
+function stripExternalTracks(tracks: MediaStreamRow[] | undefined): MediaStreamRow[] {
+  if (!tracks) return [];
+  return tracks.filter((t) => t.index !== null && t.index !== undefined);
+}
+
 export function getCachedMediaTracks(metadataId: number): MediaStreamRow[] | null {
   if (!IS_STATIC) return null;
   const b = metadataId % 8;
   const bucket = movieTrackBucketCache.get(b);
   if (!bucket) return null;
-  return bucket[metadataId] || [];
+  return stripExternalTracks(bucket[metadataId]);
 }
 
 function loadMovieTrackBucket(b: number): Promise<Record<number, MediaStreamRow[]> | undefined> {
@@ -126,10 +131,57 @@ export async function fetchMediaTracks(metadataId: number): Promise<MediaStreamR
   if (IS_STATIC) {
     const b = metadataId % 8;
     const bucket = await loadMovieTrackBucket(b);
-    return bucket?.[metadataId] || [];
+    return stripExternalTracks(bucket?.[metadataId]);
   }
   const res = await fetch(`/api/media/${metadataId}/tracks`).then((r) => r.json());
-  return res.data || [];
+  return stripExternalTracks(res.data);
+}
+
+function sanitizeShowAnalytics(raw: {
+  seasons: ShowSeasonAnalytics[];
+  languages: string[];
+  episodes: EpisodeRow[];
+}): {
+  seasons: ShowSeasonAnalytics[];
+  languages: string[];
+  episodes: EpisodeRow[];
+} {
+  const episodes = (raw.episodes || []).map((ep) =>
+    ep.tracks ? { ...ep, tracks: stripExternalTracks(ep.tracks) } : ep
+  );
+
+  // Recompute per-season stream matrix from embedded (indexed) episode tracks when present
+  const epsBySeason = new Map<number, EpisodeRow[]>();
+  for (const ep of episodes) {
+    let arr = epsBySeason.get(ep.season_num);
+    if (!arr) {
+      arr = [];
+      epsBySeason.set(ep.season_num, arr);
+    }
+    arr.push(ep);
+  }
+
+  const seasons = (raw.seasons || []).map((s) => {
+    const sEps = epsBySeason.get(s.season_num);
+    if (!sEps || !sEps.some((e) => e.tracks && e.tracks.length > 0)) return s;
+    const counts = new Map<
+      string,
+      { track_type: 'video' | 'audio' | 'subtitle'; language: string | null; forced: number; count: number }
+    >();
+    for (const ep of sEps) {
+      for (const t of ep.tracks || []) {
+        const lang = t.track_type === 'video' ? null : t.language || null;
+        const forced = t.track_type === 'video' ? 0 : t.forced ? 1 : 0;
+        const key = `${t.track_type}|${lang ?? ''}|${forced}`;
+        const existing = counts.get(key);
+        if (existing) existing.count++;
+        else counts.set(key, { track_type: t.track_type, language: lang, forced, count: 1 });
+      }
+    }
+    return { ...s, streams: Array.from(counts.values()) };
+  });
+
+  return { seasons, languages: raw.languages || [], episodes };
 }
 
 export async function fetchShowAnalytics(showId: number): Promise<{
@@ -144,9 +196,10 @@ export async function fetchShowAnalytics(showId: number): Promise<{
       bucket = await fetch(dataUrl(`shows/bucket-${b}.json`)).then((r) => r.json());
       if (bucket) showBucketCache.set(b, bucket);
     }
-    return bucket?.[showId] || { seasons: [], languages: [], episodes: [] };
+    return sanitizeShowAnalytics(bucket?.[showId] || { seasons: [], languages: [], episodes: [] });
   }
-  return fetch(`/api/tv-shows/${showId}/analytics`).then((r) => r.json());
+  const res = await fetch(`/api/tv-shows/${showId}/analytics`).then((r) => r.json());
+  return sanitizeShowAnalytics(res);
 }
 
 export async function fetchTvEpisodesSearch(

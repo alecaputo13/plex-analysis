@@ -306,6 +306,7 @@ tracks as (
     media_streams as ms
     join media_items as mi on ms.media_item_id = mi.id
     join metadata_items as mt on mi.metadata_item_id = mt.id and mt.metadata_type = 1
+  where ms.[index] is not null
 ),
 -- Video track count check (expect exactly 1 video stream; ignore video language)
 video_counts as (
@@ -520,6 +521,7 @@ ep_tracks AS (
     ms.forced
   FROM media_streams ms
   JOIN ep_base eb ON ms.media_item_id = eb.media_item_id
+  WHERE ms.[index] IS NOT NULL
 ),
 ep_video_cnt AS (
   SELECT ep_id, count(*) AS v_cnt FROM ep_tracks WHERE track_type = 'video' GROUP BY ep_id
@@ -783,7 +785,7 @@ export function getTvShows(): TvShowRow[] {
         FROM metadata_items ep
         JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
         JOIN media_items it ON ep.id = it.metadata_item_id
-        JOIN media_streams ms ON ms.media_item_id = it.id AND ms.stream_type_id = 2 AND ms.language <> ''
+        JOIN media_streams ms ON ms.media_item_id = it.id AND ms.stream_type_id = 2 AND ms.language <> '' AND ms.[index] IS NOT NULL
         WHERE ep.metadata_type = 4
         GROUP BY ep.id
       `
@@ -967,7 +969,7 @@ export function getMediaTracks(metadataId: number): MediaStreamRow[] {
         ms.bitrate
       FROM media_streams ms
       JOIN media_items mi ON ms.media_item_id = mi.id
-      WHERE mi.metadata_item_id = ?
+      WHERE mi.metadata_item_id = ? AND ms.[index] IS NOT NULL
       ORDER BY ms.[index] ASC
     `
     )
@@ -1026,6 +1028,7 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
           ms.forced
         FROM media_streams ms
         JOIN ep_base eb ON ms.media_item_id = eb.media_item_id
+        WHERE ms.[index] IS NOT NULL
       ),
       vc AS (
         SELECT metadata_id, count(*) AS v_cnt FROM ep_tracks WHERE track_type = 'video' GROUP BY metadata_id
@@ -1123,7 +1126,7 @@ export function getShowAnalytics(showId: number): {
        JOIN media_items it ON ms.media_item_id = it.id
        JOIN metadata_items ep ON it.metadata_item_id = ep.id AND ep.metadata_type = 4
        JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
-       WHERE season.parent_id = ?
+       WHERE season.parent_id = ? AND ms.[index] IS NOT NULL
        ORDER BY ep.id ASC, ms.[index] ASC`
     )
     .all(showId) as unknown as (MediaStreamRow & { ep_id: number })[];
@@ -1190,7 +1193,7 @@ export function getShowAnalytics(showId: number): {
          JOIN media_items it ON ms.media_item_id = it.id
          JOIN metadata_items ep ON it.metadata_item_id = ep.id AND ep.metadata_type = 4
          JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
-         WHERE season.parent_id = ?
+         WHERE season.parent_id = ? AND ms.[index] IS NOT NULL
        )
        GROUP BY season_num, track_type, lang_norm, forced_norm
        ORDER BY season_num ASC`
