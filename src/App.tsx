@@ -1683,6 +1683,7 @@ export default function App() {
             plexServerId={plexServerId}
             hideEpisodeNames={hideEpisodeNames}
             onHideEpisodeNamesChange={setHideEpisodeNames}
+            backMode={returnToRequestId || returnToPage ? 'back' : 'close'}
             onBack={() => {
               if (returnToRequestId) {
                 restoredRequestIdRef.current = returnToRequestId;

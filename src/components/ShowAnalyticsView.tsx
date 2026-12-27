@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronRight, ExternalLink, Eye, EyeOff, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, ChevronRight, ExternalLink, Eye, EyeOff, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl } from '../utils/plex';
 import { formatCodec } from '../utils/codec';
@@ -14,6 +14,7 @@ interface ShowAnalyticsViewProps {
   hideEpisodeNames: boolean;
   onHideEpisodeNamesChange: (value: boolean) => void;
   onBack: () => void;
+  backMode?: 'close' | 'back';
   notes: MediaNote[];
   user: AuthUser | null;
   canWriteNotes: boolean;
@@ -58,6 +59,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   hideEpisodeNames,
   onHideEpisodeNamesChange,
   onBack,
+  backMode = 'close',
   notes,
   user,
   canWriteNotes,
@@ -279,8 +281,17 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
       <div className="show-header-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <button type="button" className="m3-tonal-btn" onClick={onBack}>
-            <ArrowLeft size={16} />
-            Back
+            {backMode === 'back' ? (
+              <>
+                <ArrowLeft size={16} />
+                Back
+              </>
+            ) : (
+              <>
+                <ArrowDown size={16} />
+                Close
+              </>
+            )}
           </button>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
