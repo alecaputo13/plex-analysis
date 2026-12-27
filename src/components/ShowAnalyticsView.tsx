@@ -402,7 +402,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     const isSeasonRendered = renderedSeasons.has(s.season_num);
                     const isSeasonClosing = isSeasonRendered && !isOpen;
                     const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
-                    const sInfo = isSeasonRendered ? describeSeasonIssues(s) : null;
+                    const sInfo = isSeasonRendered ? describeSeasonIssues(s, show.is_italian === 1) : null;
                     const seasonColTotals = new Map<string, number>();
                     for (const c of matrixCols) {
                       const total = s.streams
@@ -431,14 +431,19 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                           {matrixCols.map((c) => {
                             const totalCount = seasonColTotals.get(c.key) || 0;
                             const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && totalCount > 0;
+                            const isOptionalSub =
+                              c.track_type === 'subtitle' &&
+                              (c.forced === 1 || show.is_italian === 1 || (c.language !== 'it' && c.language !== 'ita'));
                             const mismatch =
                               totalCount > 0 &&
                               !isForcedAudio &&
                               (c.track_type === 'video'
                                 ? totalCount !== s.episodes
-                                : c.forced === 0
-                                  ? totalCount !== s.episodes
-                                  : totalCount > s.episodes);
+                                : isOptionalSub
+                                  ? totalCount > s.episodes
+                                  : c.forced === 0
+                                    ? totalCount !== s.episodes
+                                    : totalCount > s.episodes);
                             return (
                               <td
                                 key={c.key}
@@ -533,8 +538,12 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                 ).length;
                                                 const seasonHasCol = (seasonColTotals.get(c.key) || 0) > 0;
                                                 const isForcedAudio = c.track_type === 'audio' && c.forced === 1 && epCount > 0;
+                                                const isOptionalSub =
+                                                  c.track_type === 'subtitle' &&
+                                                  (c.forced === 1 || show.is_italian === 1 || (c.language !== 'it' && c.language !== 'ita'));
                                                 const isMissing =
                                                   epCount === 0 &&
+                                                  !isOptionalSub &&
                                                   (c.track_type === 'video' || (c.forced === 0 && seasonHasCol));
                                                 const isDuplicate =
                                                   c.track_type === 'video' ? epCount > 1 : !isForcedAudio && epCount > 1;

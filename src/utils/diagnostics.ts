@@ -252,22 +252,28 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${epCount(show.no_it_audio_eps, 'are', 'is')} missing Italian audio.`,
     });
   }
-  const missingOrig = show.missing_orig_lang_eps || 0;
-  if (missingOrig > 0) {
-    const countryList = (show.countries || '')
-      .split(',')
-      .map((c) => shortCountryName(c.trim()))
-      .filter(Boolean)
-      .join(', ');
-    items.push({
-      severity: 'error',
-      text: `${epCount(missingOrig, 'are', 'is')} missing original language${countryList ? ` (${countryList})` : ''}.`,
-    });
-  } else if (show.missing_lang_eps > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(show.missing_lang_eps, 'are', 'is')} missing original language.`,
-    });
+  const missingOrig = show.missing_orig_lang_eps;
+  if (missingOrig !== undefined) {
+    if (missingOrig > 0) {
+      const countryList = (show.countries || '')
+        .split(',')
+        .map((c) => shortCountryName(c.trim()))
+        .filter(Boolean)
+        .join(', ');
+      items.push({
+        severity: 'error',
+        text: `${epCount(missingOrig, 'are', 'is')} missing original language${countryList ? ` (${countryList})` : ''}.`,
+      });
+    }
+  } else {
+    // Fallback before next DB export: < 2 audio tracks means missing original language only on episodes that HAVE Italian audio
+    const onlyItaEps = Math.max(0, show.missing_lang_eps - show.no_it_audio_eps);
+    if (onlyItaEps > 0) {
+      items.push({
+        severity: 'error',
+        text: `${epCount(onlyItaEps, 'are', 'is')} missing original language.`,
+      });
+    }
   }
   if (show.unlabeled_eps > 0) {
     items.push({
@@ -298,8 +304,11 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   return items;
 }
 
-export function describeSeasonIssues(season: ShowSeasonAnalytics): { ok: boolean; text: string } {
-  const issues: string[] = [];
+export function describeSeasonIssues(
+  season: ShowSeasonAnalytics,
+  isItalianShow = false
+): { ok: boolean; text: string } {
+  const items: string[] = [];
   let totalVideos = 0;
   for (const st of season.streams) {
     if (st.track_type === 'video') {
@@ -308,22 +317,27 @@ export function describeSeasonIssues(season: ShowSeasonAnalytics): { ok: boolean
     }
     if (st.track_type === 'audio' && st.forced === 1) {
       const lang = st.language || 'unlabeled';
-      issues.push(`audio "${lang}" is marked forced on ${st.count}/${season.episodes} eps`);
+      items.push(`audio "${lang}" is marked forced on ${st.count}/${season.episodes} eps`);
       continue;
     }
     if (st.forced === 0 && st.count !== season.episodes) {
       const lang = st.language || 'unlabeled';
+      const isItaSub = st.track_type === 'subtitle' && (st.language === 'it' || st.language === 'ita');
+      const isRequiredSub = isItaSub && !isItalianShow;
       if (st.count < season.episodes) {
-        issues.push(`${st.track_type} "${lang}" only on ${st.count}/${season.episodes} eps`);
+        // Non-Italian subtitles (e.g. en) and subtitles on Italian shows are optional
+        if (st.track_type === 'audio' || isRequiredSub) {
+          items.push(`${st.track_type} "${lang}" only on ${st.count}/${season.episodes} eps`);
+        }
       } else {
-        issues.push(`${st.track_type} "${lang}" has ${st.count} tracks for ${season.episodes} eps (duplicates)`);
+        items.push(`${st.track_type} "${lang}" has ${st.count} tracks for ${season.episodes} eps (duplicates)`);
       }
     }
   }
   if (totalVideos !== season.episodes) {
-    issues.unshift(`${totalVideos} video streams across ${season.episodes} eps (expected 1 per ep)`);
+    items.unshift(`${totalVideos} video streams across ${season.episodes} eps (expected 1 per ep)`);
   }
-  if (issues.length === 0) {
+  if (items.length === 0) {
     return {
       ok: true,
       text: `Season ${season.season_num}: All ${season.episodes} episodes passed track checks.`,
@@ -331,7 +345,7 @@ export function describeSeasonIssues(season: ShowSeasonAnalytics): { ok: boolean
   }
   return {
     ok: false,
-    text: `Season ${season.season_num} issues: ${issues.join(' · ')}.`,
+    text: `Season ${season.season_num} issues: ${items.join(' · ')}.`,
   };
 }
 
