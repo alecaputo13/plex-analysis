@@ -19,8 +19,80 @@ function animationsAllowed(): boolean {
   return true;
 }
 
+const TICK_EXTRA_PX = 20; // .m3-chip-check expands from width:0, margin-right:-6px to width:14px, margin-right:0
+
+/**
+ * Prevent a filter chip from jumping onto the next line when clicked:
+ * if an unselected expanding chip fits on the current flex row now,
+ * but would overflow that row once its checkmark (+20px) appears,
+ * pre-wrap it onto the next row already.
+ */
+function applyPreWrap(container: HTMLElement): void {
+  const children = Array.from(container.children) as HTMLElement[];
+
+  // Clear any spacers applied on the previous pass
+  for (const el of children) {
+    if (el.dataset.wrapSpacer === '1') {
+      const orig = el.dataset.origMarginRight ?? '';
+      if (orig) el.style.marginRight = orig;
+      else el.style.removeProperty('margin-right');
+      delete el.dataset.wrapSpacer;
+      delete el.dataset.origMarginRight;
+    }
+  }
+
+  const cs = getComputedStyle(container);
+  if (cs.flexWrap === 'nowrap') return;
+
+  const containerWidth = container.clientWidth;
+  if (containerWidth <= 0) return;
+
+  const gap = parseFloat(cs.columnGap) || parseFloat(cs.gap) || 8;
+  let rowWidth = 0;
+  let prevVisible: HTMLElement | null = null;
+
+  for (const el of children) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1) continue;
+
+    const elStyle = getComputedStyle(el);
+    const extraMargin = (parseFloat(elStyle.marginLeft) || 0) + (parseFloat(elStyle.marginRight) || 0);
+    const w = rect.width + extraMargin;
+
+    const isUnselectedExpandingChip =
+      el.classList.contains('m3-chip') &&
+      !el.classList.contains('selected') &&
+      Boolean(el.querySelector('.m3-chip-check'));
+    const extra = isUnselectedExpandingChip ? TICK_EXTRA_PX : 0;
+
+    if (rowWidth === 0) {
+      rowWidth = w;
+      prevVisible = el;
+      continue;
+    }
+
+    const naturalNext = rowWidth + gap + w;
+    if (naturalNext > containerWidth + 0.5) {
+      // Naturally wraps onto a new row
+      rowWidth = w;
+      prevVisible = el;
+    } else if (naturalNext + extra > containerWidth + 0.5 && prevVisible) {
+      // Fits now, but selecting it would push it to the next row — pre-wrap it now
+      prevVisible.dataset.origMarginRight = prevVisible.style.marginRight || '';
+      prevVisible.dataset.wrapSpacer = '1';
+      prevVisible.style.marginRight = `${Math.ceil(containerWidth - rowWidth + 1)}px`;
+      rowWidth = w;
+      prevVisible = el;
+    } else {
+      rowWidth = naturalNext;
+      prevVisible = el;
+    }
+  }
+}
+
 /**
  * FLIP layout animation for wrapping filter chip bars:
+ * - Pre-wraps any chip whose selected checkmark would otherwise push it to a new row.
  * - Chips staying on the same row glide smoothly horizontally to their new X position.
  * - Chips that wrap onto the next row (or pull back up to the previous row) smoothly
  *   slide and fade into their new line instead of teleporting.
@@ -33,18 +105,28 @@ export function useFlipChips(
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
   const lastResetKeyRef = useRef<string | undefined>(resetKey);
 
-  // Clear cached rects on window resize so next click doesn't animate from stale coords
+  // Re-run pre-wrap and clear cached FLIP rects when container width changes
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
     const onResize = () => {
       prevRectsRef.current.clear();
+      applyPreWrap(container);
     };
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(onResize);
+      ro.observe(container);
+      return () => ro.disconnect();
+    }
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [containerRef]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+
+    applyPreWrap(container);
 
     const nodes = Array.from(container.querySelectorAll<HTMLElement>('[data-flip-key]'));
     const nextRects = new Map<string, DOMRect>();
