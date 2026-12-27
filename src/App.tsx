@@ -798,7 +798,12 @@ export default function App() {
       if (m.en_sub_only) c.en_sub_only++;
       if (m.no_subs) c.no_subs++;
       if (m.no_it_audio) c.no_it_audio++;
-      if (isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)) c.missing_orig_lang++;
+      if (
+        isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title) ||
+        (!m.is_italian && !m.no_it_audio && m.check_missinglang === 'Missing lang')
+      ) {
+        c.missing_orig_lang++;
+      }
       if (m.check_missinglang === 'Missing lang') c.missing_lang++;
       if (m.has_unlabeled) c.unlabeled++;
       if (m.forced_audio) c.forced_audio++;
@@ -851,7 +856,11 @@ export default function App() {
       if (movieFilters.has('en_sub_only') && !m.en_sub_only) return false;
       if (movieFilters.has('no_subs') && !m.no_subs) return false;
       if (movieFilters.has('no_it_audio') && !m.no_it_audio) return false;
-      if (movieFilters.has('missing_orig_lang') && !isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)) return false;
+      if (
+        movieFilters.has('missing_orig_lang') &&
+        !isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title) &&
+        !( !m.is_italian && !m.no_it_audio && m.check_missinglang === 'Missing lang' )
+      ) return false;
       if (movieFilters.has('missing_lang') && m.check_missinglang !== 'Missing lang') return false;
       if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
       if (movieFilters.has('forced_audio') && !m.forced_audio) return false;
@@ -1269,6 +1278,13 @@ export default function App() {
                 </span>
                 {(() => {
                   const hasLoaded = !loadingTracks && inlineTracks.length > 0;
+                  const hasForeignAudio = hasLoaded
+                    ? inlineTracks.some((t) => t.track_type === 'audio' && t.language && t.language !== 'it' && t.language !== 'ita')
+                    : (m.audio_langs || '')
+                        .split(',')
+                        .map((l) => l.trim().toLowerCase())
+                        .some((l) => l !== '' && l !== 'it' && l !== 'ita');
+                  const subOptional = Boolean(m.is_italian) || !hasForeignAudio;
                   const hasItaSub = hasLoaded
                     ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
                     : m.check_missingsub === 'FALSE' && !m.no_subs;
@@ -1280,12 +1296,12 @@ export default function App() {
                   return (
                     <span
                       className={`check-chip ${
-                        m.is_italian ? 'ok' : hasItaSub ? 'ok' : isEnOnly ? 'warn' : 'bad'
+                        subOptional ? 'ok' : hasItaSub ? 'ok' : isEnOnly ? 'warn' : 'bad'
                       }`}
                     >
                       Subtitle:{' '}
-                      {m.is_italian
-                        ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita'))
+                      {subOptional
+                        ? hasItaSub
                           ? 'Italian subtitle'
                           : 'Optional'
                         : hasItaSub
