@@ -109,22 +109,34 @@ export function useFlipChips(
   const prevRectsRef = useRef<Map<string, DOMRect>>(new Map());
   const lastResetKeyRef = useRef<string | undefined>(resetKey);
 
-  // Re-run pre-wrap and clear cached FLIP rects when container width changes
+  // Re-run pre-wrap and clear cached FLIP rects when container mounts, resizes, or webfonts finish loading
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    let cancelled = false;
     const onResize = () => {
+      if (cancelled) return;
       prevRectsRef.current.clear();
       applyPreWrap(container);
     };
+    document.fonts?.ready.then(() => {
+      if (!cancelled) applyPreWrap(container);
+    });
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(onResize);
       ro.observe(container);
-      return () => ro.disconnect();
+      return () => {
+        cancelled = true;
+        ro.disconnect();
+      };
     }
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [containerRef]);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', onResize);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [containerRef, resetKey, ...deps]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;

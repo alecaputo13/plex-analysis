@@ -1130,7 +1130,7 @@ export default function App() {
     selectedSlice !== null ||
     (page === 'movies' ? movieFilters.size > 0 : tvFilters.size > 0);
 
-  useFlipChips(chipsBarRef, [movieFilters, tvFilters, hasActiveFilters], page);
+  useFlipChips(chipsBarRef, [movieFilters, tvFilters, hasActiveFilters, loading], page);
 
   function renderInlineTracksPanel(m: MovieRow) {
     const visibleTracks = inlineTracks;
