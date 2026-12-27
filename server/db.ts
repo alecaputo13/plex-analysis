@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { isMissingOriginalAudio } from '../src/utils/flags';
 
 const DB_PATH = process.env.PLEX_DB_PATH || 'C:\\Users\\Alessandro\\Desktop\\plex';
 
@@ -81,6 +82,7 @@ export interface TvShowRow {
   en_sub_only_eps: number;
   unlabeled_eps: number;
   forced_audio_eps: number;
+  missing_orig_lang_eps?: number;
   main_wrong_video_eps: number;
   main_wrong_tracks_eps: number;
   main_missing_lang_eps: number;
@@ -89,6 +91,9 @@ export interface TvShowRow {
   main_en_sub_only_eps: number;
   main_unlabeled_eps: number;
   main_forced_audio_eps: number;
+  main_missing_orig_lang_eps?: number;
+  countries?: string | null;
+  is_italian?: number;
   tmdb_id: string | null;
 }
 
@@ -461,16 +466,16 @@ select * from movies4
 `;
 
 const TV_SHOWS_SQL = `
-WITH show_country1 AS (
-  SELECT mi.id,
-    CASE WHEN tags.tag = 'Italy' THEN '1Italy' ELSE tags.tag END AS country
+WITH show_countries AS (
+  SELECT
+    mi.id AS show_id,
+    group_concat(DISTINCT tags.tag) AS countries,
+    max(CASE WHEN tags.tag = 'Italy' THEN 1 ELSE 0 END) AS has_italy
   FROM metadata_items mi
   JOIN taggings tgs ON mi.id = tgs.metadata_item_id
   JOIN tags ON tgs.tag_id = tags.id AND tags.tag_type = 8
   WHERE mi.metadata_type = 2
-),
-show_foreign AS (
-  SELECT id FROM show_country1 GROUP BY id HAVING min(country) <> '1Italy'
+  GROUP BY mi.id
 ),
 ep_base AS (
   SELECT
@@ -559,32 +564,36 @@ ep_sub_en AS (
   SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng')
 ),
 ep_missing_sub AS (
-  SELECT fa.ep_id FROM ep_foreign_audio fa WHERE fa.ep_id NOT IN (SELECT ep_id FROM ep_sub_ita)
+  SELECT eb.ep_id
+  FROM ep_base eb
+  LEFT JOIN show_countries sc2 ON eb.show_id = sc2.show_id
+  WHERE coalesce(sc2.has_italy, 0) = 0
+    AND eb.ep_id NOT IN (SELECT ep_id FROM ep_sub_ita)
 ),
 show_flags AS (
   SELECT
     eb.show_id,
     count(DISTINCT wv.ep_id) AS wrong_video_eps,
     count(DISTINCT wt.ep_id) AS wrong_tracks_eps,
-    count(DISTINCT CASE WHEN oa.ep_id IS NOT NULL AND sf.id IS NOT NULL THEN oa.ep_id END) AS missing_lang_eps,
+    count(DISTINCT CASE WHEN oa.ep_id IS NOT NULL AND coalesce(sc2.has_italy, 0) = 0 THEN oa.ep_id END) AS missing_lang_eps,
     count(DISTINCT CASE WHEN ita.ep_id IS NULL THEN eb.ep_id END) AS no_it_audio_eps,
     count(DISTINCT ms.ep_id) AS missing_sub_eps,
-    count(DISTINCT CASE WHEN se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS en_sub_only_eps,
+    count(DISTINCT CASE WHEN coalesce(sc2.has_italy, 0) = 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS en_sub_only_eps,
     count(DISTINCT ul.ep_id) AS unlabeled_eps,
     count(DISTINCT fa2.ep_id) AS forced_audio_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wv.ep_id END) AS main_wrong_video_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN wt.ep_id END) AS main_wrong_tracks_eps,
-    count(DISTINCT CASE WHEN eb.season_num <> 0 AND oa.ep_id IS NOT NULL AND sf.id IS NOT NULL THEN oa.ep_id END) AS main_missing_lang_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 AND oa.ep_id IS NOT NULL AND coalesce(sc2.has_italy, 0) = 0 THEN oa.ep_id END) AS main_missing_lang_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 AND ita.ep_id IS NULL THEN eb.ep_id END) AS main_no_it_audio_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ms.ep_id END) AS main_missing_sub_eps,
-    count(DISTINCT CASE WHEN eb.season_num <> 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS main_en_sub_only_eps,
+    count(DISTINCT CASE WHEN eb.season_num <> 0 AND coalesce(sc2.has_italy, 0) = 0 AND se.ep_id IS NOT NULL AND sia.ep_id IS NULL THEN eb.ep_id END) AS main_en_sub_only_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN ul.ep_id END) AS main_unlabeled_eps,
     count(DISTINCT CASE WHEN eb.season_num <> 0 THEN fa2.ep_id END) AS main_forced_audio_eps
   FROM ep_base eb
+  LEFT JOIN show_countries sc2 ON eb.show_id = sc2.show_id
   LEFT JOIN ep_wrong_video wv ON eb.ep_id = wv.ep_id
   LEFT JOIN ep_wrong_tracks wt ON eb.ep_id = wt.ep_id
   LEFT JOIN ep_one_audio oa ON eb.ep_id = oa.ep_id
-  LEFT JOIN show_foreign sf ON eb.show_id = sf.id
   LEFT JOIN ep_it_audio ita ON eb.ep_id = ita.ep_id
   LEFT JOIN ep_missing_sub ms ON eb.ep_id = ms.ep_id
   LEFT JOIN ep_sub_en se ON eb.ep_id = se.ep_id
@@ -677,9 +686,12 @@ SELECT
   coalesce(sf2.main_en_sub_only_eps, 0) AS main_en_sub_only_eps,
   coalesce(sf2.main_unlabeled_eps, 0) AS main_unlabeled_eps,
   coalesce(sf2.main_forced_audio_eps, 0) AS main_forced_audio_eps,
+  sc2.countries,
+  CASE WHEN coalesce(sc2.has_italy, 0) = 1 THEN 1 ELSE 0 END AS is_italian,
   stm.tmdb_id
 FROM metadata_items show
 LEFT JOIN season_counts sc ON show.id = sc.show_id
+LEFT JOIN show_countries sc2 ON show.id = sc2.show_id
 LEFT JOIN ep_agg ea ON show.id = ea.show_id
 LEFT JOIN show_flags sf2 ON show.id = sf2.show_id
 LEFT JOIN show_tmdb stm ON show.id = stm.show_id
@@ -742,7 +754,11 @@ export function getTvShows(): TvShowRow[] {
   if (!cachedTvShows) {
     const db = getDb();
     const rows = db.prepare(TV_SHOWS_SQL).all() as unknown as TvShowRow[];
+    const showById = new Map<number, TvShowRow>();
     for (const s of rows) {
+      s.missing_orig_lang_eps = 0;
+      s.main_missing_orig_lang_eps = 0;
+      showById.set(s.metadata_id, s);
       if (s.wrong_title && s.folder) {
         const sanitized = s.title
           .replace(/[:?*<>]/g, '')
@@ -755,6 +771,36 @@ export function getTvShows(): TvShowRow[] {
         }
       }
     }
+
+    // Check per-episode original audio language against each show's origin countries
+    const epAudioRows = db
+      .prepare(
+        `
+        SELECT
+          season.parent_id AS show_id,
+          season.[index] AS season_num,
+          group_concat(DISTINCT lower(ms.language)) AS audio_langs
+        FROM metadata_items ep
+        JOIN metadata_items season ON ep.parent_id = season.id AND season.metadata_type = 3
+        JOIN media_items it ON ep.id = it.metadata_item_id
+        JOIN media_streams ms ON ms.media_item_id = it.id AND ms.stream_type_id = 2 AND ms.language <> ''
+        WHERE ep.metadata_type = 4
+        GROUP BY ep.id
+      `
+      )
+      .all() as unknown as { show_id: number; season_num: number; audio_langs: string | null }[];
+
+    for (const row of epAudioRows) {
+      const show = showById.get(row.show_id);
+      if (!show || !show.countries || show.is_italian === 1) continue;
+      if (isMissingOriginalAudio(show.countries, row.audio_langs, show.title, show.original_title)) {
+        show.missing_orig_lang_eps = (show.missing_orig_lang_eps || 0) + 1;
+        if (row.season_num !== 0) {
+          show.main_missing_orig_lang_eps = (show.main_missing_orig_lang_eps || 0) + 1;
+        }
+      }
+    }
+
     cachedTvShows = rows;
   }
   return cachedTvShows;
@@ -933,16 +979,15 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
   return db
     .prepare(
       `
-      WITH show_country1 AS (
-        SELECT mi.id,
-          CASE WHEN tags.tag = 'Italy' THEN '1Italy' ELSE tags.tag END AS country
+      WITH show_italy AS (
+        SELECT max(CASE WHEN tags.tag = 'Italy' THEN 1 ELSE 0 END) AS has_italy
         FROM metadata_items mi
-        JOIN taggings tgs ON mi.id = tgs.metadata_item_id
-        JOIN tags ON tgs.tag_id = tags.id AND tags.tag_type = 8
+        LEFT JOIN taggings tgs ON mi.id = tgs.metadata_item_id
+        LEFT JOIN tags ON tgs.tag_id = tags.id AND tags.tag_type = 8
         WHERE mi.id = ?
       ),
       is_foreign AS (
-        SELECT 1 AS foreign_flag FROM show_country1 GROUP BY id HAVING min(country) <> '1Italy'
+        SELECT 1 AS foreign_flag FROM show_italy WHERE coalesce(has_italy, 0) = 0
       ),
       ep_base AS (
         SELECT
@@ -1015,7 +1060,10 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
         SELECT DISTINCT metadata_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng')
       ),
       ms AS (
-        SELECT metadata_id FROM fa WHERE metadata_id NOT IN (SELECT metadata_id FROM si)
+        SELECT eb.metadata_id
+        FROM ep_base eb
+        WHERE EXISTS (SELECT 1 FROM is_foreign)
+          AND eb.metadata_id NOT IN (SELECT metadata_id FROM si)
       )
       SELECT
         eb.metadata_id,
@@ -1034,7 +1082,7 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
         CASE WHEN ms.metadata_id IS NOT NULL THEN 'Missing sub' ELSE 'FALSE' END AS check_missingsub,
         CASE WHEN wv.metadata_id IS NOT NULL THEN 1 ELSE 0 END AS wrong_video,
         CASE WHEN ita.metadata_id IS NULL THEN 1 ELSE 0 END AS no_it_audio,
-        CASE WHEN se.metadata_id IS NOT NULL AND sia.metadata_id IS NULL THEN 1 ELSE 0 END AS en_sub_only
+        CASE WHEN EXISTS (SELECT 1 FROM is_foreign) AND se.metadata_id IS NOT NULL AND sia.metadata_id IS NULL THEN 1 ELSE 0 END AS en_sub_only
       FROM ep_base eb
       LEFT JOIN wv ON eb.metadata_id = wv.metadata_id
       LEFT JOIN wt ON eb.metadata_id = wt.metadata_id

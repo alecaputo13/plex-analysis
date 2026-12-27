@@ -581,6 +581,7 @@ export default function App() {
         missing_sub: s.main_missing_sub_eps ?? s.missing_sub_eps,
         en_sub_only: s.main_en_sub_only_eps ?? s.en_sub_only_eps,
         no_it_audio: s.main_no_it_audio_eps ?? s.no_it_audio_eps,
+        missing_orig_lang: s.main_missing_orig_lang_eps ?? s.missing_orig_lang_eps ?? 0,
         missing_lang: s.main_missing_lang_eps ?? s.missing_lang_eps,
         unlabeled: s.main_unlabeled_eps ?? s.unlabeled_eps,
         forced_audio: s.main_forced_audio_eps ?? s.forced_audio_eps ?? 0,
@@ -592,6 +593,7 @@ export default function App() {
       missing_sub: s.missing_sub_eps,
       en_sub_only: s.en_sub_only_eps,
       no_it_audio: s.no_it_audio_eps,
+      missing_orig_lang: s.missing_orig_lang_eps ?? 0,
       missing_lang: s.missing_lang_eps,
       unlabeled: s.unlabeled_eps,
       forced_audio: s.forced_audio_eps ?? 0,
@@ -790,6 +792,7 @@ export default function App() {
       missing_sub: 0,
       en_sub_only: 0,
       no_it_audio: 0,
+      missing_orig_lang: 0,
       missing_lang: 0,
       unlabeled: 0,
       forced_audio: 0,
@@ -803,6 +806,7 @@ export default function App() {
       if (iss.missing_sub > 0) c.missing_sub++;
       if (iss.en_sub_only > 0) c.en_sub_only++;
       if (iss.no_it_audio > 0) c.no_it_audio++;
+      if (iss.missing_orig_lang > 0) c.missing_orig_lang++;
       if (iss.missing_lang > 0) c.missing_lang++;
       if (iss.unlabeled > 0) c.unlabeled++;
       if (iss.forced_audio > 0) c.forced_audio++;
@@ -891,6 +895,7 @@ export default function App() {
       if (tvFilters.has('missing_sub') && iss.missing_sub === 0) return false;
       if (tvFilters.has('en_sub_only') && iss.en_sub_only === 0) return false;
       if (tvFilters.has('no_it_audio') && iss.no_it_audio === 0) return false;
+      if (tvFilters.has('missing_orig_lang') && iss.missing_orig_lang === 0) return false;
       if (tvFilters.has('missing_lang') && iss.missing_lang === 0) return false;
       if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('forced_audio') && iss.forced_audio === 0) return false;
@@ -1432,6 +1437,7 @@ export default function App() {
     { key: 'missing_sub', label: 'No Italian Subtitle', count: tvCounts.missing_sub, icon: <CaptionsOff size={13} /> },
     { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only, icon: <Subtitles size={13} /> },
     { key: 'no_it_audio', label: 'No Italian Audio', count: tvCounts.no_it_audio, icon: <VolumeX size={13} /> },
+    { key: 'missing_orig_lang', label: 'No Original Language', count: tvCounts.missing_orig_lang, icon: <Globe size={13} /> },
     { key: 'missing_lang', label: '< 2 Audio', count: tvCounts.missing_lang, icon: <Volume1 size={13} /> },
     { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled, icon: <Tag size={13} /> },
     { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio, icon: <Volume2 size={13} /> },

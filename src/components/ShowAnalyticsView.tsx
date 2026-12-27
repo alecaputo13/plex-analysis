@@ -582,7 +582,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                       >
                                                   <div style={{ maxWidth: 'min(640px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                     <div className="diagnostic-box">
-                                                      {describeEpisodeIssues(ep, visibleTracks).map((d, i) => (
+                                                      {describeEpisodeIssues(ep, visibleTracks, show).map((d, i) => (
                                                         <div key={i} className={`diagnostic-item ${d.severity}`}>
                                                           <span>{d.severity === 'ok' ? '✓' : '•'}</span>
                                                           <span>{d.text}</span>

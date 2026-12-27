@@ -247,6 +247,23 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${show.no_it_audio_eps} episode${show.no_it_audio_eps > 1 ? 's lack' : ' lacks'} an Italian audio track.`,
     });
   }
+  const missingOrig = show.missing_orig_lang_eps || 0;
+  if (missingOrig > 0) {
+    const countryList = (show.countries || '')
+      .split(',')
+      .map((c) => shortCountryName(c.trim()))
+      .filter(Boolean)
+      .join(', ');
+    items.push({
+      severity: 'error',
+      text: `${missingOrig} episode${missingOrig > 1 ? 's are' : ' is'} missing original language audio${countryList ? ` (${countryList})` : ''}.`,
+    });
+  } else if (show.missing_lang_eps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${show.missing_lang_eps} episode${show.missing_lang_eps > 1 ? 's have' : ' has'} fewer than 2 audio tracks (missing original language).`,
+    });
+  }
   if (show.unlabeled_eps > 0) {
     items.push({
       severity: 'warn',
@@ -313,7 +330,11 @@ export function describeSeasonIssues(season: ShowSeasonAnalytics): { ok: boolean
   };
 }
 
-export function describeEpisodeIssues(ep: EpisodeRow, tracks?: MediaStreamRow[]): DiagnosticItem[] {
+export function describeEpisodeIssues(
+  ep: EpisodeRow,
+  tracks?: MediaStreamRow[],
+  show?: Pick<TvShowRow, 'is_italian' | 'countries' | 'title' | 'original_title'>
+): DiagnosticItem[] {
   const items: DiagnosticItem[] = [];
   const list = tracks && tracks.length > 0 ? tracks : ep.tracks || [];
   if (list.length > 0) {
@@ -325,25 +346,49 @@ export function describeEpisodeIssues(ep: EpisodeRow, tracks?: MediaStreamRow[])
     }
   }
 
+  const audioLangs = list
+    .filter((t) => t.track_type === 'audio' && t.language)
+    .map((t) => t.language as string)
+    .join(',');
+  const missingOrig =
+    show && show.is_italian !== 1
+      ? isMissingOriginalAudio(show.countries, audioLangs, show.title, show.original_title)
+      : false;
+
   if (ep.no_it_audio) {
     items.push({ severity: 'error', text: 'No Italian audio track found (only original/foreign audio present).' });
+  } else if (missingOrig) {
+    const countryList = (show?.countries || '')
+      .split(',')
+      .map((c) => shortCountryName(c.trim()))
+      .filter(Boolean)
+      .join(', ');
+    items.push({
+      severity: 'error',
+      text: `Missing original language: audio tracks (${audioLangs}) do not match origin countries (${countryList}).`,
+    });
   } else if (ep.check_missinglang === 'Missing lang') {
-    items.push({ severity: 'warn', text: 'Foreign episode has Italian audio only (missing original language track).' });
+    items.push({ severity: 'error', text: 'Foreign episode has Italian audio only (missing original language track).' });
   }
 
-  const hasAnySub = list.some((t) => t.track_type === 'subtitle');
-  if (list.length > 0 && !hasAnySub) {
-    items.push({ severity: 'warn', text: 'No subtitle tracks present at all.' });
-  } else if (ep.en_sub_only) {
-    items.push({ severity: 'warn', text: 'English subtitles are present, but no Italian subtitle track was found.' });
-  } else if (ep.check_missingsub === 'Missing sub') {
-    items.push({ severity: 'error', text: 'Has foreign audio but no Italian subtitle track.' });
+  const isItalianShow = show?.is_italian === 1;
+  if (!isItalianShow) {
+    const hasAnySub = list.some((t) => t.track_type === 'subtitle');
+    if (list.length > 0 && !hasAnySub) {
+      items.push({ severity: 'error', text: 'No subtitle tracks present at all (missing Italian subtitle).' });
+    } else if (ep.en_sub_only) {
+      items.push({ severity: 'error', text: 'Missing Italian subtitle track (English-only subtitles present).' });
+    } else if (ep.check_missingsub === 'Missing sub') {
+      items.push({ severity: 'error', text: 'Has foreign audio but no Italian subtitle track.' });
+    }
   }
 
   if (items.length === 0) {
     items.push({
       severity: 'ok',
-      text: 'All checks passed — 1 video stream, valid audio & Italian subtitles.',
+      text: isItalianShow
+        ? 'All checks passed — Italian show with 1 video stream and Italian audio (subtitles optional).'
+        : 'All checks passed — 1 video stream, valid audio & Italian subtitles.',
     });
   }
   return items;
