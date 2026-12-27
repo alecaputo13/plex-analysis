@@ -166,22 +166,9 @@ const COUNTRY_LANGUAGES: Record<string, string[]> = {
   lithuania: ['lt', 'lit'],
 };
 
-const ENGLISH_ONLY_COUNTRIES = new Set([
-  'united states of america',
-  'united states',
-  'usa',
-  'united kingdom',
-  'uk',
-  'australia',
-  'new zealand',
-  'ireland',
-]);
-
 /**
- * Returns true if a movie has known origin countries and audio language tags,
+ * Returns true if a movie/show has known origin countries and audio language tags,
  * yet NONE of its audio tracks match any language spoken in its origin countries.
- * If original_title differs from title and non-English countries are listed,
- * minor UK/USA co-production tags won't let English pass as the original language.
  */
 const LANG_CODE_NAMES: Record<string, string> = {
   en: 'English',
@@ -232,8 +219,8 @@ const LANG_CODE_NAMES: Record<string, string> = {
  */
 export function getExpectedLanguageNames(
   countriesStr: string | null | undefined,
-  title?: string | null,
-  originalTitle?: string | null
+  _title?: string | null,
+  _originalTitle?: string | null
 ): string {
   if (!countriesStr) return '';
   const countries = countriesStr
@@ -242,15 +229,8 @@ export function getExpectedLanguageNames(
     .filter(Boolean);
   if (countries.length === 0) return '';
 
-  const hasNonEnglishOrigTitle =
-    Boolean(originalTitle && title) &&
-    originalTitle!.trim().toLowerCase() !== title!.trim().toLowerCase();
-  const nonEnglishCountries = countries.filter((c) => !ENGLISH_ONLY_COUNTRIES.has(c));
-  const effectiveCountries =
-    hasNonEnglishOrigTitle && nonEnglishCountries.length > 0 ? nonEnglishCountries : countries;
-
   const names = new Set<string>();
-  for (const c of effectiveCountries) {
+  for (const c of countries) {
     const primaryCode = COUNTRY_LANGUAGES[c]?.[0];
     if (primaryCode && LANG_CODE_NAMES[primaryCode]) {
       names.add(LANG_CODE_NAMES[primaryCode]);
@@ -262,8 +242,8 @@ export function getExpectedLanguageNames(
 export function isMissingOriginalAudio(
   countriesStr: string | null | undefined,
   audioLangsStr: string | null | undefined,
-  title?: string | null,
-  originalTitle?: string | null
+  _title?: string | null,
+  _originalTitle?: string | null
 ): boolean {
   if (!countriesStr || !audioLangsStr) return false;
   const countries = countriesStr
@@ -276,15 +256,8 @@ export function isMissingOriginalAudio(
     .filter(Boolean);
   if (countries.length === 0 || audioLangs.length === 0) return false;
 
-  const hasNonEnglishOrigTitle =
-    Boolean(originalTitle && title) &&
-    originalTitle!.trim().toLowerCase() !== title!.trim().toLowerCase();
-  const nonEnglishCountries = countries.filter((c) => !ENGLISH_ONLY_COUNTRIES.has(c));
-  const effectiveCountries =
-    hasNonEnglishOrigTitle && nonEnglishCountries.length > 0 ? nonEnglishCountries : countries;
-
   const expected = new Set<string>();
-  for (const c of effectiveCountries) {
+  for (const c of countries) {
     const langs = COUNTRY_LANGUAGES[c];
     if (!langs) {
       // Unknown country — don't falsely flag
