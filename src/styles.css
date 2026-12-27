@@ -3910,8 +3910,15 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   view-transition-name: nav-rail;
 }
 
-.m3-main {
-  view-transition-name: main-content;
+/* Alternate view-transition-name on .m3-main-stage (main-a <-> main-b) so:
+   1. .m3-main's scrollbar and .m3-app-shell's radial gradient stay inside root (never animated)
+   2. Outgoing & incoming stages stay locked at their exact scroll positions (zero scroll-up jump) */
+.m3-main-stage {
+  view-transition-name: main-a;
+}
+
+html[data-vt-phase='b'] .m3-main-stage {
+  view-transition-name: main-b;
 }
 
 .req-fab-dock {
@@ -4003,37 +4010,44 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   }
 }
 
-/* Keep the app background gradient completely stationary during all view transitions */
+/* Keep the app background gradient and .m3-main scrollbar completely stationary */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
 }
 
-::view-transition-old(main-content) {
+::view-transition-old(main-a),
+::view-transition-old(main-b) {
   animation: m3-fade-through-out 95ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-::view-transition-new(main-content) {
+::view-transition-new(main-a),
+::view-transition-new(main-b) {
+  transform-origin: 50% 35vh;
   animation:
     m3-fade-through-in-opacity var(--md-sys-motion-spring-slow-effects-duration) var(--md-sys-motion-spring-slow-effects) both,
     m3-fade-through-in-scale var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial) both;
 }
 
-html:active-view-transition-type(forward)::view-transition-old(main-content) {
+html:active-view-transition-type(forward)::view-transition-old(main-a),
+html:active-view-transition-type(forward)::view-transition-old(main-b) {
   animation: m3-shared-x-out-left 115ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-html:active-view-transition-type(forward)::view-transition-new(main-content) {
+html:active-view-transition-type(forward)::view-transition-new(main-a),
+html:active-view-transition-type(forward)::view-transition-new(main-b) {
   animation:
     m3-shared-x-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both,
     m3-shared-x-in-right-pos var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial) both;
 }
 
-html:active-view-transition-type(backward)::view-transition-old(main-content) {
+html:active-view-transition-type(backward)::view-transition-old(main-a),
+html:active-view-transition-type(backward)::view-transition-old(main-b) {
   animation: m3-shared-x-out-right 115ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-html:active-view-transition-type(backward)::view-transition-new(main-content) {
+html:active-view-transition-type(backward)::view-transition-new(main-a),
+html:active-view-transition-type(backward)::view-transition-new(main-b) {
   animation:
     m3-shared-x-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both,
     m3-shared-x-in-left-pos var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial) both;
@@ -4142,11 +4156,13 @@ html:active-view-transition-type(show-expand)::view-transition-new(show-card) {
   animation: vt-crossfade-in 190ms ease-out both;
 }
 
-html:active-view-transition-type(show-expand)::view-transition-old(main-content) {
+html:active-view-transition-type(show-expand)::view-transition-old(main-a),
+html:active-view-transition-type(show-expand)::view-transition-old(main-b) {
   animation: vt-crossfade-out 180ms ease-out both;
 }
 
-html:active-view-transition-type(show-expand)::view-transition-new(main-content) {
+html:active-view-transition-type(show-expand)::view-transition-new(main-a),
+html:active-view-transition-type(show-expand)::view-transition-new(main-b) {
   animation: none;
 }
 
@@ -4167,11 +4183,13 @@ html:active-view-transition-type(show-collapse)::view-transition-new(show-card) 
   animation: vt-crossfade-in 170ms ease-out 60ms both;
 }
 
-html:active-view-transition-type(show-collapse)::view-transition-old(main-content) {
+html:active-view-transition-type(show-collapse)::view-transition-old(main-a),
+html:active-view-transition-type(show-collapse)::view-transition-old(main-b) {
   animation: vt-crossfade-out 160ms ease-out both;
 }
 
-html:active-view-transition-type(show-collapse)::view-transition-new(main-content) {
+html:active-view-transition-type(show-collapse)::view-transition-new(main-a),
+html:active-view-transition-type(show-collapse)::view-transition-new(main-b) {
   animation: none;
 }
 
@@ -4209,7 +4227,7 @@ html:active-view-transition-type(show-collapse)::view-transition-new(main-conten
 /* Live search / filter / sort group transitions (M3 Spatial layout + Effects fade).
    Disable root/chrome snapshots during filtering so filter chips & text stay crisp live DOM. */
 html.vt-filtering,
-html.vt-filtering .m3-main,
+html.vt-filtering .m3-main-stage,
 html.vt-filtering .m3-nav-rail,
 html.vt-filtering .req-fab-dock,
 html.vt-filtering .notif-wrap {

@@ -20,20 +20,30 @@ function animationsAllowed(): boolean {
   return true;
 }
 
+let vtPhase: 'a' | 'b' = 'a';
+
+function flipVtPhase(): void {
+  vtPhase = vtPhase === 'a' ? 'b' : 'a';
+  document.documentElement.dataset.vtPhase = vtPhase;
+}
+
 export function runViewTransition(update: () => void, type: ViewTransitionKind = 'tab'): void {
   const doc = document as DocWithVT;
   if (animationsAllowed() && typeof doc.startViewTransition === 'function') {
+    if (!document.documentElement.dataset.vtPhase) {
+      document.documentElement.dataset.vtPhase = vtPhase;
+    }
+    const doUpdate = () => {
+      flipVtPhase();
+      flushSync(update);
+    };
     try {
       doc.startViewTransition({
-        update: () => {
-          flushSync(update);
-        },
+        update: doUpdate,
         types: [type],
       });
     } catch {
-      doc.startViewTransition(() => {
-        flushSync(update);
-      });
+      doc.startViewTransition(doUpdate);
     }
   } else {
     update();
@@ -98,22 +108,25 @@ export function runShowMorphTransition(
   }
 
   const root = document.documentElement;
+  if (!root.dataset.vtPhase) {
+    root.dataset.vtPhase = vtPhase;
+  }
   root.classList.add('vt-show-morph');
   flushSync(prepare);
 
   const vtType: ViewTransitionKind = direction === 'expand' ? 'show-expand' : 'show-collapse';
+  const doUpdate = () => {
+    flipVtPhase();
+    flushSync(update);
+  };
   let vt: ViewTransitionLike;
   try {
     vt = doc.startViewTransition({
-      update: () => {
-        flushSync(update);
-      },
+      update: doUpdate,
       types: [vtType],
     });
   } catch {
-    vt = doc.startViewTransition(() => {
-      flushSync(update);
-    });
+    vt = doc.startViewTransition(doUpdate);
   }
 
   activeShowMorphTransition = vt;
