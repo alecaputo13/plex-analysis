@@ -149,16 +149,16 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
 
   if (!movie.is_italian) {
     if (movie.no_subs) {
-      items.push({ severity: 'warn', text: 'No subtitle tracks present at all.' });
+      items.push({ severity: 'error', text: 'No subtitles present.' });
     } else if (movie.en_sub_only) {
       items.push({
         severity: 'warn',
-        text: 'English subtitles are present, but no Italian subtitle track was found.',
+        text: 'English-only subtitles (no Italian).',
       });
     } else if (movie.check_missingsub === 'Missing sub') {
       items.push({
         severity: 'error',
-        text: 'Has foreign audio but no Italian subtitle track.',
+        text: 'Has foreign audio but no Italian subtitle.',
       });
     }
   }
@@ -226,21 +226,14 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       text: `${epCount(show.wrong_tracks_eps, 'have', 'has')} duplicate audio or subtitle tracks.`,
     });
   }
-  if (show.missing_sub_eps > 0 && show.en_sub_only_eps > 0) {
-    const enNote =
-      show.missing_sub_eps === show.en_sub_only_eps
-        ? 'English-only'
-        : `${show.en_sub_only_eps} English-only`;
+  const noSubEps = Math.max(0, show.missing_sub_eps - show.en_sub_only_eps);
+  if (noSubEps > 0) {
     items.push({
       severity: 'error',
-      text: `${epCount(show.missing_sub_eps, 'are', 'is')} missing Italian subtitles (${enNote}).`,
+      text: `${epCount(noSubEps, 'have', 'has')} no subtitles.`,
     });
-  } else if (show.missing_sub_eps > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(show.missing_sub_eps, 'are', 'is')} missing Italian subtitles.`,
-    });
-  } else if (show.en_sub_only_eps > 0) {
+  }
+  if (show.en_sub_only_eps > 0) {
     items.push({
       severity: 'warn',
       text: `${epCount(show.en_sub_only_eps, 'have', 'has')} English-only subtitles (no Italian).`,
@@ -319,7 +312,7 @@ export function describeSeasonDiagnostics(
 
   let wrongVideo = 0;
   let wrongTracks = 0;
-  let missingSub = 0;
+  let noSub = 0;
   let enSubOnly = 0;
   let noItAudio = 0;
   let missingOrigLang = 0;
@@ -337,8 +330,14 @@ export function describeSeasonDiagnostics(
         tracks.length > 0
           ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
           : ep.check_missingsub === 'FALSE';
-      if (!hasItaSub) missingSub++;
-      if (ep.en_sub_only) enSubOnly++;
+      if (!hasItaSub) {
+        const hasEnSub =
+          tracks.length > 0
+            ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng'))
+            : Boolean(ep.en_sub_only);
+        if (hasEnSub) enSubOnly++;
+        else noSub++;
+      }
 
       const audioLangs = tracks
         .filter((t) => t.track_type === 'audio' && t.language)
@@ -370,18 +369,13 @@ export function describeSeasonDiagnostics(
       text: `${epCount(wrongTracks, 'have', 'has')} duplicate audio or subtitle tracks.`,
     });
   }
-  if (missingSub > 0 && enSubOnly > 0) {
-    const enNote = missingSub === enSubOnly ? 'English-only' : `${enSubOnly} English-only`;
+  if (noSub > 0) {
     items.push({
       severity: 'error',
-      text: `${epCount(missingSub, 'are', 'is')} missing Italian subtitles (${enNote}).`,
+      text: `${epCount(noSub, 'have', 'has')} no subtitles.`,
     });
-  } else if (missingSub > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(missingSub, 'are', 'is')} missing Italian subtitles.`,
-    });
-  } else if (enSubOnly > 0) {
+  }
+  if (enSubOnly > 0) {
     items.push({
       severity: 'warn',
       text: `${epCount(enSubOnly, 'have', 'has')} English-only subtitles (no Italian).`,
@@ -512,11 +506,11 @@ export function describeEpisodeIssues(
   if (!isItalianShow) {
     const hasAnySub = list.some((t) => t.track_type === 'subtitle');
     if (list.length > 0 && !hasAnySub) {
-      items.push({ severity: 'error', text: 'No subtitle tracks present at all (missing Italian subtitle).' });
+      items.push({ severity: 'error', text: 'No subtitles present.' });
     } else if (ep.en_sub_only) {
-      items.push({ severity: 'error', text: 'Missing Italian subtitle track (English-only subtitles present).' });
+      items.push({ severity: 'warn', text: 'English-only subtitles (no Italian).' });
     } else if (ep.check_missingsub === 'Missing sub') {
-      items.push({ severity: 'error', text: 'Has foreign audio but no Italian subtitle track.' });
+      items.push({ severity: 'error', text: 'No Italian subtitle.' });
     }
   }
 
