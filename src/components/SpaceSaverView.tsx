@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, Film, HardDriveDownload, Search, Sparkles, Tv, X } from 'lucide-react';
+import { Check, ExternalLink, Film, Flame, Gauge, HardDrive, HardDriveDownload, Percent, Search, Sparkles, Tv, X } from 'lucide-react';
 import { H264TvCandidate, MovieRow, SortDirection, TvShowRow } from '../types';
 import { ColumnDef, VirtualTable } from './VirtualTable';
 import { RollingNumber } from './RollingNumber';
@@ -383,12 +383,12 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
         </div>
 
         <button data-flip-key="h-top" type="button" className={`m3-chip ${onlyTopPicks ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyTopPicks((v) => !v))}>
-          <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
+          <span className="m3-chip-icon" aria-hidden="true">{onlyTopPicks ? <Check size={13} /> : <Flame size={13} />}</span>
           Top Picks Only
         </button>
 
         <button data-flip-key="h-heavy" type="button" className={`m3-chip ${onlyHeavyEps ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHeavyEps((v) => !v))}>
-          <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
+          <span className="m3-chip-icon" aria-hidden="true">{onlyHeavyEps ? <Check size={13} /> : <HardDrive size={13} />}</span>
           <span key={`heavy-${tab}`} className={tabSwitched ? 'h265-label-swap' : undefined}>
             {tab === 'tv' ? 'Heavy Eps (≥2.5 GB/ep)' : 'Large Films (≥12 GB)'}
           </span>
@@ -402,14 +402,14 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
               className={`m3-chip ${onlyAllH264 ? 'selected' : ''}`}
               onClick={() => runFilterTransition(() => setOnlyAllH264((v) => !v))}
             >
-              <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
+              <span className="m3-chip-icon" aria-hidden="true">{onlyAllH264 ? <Check size={13} /> : <Percent size={13} />}</span>
               100% H264
             </button>
           </span>
         </span>
 
         <button data-flip-key="h-br" type="button" className={`m3-chip ${onlyHighBitrate ? 'selected' : ''}`} onClick={() => runFilterTransition(() => setOnlyHighBitrate((v) => !v))}>
-          <span className="m3-chip-check" aria-hidden="true"><Check size={14} /></span>
+          <span className="m3-chip-icon" aria-hidden="true">{onlyHighBitrate ? <Check size={13} /> : <Gauge size={13} />}</span>
           <span key={`br-${tab}`} className={tabSwitched ? 'h265-label-swap' : undefined}>
             {tab === 'tv' ? 'High Bitrate (≥8 Mbps)' : 'High Bitrate (≥10 Mbps)'}
           </span>

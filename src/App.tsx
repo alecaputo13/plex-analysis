@@ -1,19 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CalendarX,
+  CaptionsOff,
   Check,
   Clock,
   ExternalLink,
+  FileWarning,
   Film,
+  FolderX,
+  Globe,
   HardDrive,
   Inbox,
+  Layers,
   Library,
   ListVideo,
   MessageSquare,
+  MessageSquareOff,
   Search,
   Settings,
   Sparkles,
+  Subtitles,
+  Tag,
   Timer,
   Tv,
+  VideoOff,
+  Volume1,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -1386,35 +1399,48 @@ export default function App() {
     );
   }
 
-  const movieChipDefs: { key: MovieFilterKey; label: string; count: number }[] = [
-    { key: 'wrong_video', label: '≠1 Video', count: movieCounts.wrong_video },
-    { key: 'wrong_tracks', label: 'Wrong Tracks', count: movieCounts.wrong_tracks },
-    { key: 'missing_sub', label: 'No Italian Subtitle', count: movieCounts.missing_sub },
-    { key: 'en_sub_only', label: 'English Subtitle Only', count: movieCounts.en_sub_only },
-    { key: 'no_subs', label: 'No Subtitles', count: movieCounts.no_subs },
-    { key: 'no_it_audio', label: 'No Italian Audio', count: movieCounts.no_it_audio },
-    { key: 'missing_orig_lang', label: 'No Original Language', count: movieCounts.missing_orig_lang },
-    { key: 'missing_lang', label: '< 2 Audio', count: movieCounts.missing_lang },
-    { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled },
-    { key: 'forced_audio', label: 'Forced Audio', count: movieCounts.forced_audio },
-    { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title },
-    { key: 'wrong_year', label: 'Wrong Year', count: movieCounts.wrong_year },
-    { key: 'wrong_collection', label: 'Wrong Collection', count: movieCounts.wrong_collection },
-    { key: 'italian', label: 'Italian', count: movieCounts.italian },
-    { key: 'has_notes', label: 'Has Notes', count: movieCounts.has_notes },
+  const movieChipDefs: { key: MovieFilterKey; label: string; count: number; icon: React.ReactNode }[] = [
+    { key: 'wrong_video', label: '≠1 Video', count: movieCounts.wrong_video, icon: <VideoOff size={13} /> },
+    { key: 'wrong_tracks', label: 'Wrong Tracks', count: movieCounts.wrong_tracks, icon: <Layers size={13} /> },
+    { key: 'missing_sub', label: 'No Italian Subtitle', count: movieCounts.missing_sub, icon: <CaptionsOff size={13} /> },
+    { key: 'en_sub_only', label: 'English Subtitle Only', count: movieCounts.en_sub_only, icon: <Subtitles size={13} /> },
+    { key: 'no_subs', label: 'No Subtitles', count: movieCounts.no_subs, icon: <MessageSquareOff size={13} /> },
+    { key: 'no_it_audio', label: 'No Italian Audio', count: movieCounts.no_it_audio, icon: <VolumeX size={13} /> },
+    { key: 'missing_orig_lang', label: 'No Original Language', count: movieCounts.missing_orig_lang, icon: <Globe size={13} /> },
+    { key: 'missing_lang', label: '< 2 Audio', count: movieCounts.missing_lang, icon: <Volume1 size={13} /> },
+    { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled, icon: <Tag size={13} /> },
+    { key: 'forced_audio', label: 'Forced Audio', count: movieCounts.forced_audio, icon: <Volume2 size={13} /> },
+    { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title, icon: <FileWarning size={13} /> },
+    { key: 'wrong_year', label: 'Wrong Year', count: movieCounts.wrong_year, icon: <CalendarX size={13} /> },
+    { key: 'wrong_collection', label: 'Wrong Collection', count: movieCounts.wrong_collection, icon: <FolderX size={13} /> },
+    {
+      key: 'italian',
+      label: 'Italian',
+      count: movieCounts.italian,
+      icon: (
+        <img
+          src={getFlagUrl('it')}
+          alt="IT"
+          width={14}
+          height={10}
+          style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
+        />
+      ),
+    },
+    { key: 'has_notes', label: 'Has Notes', count: movieCounts.has_notes, icon: <MessageSquare size={13} /> },
   ];
 
-  const tvChipDefs: { key: TvFilterKey; label: string; count: number }[] = [
-    { key: 'wrong_video', label: '≠1 Video', count: tvCounts.wrong_video },
-    { key: 'wrong_tracks', label: 'Wrong Tracks', count: tvCounts.wrong_tracks },
-    { key: 'missing_sub', label: 'No Italian Subtitle', count: tvCounts.missing_sub },
-    { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only },
-    { key: 'no_it_audio', label: 'No Italian Audio', count: tvCounts.no_it_audio },
-    { key: 'missing_lang', label: '< 2 Audio', count: tvCounts.missing_lang },
-    { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled },
-    { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio },
-    { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title },
-    { key: 'has_notes', label: 'Has Notes', count: tvCounts.has_notes },
+  const tvChipDefs: { key: TvFilterKey; label: string; count: number; icon: React.ReactNode }[] = [
+    { key: 'wrong_video', label: '≠1 Video', count: tvCounts.wrong_video, icon: <VideoOff size={13} /> },
+    { key: 'wrong_tracks', label: 'Wrong Tracks', count: tvCounts.wrong_tracks, icon: <Layers size={13} /> },
+    { key: 'missing_sub', label: 'No Italian Subtitle', count: tvCounts.missing_sub, icon: <CaptionsOff size={13} /> },
+    { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only, icon: <Subtitles size={13} /> },
+    { key: 'no_it_audio', label: 'No Italian Audio', count: tvCounts.no_it_audio, icon: <VolumeX size={13} /> },
+    { key: 'missing_lang', label: '< 2 Audio', count: tvCounts.missing_lang, icon: <Volume1 size={13} /> },
+    { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled, icon: <Tag size={13} /> },
+    { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio, icon: <Volume2 size={13} /> },
+    { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title, icon: <FileWarning size={13} /> },
+    { key: 'has_notes', label: 'Has Notes', count: tvCounts.has_notes, icon: <MessageSquare size={13} /> },
   ];
 
   return (
@@ -1755,18 +1781,9 @@ export default function App() {
                         className={`m3-chip ${active ? 'selected' : ''}`}
                         onClick={() => toggleMovieFilter(chip.key)}
                       >
-                        <span className="m3-chip-check" aria-hidden="true">
-                          <Check size={14} />
+                        <span className="m3-chip-icon" aria-hidden="true">
+                          {active ? <Check size={13} /> : chip.icon}
                         </span>
-                        {chip.key === 'italian' && (
-                          <img
-                            src={getFlagUrl('it')}
-                            alt="IT"
-                            width={15}
-                            height={11}
-                            style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
-                          />
-                        )}
                         <span>{chip.label}</span>
                         <span className="m3-chip-count">{chip.count.toLocaleString()}</span>
                       </button>
@@ -1782,8 +1799,8 @@ export default function App() {
                         className={`m3-chip ${active ? 'selected' : ''}`}
                         onClick={() => toggleTvFilter(chip.key)}
                       >
-                        <span className="m3-chip-check" aria-hidden="true">
-                          <Check size={14} />
+                        <span className="m3-chip-icon" aria-hidden="true">
+                          {active ? <Check size={13} /> : chip.icon}
                         </span>
                         <span>{chip.label}</span>
                         <span className="m3-chip-count">{chip.count.toLocaleString()}</span>
