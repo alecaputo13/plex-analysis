@@ -3910,22 +3910,13 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   view-transition-name: nav-rail;
 }
 
-/* Transition only the inner page stage so .m3-main's scrollbar stays completely stationary */
-.m3-main-stage {
-  view-transition-name: main-content;
-}
-
 .req-fab-dock {
   view-transition-name: req-fab-dock;
 }
 
-/* Pin persistent chrome (notification bell & search bar) across pages so they don't fade/slide */
+/* Pin only the notification bell across pages so it stays stationary */
 .notif-wrap {
   view-transition-name: notif-bell;
-}
-
-.m3-search-bar {
-  view-transition-name: page-search-bar;
 }
 
 /* M3 Fade Through (Top-level destination switch):
@@ -4008,18 +3999,14 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   }
 }
 
-::view-transition-old(main-content) {
+::view-transition-old(root) {
   animation: m3-fade-through-out 95ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-::view-transition-new(main-content) {
+::view-transition-new(root) {
   animation:
     m3-fade-through-in-opacity var(--md-sys-motion-spring-slow-effects-duration) var(--md-sys-motion-spring-slow-effects) both,
     m3-fade-through-in-scale var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial) both;
-}
-
-html.vt-slide .m3-main-stage {
-  view-transition-name: none !important;
 }
 
 html:active-view-transition-type(forward)::view-transition-old(root) {
@@ -4043,10 +4030,6 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 
 /* M3 Container Transform: TV Show Row <-> Full-Screen Show Detail */
-html.vt-show-morph .m3-main-stage {
-  view-transition-name: none !important;
-}
-
 html.vt-show-morph .show-analytics-view,
 html.vt-show-morph tr.vt-show-target {
   view-transition-name: show-card;
@@ -4194,8 +4177,7 @@ html:active-view-transition-type(show-collapse)::view-transition-new(root) {
   animation-timing-function: var(--md-sys-motion-spring-fast-effects);
 }
 
-::view-transition-group(notif-bell),
-::view-transition-group(page-search-bar) {
+::view-transition-group(notif-bell) {
   animation-duration: var(--md-sys-motion-spring-fast-effects-duration);
   animation-timing-function: var(--md-sys-motion-spring-fast-effects);
   z-index: 30;
@@ -4206,24 +4188,20 @@ html:active-view-transition-type(show-collapse)::view-transition-new(root) {
   animation: none;
 }
 
-::view-transition-old(notif-bell):only-child,
-::view-transition-old(page-search-bar):only-child {
+::view-transition-old(notif-bell):only-child {
   animation: m3-fade-through-out 95ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-::view-transition-new(notif-bell):only-child,
-::view-transition-new(page-search-bar):only-child {
+::view-transition-new(notif-bell):only-child {
   animation: m3-fade-through-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both;
 }
 
 /* Live search / filter / sort group transitions (M3 Spatial layout + Effects fade).
    Disable root/chrome snapshots during filtering so filter chips & text stay crisp live DOM. */
 html.vt-filtering,
-html.vt-filtering .m3-main-stage,
 html.vt-filtering .m3-nav-rail,
 html.vt-filtering .req-fab-dock,
-html.vt-filtering .notif-wrap,
-html.vt-filtering .m3-search-bar {
+html.vt-filtering .notif-wrap {
   view-transition-name: none !important;
 }
 
