@@ -3335,7 +3335,7 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 }
 
 .diagnostic-item.warn {
-  color: var(--md-sys-color-primary);
+  color: var(--status-dot-amber);
 }
 
 .diagnostic-item.ok {

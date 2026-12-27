@@ -126,7 +126,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
 
   if (movie.no_it_audio) {
     items.push({
-      severity: 'warn',
+      severity: 'error',
       text: 'No Italian audio track found (only original/foreign audio present).',
     });
   } else if (missingOrig) {
@@ -243,7 +243,7 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   }
   if (show.no_it_audio_eps > 0) {
     items.push({
-      severity: 'warn',
+      severity: 'error',
       text: `${show.no_it_audio_eps} episode${show.no_it_audio_eps > 1 ? 's lack' : ' lacks'} an Italian audio track.`,
     });
   }
@@ -326,7 +326,7 @@ export function describeEpisodeIssues(ep: EpisodeRow, tracks?: MediaStreamRow[])
   }
 
   if (ep.no_it_audio) {
-    items.push({ severity: 'warn', text: 'No Italian audio track found (only original/foreign audio present).' });
+    items.push({ severity: 'error', text: 'No Italian audio track found (only original/foreign audio present).' });
   } else if (ep.check_missinglang === 'Missing lang') {
     items.push({ severity: 'warn', text: 'Foreign episode has Italian audio only (missing original language track).' });
   }
