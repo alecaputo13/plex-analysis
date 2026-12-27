@@ -232,9 +232,9 @@ export default function App() {
   const [movieFilters, setMovieFilters] = useState<Set<MovieFilterKey>>(new Set());
   const [tvFilters, setTvFilters] = useState<Set<TvFilterKey>>(new Set());
 
-  const [movieSortKey, setMovieSortKey] = useState<string>('title');
-  const [movieSortDir, setMovieSortDir] = useState<SortDirection>('asc');
-  const [tvSortKey, setTvSortKey] = useState<string>('size_gb');
+  const [movieSortKey, setMovieSortKey] = useState<string>('added_at');
+  const [movieSortDir, setMovieSortDir] = useState<SortDirection>('desc');
+  const [tvSortKey, setTvSortKey] = useState<string>('added_at');
   const [tvSortDir, setTvSortDir] = useState<SortDirection>('desc');
 
   // Inline track inspector (always shows all tracks; video language never triggers alerts)
