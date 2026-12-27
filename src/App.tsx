@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarX,
   CaptionsOff,
@@ -200,6 +200,9 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 export default function App() {
   const isMobile = useIsMobile();
   const mainRef = useRef<HTMLElement>(null);
+  const tvMainScrollTopRef = useRef(0);
+  const tvTableScrollTopRef = useRef(0);
+  const restoreTvScrollRef = useRef(false);
   const [page, setPage] = useState<PageType>('movies');
   const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
   const [meta, setMeta] = useState<DbMeta | null>(null);
@@ -667,6 +670,9 @@ export default function App() {
       return;
     }
     runViewTransition(() => {
+      restoreTvScrollRef.current = false;
+      tvMainScrollTopRef.current = 0;
+      tvTableScrollTopRef.current = 0;
       setReturnToRequestId(null);
       setReturnToPage(null);
       setPage(next);
@@ -679,8 +685,13 @@ export default function App() {
     });
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focusedRequestId) return;
+    if (restoreTvScrollRef.current && page === 'tv' && !activeShow) {
+      restoreTvScrollRef.current = false;
+      if (mainRef.current) mainRef.current.scrollTop = tvMainScrollTopRef.current;
+      return;
+    }
     if (mainRef.current) mainRef.current.scrollTop = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, activeShow]);
@@ -1672,6 +1683,7 @@ export default function App() {
                   setActiveShow(null);
                   setPage(dest);
                 } else {
+                  restoreTvScrollRef.current = true;
                   setActiveShow(null);
                 }
               }, 'backward');
@@ -1845,6 +1857,7 @@ export default function App() {
             {/* Main Data Table */}
             {page === 'movies' ? (
               <VirtualTable
+                key="movies-table"
                 rows={filteredMovies}
                 columns={movieColumns}
                 rowKey={(m) => `${m.metadata_id}-${m.file}`}
@@ -1874,13 +1887,21 @@ export default function App() {
               />
             ) : (
               <VirtualTable
+                key="tv-table"
                 rows={filteredTvShows}
                 columns={tvShowColumns}
                 rowKey={(s) => s.metadata_id}
                 sortKey={tvSortKey}
                 sortDir={tvSortDir}
                 onSort={handleTvSort}
-                onRowClick={(s) => runViewTransition(() => setActiveShow(s), 'forward')}
+                initialScrollTop={tvTableScrollTopRef.current}
+                onScrollTopChange={(top) => {
+                  tvTableScrollTopRef.current = top;
+                }}
+                onRowClick={(s) => {
+                  tvMainScrollTopRef.current = mainRef.current?.scrollTop ?? 0;
+                  runViewTransition(() => setActiveShow(s), 'forward');
+                }}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { SortDirection } from '../types';
 import { toVtRowName } from '../utils/transitions';
 
@@ -23,6 +23,8 @@ interface VirtualTableProps<T> {
   renderExpandedRow?: (row: T) => React.ReactNode;
   footerLegend?: React.ReactNode;
   emptyMessage?: string;
+  initialScrollTop?: number;
+  onScrollTopChange?: (scrollTop: number) => void;
 }
 
 const ROW_HEIGHT = 36;
@@ -41,10 +43,12 @@ export function VirtualTable<T>({
   renderExpandedRow,
   footerLegend,
   emptyMessage = 'No items match the current filters.',
+  initialScrollTop = 0,
+  onScrollTopChange,
 }: VirtualTableProps<T>) {
   const headerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [scrollTop, setScrollTop] = useState(0);
+  const [scrollTop, setScrollTop] = useState(initialScrollTop);
   const [viewportH, setViewportH] = useState(600);
   const [scrollbarW, setScrollbarW] = useState(0);
   const [renderedExpandedKey, setRenderedExpandedKey] = useState<string | number | null>(expandedRowKey ?? null);
@@ -83,12 +87,21 @@ export function VirtualTable<T>({
     return () => ro.disconnect();
   }, [rows.length]);
 
+  useLayoutEffect(() => {
+    if (scrollRef.current && initialScrollTop > 0) {
+      scrollRef.current.scrollTop = initialScrollTop;
+    }
+    // Restore saved scroll position synchronously on mount only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (scrollRef.current && scrollRef.current.scrollTop > rows.length * ROW_HEIGHT) {
       scrollRef.current.scrollTop = 0;
       setScrollTop(0);
+      onScrollTopChange?.(0);
     }
-  }, [rows.length]);
+  }, [rows.length, onScrollTopChange]);
 
   const startIdx = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
   const visibleCount = Math.ceil(viewportH / ROW_HEIGHT) + OVERSCAN * 2;
@@ -148,7 +161,9 @@ export function VirtualTable<T>({
         className="table-scroll"
         ref={scrollRef}
         onScroll={(e) => {
-          setScrollTop(e.currentTarget.scrollTop);
+          const nextTop = e.currentTarget.scrollTop;
+          setScrollTop(nextTop);
+          onScrollTopChange?.(nextTop);
           if (headerRef.current) {
             headerRef.current.scrollLeft = e.currentTarget.scrollLeft;
           }
