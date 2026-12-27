@@ -564,9 +564,16 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                         const epOpen = expandedEpId === ep.metadata_id;
                                         const epRendered = renderedEpId === ep.metadata_id;
                                         const epClosing = epRendered && !epOpen;
-                                        const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epTracks;
+                                        const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epOpen ? epTracks : [];
                                         const hasTracksData = Boolean(ep.tracks && ep.tracks.length > 0);
                                         const hasAnySub = visibleTracks.some((t) => t.track_type === 'subtitle');
+                                        const epDiagnostics = describeEpisodeIssues(ep, visibleTracks, show);
+                                        const hasEpError = epDiagnostics.some((d) => d.severity === 'error');
+                                        const hasEpWarn = !hasEpError && epDiagnostics.some((d) => d.severity === 'warn');
+                                        const epIssueTooltip = epDiagnostics
+                                          .filter((d) => d.severity !== 'ok')
+                                          .map((d) => d.text)
+                                          .join('\n');
 
                                         return (
                                           <React.Fragment key={ep.metadata_id}>
@@ -582,6 +589,12 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                     : `E${String(ep.ep_num).padStart(2, '0')} ${ep.title} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
                                                 }
                                               >
+                                                {hasEpError && (
+                                                  <span className="issue-dot red" title={epIssueTooltip} />
+                                                )}
+                                                {hasEpWarn && (
+                                                  <span className="issue-dot amber" title={epIssueTooltip} />
+                                                )}
                                                 <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700, marginRight: 8 }}>
                                                   E{String(ep.ep_num).padStart(2, '0')}
                                                 </span>
@@ -684,7 +697,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                       >
                                                   <div style={{ maxWidth: 'min(640px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                     <div className="diagnostic-box">
-                                                      {describeEpisodeIssues(ep, visibleTracks, show).map((d, i) => (
+                                                      {epDiagnostics.map((d, i) => (
                                                         <div key={i} className={`diagnostic-item ${d.severity}`}>
                                                           <span>{d.severity === 'ok' ? '✓' : '•'}</span>
                                                           <span>{d.text}</span>
