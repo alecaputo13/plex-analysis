@@ -203,6 +203,9 @@ export default function App() {
   const tvMainScrollTopRef = useRef(0);
   const tvTableScrollTopRef = useRef(0);
   const restoreTvScrollRef = useRef(false);
+  const requestsMainScrollTopRef = useRef(0);
+  const restoreRequestsScrollRef = useRef(false);
+  const restoredRequestIdRef = useRef<string | null>(null);
   const [morphShowId, setMorphShowId] = useState<number | null>(null);
   const [page, setPage] = useState<PageType>('movies');
   const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
@@ -674,6 +677,9 @@ export default function App() {
       restoreTvScrollRef.current = false;
       tvMainScrollTopRef.current = 0;
       tvTableScrollTopRef.current = 0;
+      restoreRequestsScrollRef.current = false;
+      requestsMainScrollTopRef.current = 0;
+      restoredRequestIdRef.current = null;
       setReturnToRequestId(null);
       setReturnToPage(null);
       setPage(next);
@@ -691,6 +697,11 @@ export default function App() {
     if (restoreTvScrollRef.current && page === 'tv' && !activeShow) {
       restoreTvScrollRef.current = false;
       if (mainRef.current) mainRef.current.scrollTop = tvMainScrollTopRef.current;
+      return;
+    }
+    if (restoreRequestsScrollRef.current && page === 'requests') {
+      restoreRequestsScrollRef.current = false;
+      if (mainRef.current) mainRef.current.scrollTop = requestsMainScrollTopRef.current;
       return;
     }
     if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -1629,6 +1640,8 @@ export default function App() {
             notifications={notifications}
             onSelectNotification={handleSelectNotification}
             onOpenShow={(sh, reqId) => {
+              requestsMainScrollTopRef.current = mainRef.current?.scrollTop ?? 0;
+              restoredRequestIdRef.current = null;
               runViewTransition(() => {
                 setReturnToRequestId(reqId || null);
                 setReturnToPage('requests');
@@ -1638,6 +1651,7 @@ export default function App() {
             }}
             focusedRequestId={focusedRequestId}
             onClearFocusedRequest={() => setFocusedRequestId(null)}
+            initialExpandedRequestId={restoredRequestIdRef.current}
           />
         ) : page === 'optimizer' ? (
           <SpaceSaverView
@@ -1671,12 +1685,12 @@ export default function App() {
             onHideEpisodeNamesChange={setHideEpisodeNames}
             onBack={() => {
               if (returnToRequestId) {
-                const reqId = returnToRequestId;
+                restoredRequestIdRef.current = returnToRequestId;
+                restoreRequestsScrollRef.current = true;
                 runViewTransition(() => {
                   setReturnToRequestId(null);
                   setReturnToPage(null);
                   setActiveShow(null);
-                  setFocusedRequestId(reqId);
                   setPage('requests');
                 }, 'backward');
               } else if (returnToPage) {

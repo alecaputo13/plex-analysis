@@ -4018,21 +4018,25 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
     m3-fade-through-in-scale var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial) both;
 }
 
-html:active-view-transition-type(forward)::view-transition-old(main-content) {
+html.vt-slide .m3-main-stage {
+  view-transition-name: none !important;
+}
+
+html:active-view-transition-type(forward)::view-transition-old(root) {
   animation: m3-shared-x-out-left 115ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-html:active-view-transition-type(forward)::view-transition-new(main-content) {
+html:active-view-transition-type(forward)::view-transition-new(root) {
   animation:
     m3-shared-x-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both,
     m3-shared-x-in-right-pos var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial) both;
 }
 
-html:active-view-transition-type(backward)::view-transition-old(main-content) {
+html:active-view-transition-type(backward)::view-transition-old(root) {
   animation: m3-shared-x-out-right 115ms var(--md-sys-motion-easing-emphasized-accelerate) both;
 }
 
-html:active-view-transition-type(backward)::view-transition-new(main-content) {
+html:active-view-transition-type(backward)::view-transition-new(root) {
   animation:
     m3-shared-x-in-opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects) both,
     m3-shared-x-in-left-pos var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial) both;

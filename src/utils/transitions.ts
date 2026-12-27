@@ -20,19 +20,34 @@ function animationsAllowed(): boolean {
   return true;
 }
 
+let activeSlideTransition: ViewTransitionLike | null = null;
+
 export function runViewTransition(update: () => void, type: ViewTransitionKind = 'tab'): void {
   const doc = document as DocWithVT;
   if (animationsAllowed() && typeof doc.startViewTransition === 'function') {
+    const isSlide = type === 'forward' || type === 'backward';
+    const root = document.documentElement;
+    if (isSlide) root.classList.add('vt-slide');
+    let vt: ViewTransitionLike;
     try {
-      doc.startViewTransition({
+      vt = doc.startViewTransition({
         update: () => {
           flushSync(update);
         },
         types: [type],
       });
     } catch {
-      doc.startViewTransition(() => {
+      vt = doc.startViewTransition(() => {
         flushSync(update);
+      });
+    }
+    if (isSlide) {
+      activeSlideTransition = vt;
+      vt.finished.finally(() => {
+        if (activeSlideTransition === vt) {
+          root.classList.remove('vt-slide');
+          activeSlideTransition = null;
+        }
       });
     }
   } else {

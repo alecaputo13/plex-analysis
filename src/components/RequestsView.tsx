@@ -351,6 +351,7 @@ interface RequestsViewProps {
   onOpenShow: (show: TvShowRow, requestId?: string) => void;
   focusedRequestId: string | null;
   onClearFocusedRequest: () => void;
+  initialExpandedRequestId?: string | null;
 }
 
 export const RequestsView: React.FC<RequestsViewProps> = ({
@@ -367,6 +368,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   onOpenShow,
   focusedRequestId,
   onClearFocusedRequest,
+  initialExpandedRequestId = null,
 }) => {
   const isMobile = useIsMobile();
   const dialogId = useId();
@@ -454,8 +456,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     persistedRequestsState.sortKey = sortKey;
     persistedRequestsState.sortDir = sortDir;
   }, [search, expandedSections, extraFilters, priorityFilters, platformFilters, assigneeFilters, sortKey, sortDir]);
-  const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
-  const [renderedReqId, setRenderedReqId] = useState<string | null>(null);
+  const [expandedReqId, setExpandedReqId] = useState<string | null>(() => initialExpandedRequestId ?? null);
+  const [renderedReqId, setRenderedReqId] = useState<string | null>(() => initialExpandedRequestId ?? null);
 
   if (expandedReqId !== null && renderedReqId !== expandedReqId) {
     setRenderedReqId(expandedReqId);
@@ -505,7 +507,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const noteInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const pendingScrollReqRef = useRef<{ id: string; smooth: boolean } | null>(null);
-  const [instantExpandReqId, setInstantExpandReqId] = useState<string | null>(null);
+  const [instantExpandReqId, setInstantExpandReqId] = useState<string | null>(() => initialExpandedRequestId ?? null);
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const mountedOnRequestsRef = useRef(false);
 
