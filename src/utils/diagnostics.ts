@@ -25,7 +25,7 @@ function inspectStreamAnomalies(tracks: MediaStreamRow[]): DiagnosticItem[] {
     if (t.track_type === 'audio' && t.forced === 1) {
       notes.push({
         severity: 'warn',
-        text: `Forced audio track: audio #${t.index} ("${t.language || 'unknown'}") has the forced flag set (forced should only apply to subtitles).`,
+        text: `Forced audio: audio #${t.index} ("${t.language || 'unknown'}") has the forced flag set.`,
       });
     }
     if (t.forced === 0) {
@@ -113,7 +113,7 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
       items.push({ severity: 'warn', text: 'One or more audio/subtitle tracks are missing a language tag.' });
     }
     if (movie.forced_audio) {
-      items.push({ severity: 'warn', text: 'An audio track has the forced flag set (forced should only apply to subtitles).' });
+      items.push({ severity: 'warn', text: 'Audio is marked as forced.' });
     }
   }
 
@@ -244,7 +244,7 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
   if (show.no_it_audio_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.no_it_audio_eps} episode${show.no_it_audio_eps > 1 ? 's lack' : ' lacks'} an Italian audio track.`,
+      text: `${show.no_it_audio_eps} episode${show.no_it_audio_eps > 1 ? 's are' : ' is'} missing Italian audio.`,
     });
   }
   const missingOrig = show.missing_orig_lang_eps || 0;
@@ -256,12 +256,12 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
       .join(', ');
     items.push({
       severity: 'error',
-      text: `${missingOrig} episode${missingOrig > 1 ? 's are' : ' is'} missing original language audio${countryList ? ` (${countryList})` : ''}.`,
+      text: `${missingOrig} episode${missingOrig > 1 ? 's are' : ' is'} missing original language${countryList ? ` (${countryList})` : ''}.`,
     });
   } else if (show.missing_lang_eps > 0) {
     items.push({
       severity: 'error',
-      text: `${show.missing_lang_eps} episode${show.missing_lang_eps > 1 ? 's have' : ' has'} fewer than 2 audio tracks (missing original language).`,
+      text: `${show.missing_lang_eps} episode${show.missing_lang_eps > 1 ? 's are' : ' is'} missing original language.`,
     });
   }
   if (show.unlabeled_eps > 0) {
@@ -274,7 +274,7 @@ export function describeShowIssues(show: TvShowRow): DiagnosticItem[] {
     const cnt = show.forced_audio_eps || 0;
     items.push({
       severity: 'warn',
-      text: `${cnt} episode${cnt > 1 ? 's have' : ' has'} an audio track marked as forced (forced should only apply to subtitles).`,
+      text: `${cnt} episode${cnt > 1 ? 's have' : ' has'} an audio track marked as forced.`,
     });
   }
   if (isTvShowWrongTitle(show)) {
