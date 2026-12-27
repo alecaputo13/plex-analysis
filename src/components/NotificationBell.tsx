@@ -163,7 +163,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 color: 'var(--md-sys-color-on-surface-variant)',
               }}
             >
-              No notifications yet. You&apos;ll be notified when someone mentions you with @, replies to a note thread, updates one of your requests, or when a @YYYY-MM-DD reminder is due.
+              No notifications yet. You&apos;ll be notified when someone mentions you, replies to a note thread, updates one of your requests, or when a reminder is due.
             </div>
           ) : (
             <div className="notif-list">
