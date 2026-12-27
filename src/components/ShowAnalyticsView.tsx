@@ -381,7 +381,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
 
       {/* Plain-English Show Diagnostic Summary */}
       <div className="diagnostic-box">
-        {describeShowIssues(show).map((d, i) => (
+        {describeShowIssues(show, episodes).map((d, i) => (
           <div key={i} className={`diagnostic-item ${d.severity}`}>
             <span>{d.severity === 'ok' ? '✓' : '•'}</span>
             <span>{d.text}</span>
