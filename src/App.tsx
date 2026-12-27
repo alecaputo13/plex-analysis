@@ -23,7 +23,6 @@ import {
   Tag,
   Timer,
   Tv,
-  Volume1,
   Volume2,
   VolumeX,
   X,
@@ -780,7 +779,6 @@ export default function App() {
       no_subs: 0,
       no_it_audio: 0,
       missing_orig_lang: 0,
-      missing_lang: 0,
       unlabeled: 0,
       forced_audio: 0,
       wrong_title: 0,
@@ -801,7 +799,6 @@ export default function App() {
       ) {
         c.missing_orig_lang++;
       }
-      if (m.check_missinglang === 'Missing lang') c.missing_lang++;
       if (m.has_unlabeled) c.unlabeled++;
       if (m.forced_audio) c.forced_audio++;
       if (isMovieWrongTitle(m)) c.wrong_title++;
@@ -820,7 +817,6 @@ export default function App() {
       en_sub_only: 0,
       no_it_audio: 0,
       missing_orig_lang: 0,
-      missing_lang: 0,
       unlabeled: 0,
       forced_audio: 0,
       wrong_title: 0,
@@ -833,7 +829,6 @@ export default function App() {
       if (iss.en_sub_only > 0) c.en_sub_only++;
       if (iss.no_it_audio > 0) c.no_it_audio++;
       if (iss.missing_orig_lang > 0) c.missing_orig_lang++;
-      if (iss.missing_lang > 0) c.missing_lang++;
       if (iss.unlabeled > 0) c.unlabeled++;
       if (iss.forced_audio > 0) c.forced_audio++;
       if (isTvShowWrongTitle(s)) c.wrong_title++;
@@ -855,7 +850,6 @@ export default function App() {
         !isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title) &&
         !( !m.is_italian && !m.no_it_audio && m.check_missinglang === 'Missing lang' )
       ) return false;
-      if (movieFilters.has('missing_lang') && m.check_missinglang !== 'Missing lang') return false;
       if (movieFilters.has('unlabeled') && !m.has_unlabeled) return false;
       if (movieFilters.has('forced_audio') && !m.forced_audio) return false;
       if (movieFilters.has('wrong_title') && !isMovieWrongTitle(m)) return false;
@@ -924,7 +918,6 @@ export default function App() {
       if (tvFilters.has('en_sub_only') && iss.en_sub_only === 0) return false;
       if (tvFilters.has('no_it_audio') && iss.no_it_audio === 0) return false;
       if (tvFilters.has('missing_orig_lang') && iss.missing_orig_lang === 0) return false;
-      if (tvFilters.has('missing_lang') && iss.missing_lang === 0) return false;
       if (tvFilters.has('unlabeled') && iss.unlabeled === 0) return false;
       if (tvFilters.has('forced_audio') && iss.forced_audio === 0) return false;
       if (tvFilters.has('wrong_title') && !isTvShowWrongTitle(s)) return false;
@@ -1447,7 +1440,6 @@ export default function App() {
     { key: 'no_subs', label: 'No Subtitles', count: movieCounts.no_subs, icon: <MessageSquareOff size={13} /> },
     { key: 'no_it_audio', label: 'No Italian Audio', count: movieCounts.no_it_audio, icon: <VolumeX size={13} /> },
     { key: 'missing_orig_lang', label: 'No Original Language', count: movieCounts.missing_orig_lang, icon: <Globe size={13} /> },
-    { key: 'missing_lang', label: '< 2 Audio', count: movieCounts.missing_lang, icon: <Volume1 size={13} /> },
     { key: 'unlabeled', label: 'Unlabeled', count: movieCounts.unlabeled, icon: <Tag size={13} /> },
     { key: 'forced_audio', label: 'Forced Audio', count: movieCounts.forced_audio, icon: <Volume2 size={13} /> },
     { key: 'wrong_title', label: 'Wrong Title', count: movieCounts.wrong_title, icon: <FileWarning size={13} /> },
@@ -1476,7 +1468,6 @@ export default function App() {
     { key: 'en_sub_only', label: 'English Subtitle Only', count: tvCounts.en_sub_only, icon: <Subtitles size={13} /> },
     { key: 'no_it_audio', label: 'No Italian Audio', count: tvCounts.no_it_audio, icon: <VolumeX size={13} /> },
     { key: 'missing_orig_lang', label: 'No Original Language', count: tvCounts.missing_orig_lang, icon: <Globe size={13} /> },
-    { key: 'missing_lang', label: '< 2 Audio', count: tvCounts.missing_lang, icon: <Volume1 size={13} /> },
     { key: 'unlabeled', label: 'Unlabeled', count: tvCounts.unlabeled, icon: <Tag size={13} /> },
     { key: 'forced_audio', label: 'Forced Audio', count: tvCounts.forced_audio, icon: <Volume2 size={13} /> },
     { key: 'wrong_title', label: 'Wrong Title', count: tvCounts.wrong_title, icon: <FileWarning size={13} /> },
