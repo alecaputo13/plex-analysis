@@ -228,6 +228,23 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
     return { seasonQualityCounts: bySeason, allQualities: ordered };
   }, [episodes]);
 
+  const { episodesBySeason, seasonDiagnosticsMap } = useMemo(() => {
+    const bySeason = new Map<number, EpisodeRow[]>();
+    for (const ep of episodes) {
+      let arr = bySeason.get(ep.season_num);
+      if (!arr) {
+        arr = [];
+        bySeason.set(ep.season_num, arr);
+      }
+      arr.push(ep);
+    }
+    const diagMap = new Map<number, ReturnType<typeof describeSeasonDiagnostics>>();
+    for (const s of seasons) {
+      diagMap.set(s.season_num, describeSeasonDiagnostics(s, bySeason.get(s.season_num) || [], show));
+    }
+    return { episodesBySeason: bySeason, seasonDiagnosticsMap: diagMap };
+  }, [seasons, episodes, show]);
+
   const epsScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.episodes), 1), 4), [seasons]);
   const sizeScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.size_gb), 1), 4), [seasons]);
   const avgScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.avg_ep_gb), 0.5), 4), [seasons]);
@@ -401,10 +418,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     const isOpen = expandedSeason === s.season_num;
                     const isSeasonRendered = renderedSeasons.has(s.season_num);
                     const isSeasonClosing = isSeasonRendered && !isOpen;
-                    const seasonEps = episodes.filter((e) => e.season_num === s.season_num);
-                    const seasonDiagnostics = isSeasonRendered
-                      ? describeSeasonDiagnostics(s, seasonEps, show)
-                      : null;
+                    const seasonEps = episodesBySeason.get(s.season_num) || [];
+                    const seasonDiagnostics = seasonDiagnosticsMap.get(s.season_num) || [];
+                    const hasSeasonError = seasonDiagnostics.some((d) => d.severity === 'error');
+                    const hasSeasonWarn = !hasSeasonError && seasonDiagnostics.some((d) => d.severity === 'warn');
+                    const seasonIssueTooltip = seasonDiagnostics
+                      .filter((d) => d.severity !== 'ok')
+                      .map((d) => d.text)
+                      .join('\n');
                     const seasonColTotals = new Map<string, number>();
                     for (const c of matrixCols) {
                       const total = s.streams
@@ -425,9 +446,23 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                           onClick={() => setExpandedSeason(isOpen ? null : s.season_num)}
                         >
                           <td>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                               <ChevronRight size={14} className={`req-section-chevron ${isOpen ? 'open' : ''}`} />
-                              Season {s.season_num} ({s.episodes})
+                              <span>Season {s.season_num} ({s.episodes})</span>
+                              {hasSeasonError && (
+                                <span
+                                  className="issue-dot red"
+                                  style={{ marginRight: 0 }}
+                                  title={seasonIssueTooltip}
+                                />
+                              )}
+                              {hasSeasonWarn && (
+                                <span
+                                  className="issue-dot amber"
+                                  style={{ marginRight: 0 }}
+                                  title={seasonIssueTooltip}
+                                />
+                              )}
                             </span>
                           </td>
                           {matrixCols.map((c) => {
