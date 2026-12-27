@@ -77,6 +77,7 @@
   --ep-detail-bg: #0f0e0b;
   --status-dot-amber: #f6bd41;
   --status-dot-red: #ffb4ab;
+  --status-dot-info: #e6e8ec;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -129,6 +130,7 @@
   --ep-detail-bg: #ffffff;
   --status-dot-amber: #d97706;
   --status-dot-red: #ba1a1a;
+  --status-dot-info: #64748b;
 }
 
 /* Accent Color Presets — Dark Mode (M3 Tonal Surfaces) */
@@ -3271,6 +3273,10 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   background: var(--status-dot-amber);
 }
 
+.issue-dot.info {
+  background: var(--status-dot-info);
+}
+
 .table-footer {
   display: flex;
   align-items: center;
@@ -3336,6 +3342,10 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 
 .diagnostic-item.warn {
   color: var(--status-dot-amber);
+}
+
+.diagnostic-item.info {
+  color: var(--status-dot-info);
 }
 
 .diagnostic-item.ok {

@@ -1,7 +1,7 @@
 import { EpisodeRow, MediaStreamRow, MovieRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { getExpectedLanguageNames, isMissingOriginalAudio } from './flags';
 
-export type IssueSeverity = 'error' | 'warn' | 'ok';
+export type IssueSeverity = 'error' | 'warn' | 'info' | 'ok';
 
 export interface DiagnosticItem {
   severity: IssueSeverity;
@@ -165,7 +165,7 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
   }
 
   for (const w of input.extraWarnings || []) {
-    items.push({ severity: 'warn', text: w });
+    items.push({ severity: 'info', text: w });
   }
 
   if (items.length === 0) {
@@ -290,6 +290,7 @@ export function getMovieIssueSeverity(movie: MovieRow): IssueSeverity {
   const items = describeMovieIssues(movie);
   if (items.some((d) => d.severity === 'error')) return 'error';
   if (items.some((d) => d.severity === 'warn')) return 'warn';
+  if (items.some((d) => d.severity === 'info')) return 'info';
   return 'ok';
 }
 
@@ -310,12 +311,11 @@ export function getShowIssueSeverity(show: TvShowRow, iss: ShowIssueCounts): Iss
   ) {
     return 'error';
   }
-  if (
-    iss.forced_audio > 0 ||
-    iss.en_sub_only > 0 ||
-    isTvShowWrongTitle(show)
-  ) {
+  if (iss.forced_audio > 0 || iss.en_sub_only > 0) {
     return 'warn';
+  }
+  if (isTvShowWrongTitle(show)) {
+    return 'info';
   }
   return 'ok';
 }
@@ -451,7 +451,7 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
   }
   if (isTvShowWrongTitle(show)) {
     items.push({
-      severity: 'warn',
+      severity: 'info',
       text: `Folder name "${show.folder || '—'}" does not contain the show title "${show.title}".`,
     });
   }

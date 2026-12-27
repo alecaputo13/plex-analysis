@@ -1030,6 +1030,7 @@ export default function App() {
                   <span title={m.title}>
                     {sev === 'error' && <span className="issue-dot red" />}
                     {sev === 'warn' && <span className="issue-dot amber" />}
+                    {sev === 'info' && <span className="issue-dot info" />}
                     {m.title}
                   </span>
                 );
@@ -1055,8 +1056,9 @@ export default function App() {
                 const noteCnt = notesByKey.get(`movie:${m.metadata_id}`)?.length || 0;
                 return (
                   <span title={m.title}>
-                    {sev === 'error' && <span className="issue-dot red" title="Video, audio, or missing subtitles error" />}
-                    {sev === 'warn' && <span className="issue-dot amber" title="Warning (forced audio, unlabeled, English-only subs, or naming)" />}
+                    {sev === 'error' && <span className="issue-dot red" title="Video, audio, missing subtitles, or unlabeled error" />}
+                    {sev === 'warn' && <span className="issue-dot amber" title="Warning (forced audio or English-only subtitles)" />}
+                    {sev === 'info' && <span className="issue-dot info" title="Metadata mismatch (title, year, or collection)" />}
                     {m.title}
                     {noteCnt > 0 && (
                       <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
@@ -1098,6 +1100,7 @@ export default function App() {
                   <span title={s.title}>
                     {sev === 'error' && <span className="issue-dot red" />}
                     {sev === 'warn' && <span className="issue-dot amber" />}
+                    {sev === 'info' && <span className="issue-dot info" />}
                     {s.title}
                   </span>
                 );
@@ -1117,10 +1120,13 @@ export default function App() {
                 return (
                   <span title={s.title}>
                     {sev === 'error' && (
-                      <span className="issue-dot red" title="Episodes with video, audio, or missing subtitle errors" />
+                      <span className="issue-dot red" title="Episodes with video, audio, missing subtitle, or unlabeled errors" />
                     )}
                     {sev === 'warn' && (
-                      <span className="issue-dot amber" title="Episodes with warnings (forced audio, unlabeled, English-only subs, or naming)" />
+                      <span className="issue-dot amber" title="Episodes with warnings (forced audio or English-only subtitles)" />
+                    )}
+                    {sev === 'info' && (
+                      <span className="issue-dot info" title="Folder name does not match show title" />
                     )}
                     {s.title}
                     {noteCnt > 0 && (
@@ -1863,7 +1869,11 @@ export default function App() {
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot amber" />
-                      Warning (forced audio, English-only subs, or naming)
+                      Warning (forced audio or English-only subs)
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span className="issue-dot info" />
+                      Metadata (title, year, or collection)
                     </span>
                   </span>
                 }
@@ -1885,7 +1895,11 @@ export default function App() {
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center' }}>
                       <span className="issue-dot amber" />
-                      Warning (forced audio, English-only subs, or folder)
+                      Warning (forced audio or English-only subs)
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span className="issue-dot info" />
+                      Metadata (folder name)
                     </span>
                   </span>
                 }
