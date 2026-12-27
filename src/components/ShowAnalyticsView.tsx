@@ -229,9 +229,9 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   );
   const titleColWidth = Math.min(460, Math.max(320, Math.ceil(maxTitleChars * 6.8 + 175)));
   const matrixMinWidth = titleColWidth + matrixCols.length * 84;
-  // Fit the matrix (including episode titles + metadata) without a horizontal scrollbar,
-  // while guaranteeing at least 560px for the right charts so their titles & legends stay on one line
-  const matrixColWidth = `minmax(0, min(${matrixMinWidth + 24}px, calc(100% - 560px)))`;
+  // Keep an even 50/50 split when both sides have plenty of room; expand the matrix only when
+  // needed for many tracks or long episode titles, while keeping at least 560px for the right charts
+  const matrixColWidth = `minmax(0, max(50%, min(${matrixMinWidth + 24}px, calc(100% - 560px))))`;
 
   return (
     <div className="show-analytics-view">

@@ -3408,9 +3408,11 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 
 .show-split {
   display: grid;
-  grid-template-columns: var(--show-matrix-width, minmax(0, 1.15fr)) minmax(0, 1fr);
+  grid-template-columns: var(--show-matrix-width, minmax(0, 1fr)) minmax(0, 1fr);
   gap: 14px;
+  flex: 1;
   min-height: 520px;
+  align-items: stretch;
 }
 
 .matrix-card {
@@ -3421,7 +3423,7 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   flex-direction: column;
   overflow: hidden;
   min-width: 0;
-  max-height: 580px;
+  max-height: max(580px, calc(100vh - 340px));
 }
 
 .matrix-scroll {
@@ -3518,6 +3520,10 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   gap: 14px;
   min-height: 0;
   min-width: 0;
+}
+
+.show-charts-col > .m3-card {
+  flex: 1;
 }
 
 /* M3 Dialog */
