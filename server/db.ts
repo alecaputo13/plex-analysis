@@ -566,11 +566,12 @@ ep_sub_en AS (
   SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng')
 ),
 ep_missing_sub AS (
-  SELECT eb.ep_id
-  FROM ep_base eb
+  SELECT fa.ep_id
+  FROM ep_foreign_audio fa
+  JOIN ep_base eb ON fa.ep_id = eb.ep_id
   LEFT JOIN show_countries sc2 ON eb.show_id = sc2.show_id
   WHERE coalesce(sc2.has_italy, 0) = 0
-    AND eb.ep_id NOT IN (SELECT ep_id FROM ep_sub_ita)
+    AND fa.ep_id NOT IN (SELECT ep_id FROM ep_sub_ita)
 ),
 show_flags AS (
   SELECT
@@ -1063,10 +1064,10 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
         SELECT DISTINCT metadata_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng')
       ),
       ms AS (
-        SELECT eb.metadata_id
-        FROM ep_base eb
+        SELECT fa.metadata_id
+        FROM fa
         WHERE EXISTS (SELECT 1 FROM is_foreign)
-          AND eb.metadata_id NOT IN (SELECT metadata_id FROM si)
+          AND fa.metadata_id NOT IN (SELECT metadata_id FROM si)
       )
       SELECT
         eb.metadata_id,

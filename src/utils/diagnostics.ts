@@ -23,6 +23,7 @@ export interface ShowIssueCounts {
 interface MediaItemDiagnosticInput {
   kind: 'movie' | 'episode';
   isItalian: boolean;
+  hasForeignAudio: boolean;
   tracks?: MediaStreamRow[];
   wrongVideo: boolean;
   duplicateTracks: boolean;
@@ -138,7 +139,7 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
     items.push({ severity: 'error', text: 'Duplicate audio or subtitle tracks.' });
   }
 
-  if (!input.isItalian) {
+  if (!input.isItalian && input.hasForeignAudio) {
     if (input.noSubs) {
       items.push({ severity: 'error', text: 'No subtitles present.' });
     } else if (!input.enSubOnly && input.missingItaSub) {
@@ -159,7 +160,7 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
     items.push({ severity: 'warn', text: 'Audio is marked as forced.' });
   }
 
-  if (!input.isItalian && input.enSubOnly) {
+  if (!input.isItalian && input.hasForeignAudio && input.enSubOnly) {
     items.push({ severity: 'warn', text: 'Has only English subtitles.' });
   }
 
@@ -246,9 +247,18 @@ export function describeMovieIssues(movie: MovieRow, tracks?: MediaStreamRow[]):
     movie.original_title
   );
 
+  const hasForeignAudio =
+    tracks && tracks.length > 0
+      ? tracks.some((t) => t.track_type === 'audio' && t.language && t.language !== 'it' && t.language !== 'ita')
+      : (movie.audio_langs || '')
+          .split(',')
+          .map((l) => l.trim().toLowerCase())
+          .some((l) => l !== '' && l !== 'it' && l !== 'ita');
+
   return describeMediaItemIssues({
     kind: 'movie',
     isItalian: Boolean(movie.is_italian),
+    hasForeignAudio,
     tracks,
     wrongVideo: Boolean(movie.wrong_video),
     duplicateTracks: movie.check_tracks === 'Wrong tracks',
@@ -320,12 +330,32 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
 
   let unlabeledAudioEps = 0;
   let unlabeledSubEps = 0;
+  let computedNoSubEps = 0;
+  let computedEnSubOnlyEps = 0;
+  const isItalianShow = show.is_italian === 1;
   const hasEpisodeTracks = Boolean(episodes && episodes.some((e) => e.tracks && e.tracks.length > 0));
   if (hasEpisodeTracks && episodes) {
     for (const ep of episodes) {
       const tracks = ep.tracks || [];
       if (tracks.some((t) => t.track_type === 'audio' && !t.language)) unlabeledAudioEps++;
       if (tracks.some((t) => t.track_type === 'subtitle' && !t.language)) unlabeledSubEps++;
+      if (!isItalianShow) {
+        const hasForeignAudio = tracks.some(
+          (t) => t.track_type === 'audio' && t.language && t.language !== 'it' && t.language !== 'ita'
+        );
+        if (hasForeignAudio) {
+          const hasItaSub = tracks.some(
+            (t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced
+          );
+          if (!hasItaSub) {
+            const hasEnSub = tracks.some(
+              (t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng')
+            );
+            if (hasEnSub) computedEnSubOnlyEps++;
+            else computedNoSubEps++;
+          }
+        }
+      }
     }
   }
 
@@ -374,7 +404,8 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
       text: `${epCount(show.wrong_tracks_eps, 'have', 'has')} duplicate audio or subtitle tracks.`,
     });
   }
-  const noSubEps = Math.max(0, show.missing_sub_eps - show.en_sub_only_eps);
+  const noSubEps = hasEpisodeTracks ? computedNoSubEps : Math.max(0, show.missing_sub_eps - show.en_sub_only_eps);
+  const enSubOnlyEps = hasEpisodeTracks ? computedEnSubOnlyEps : show.en_sub_only_eps;
   if (noSubEps > 0) {
     items.push({
       severity: 'error',
@@ -401,10 +432,10 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
       text: `${epCount(cnt, 'have', 'has')} an audio track marked as forced.`,
     });
   }
-  if (show.en_sub_only_eps > 0) {
+  if (enSubOnlyEps > 0) {
     items.push({
       severity: 'warn',
-      text: `${epCount(show.en_sub_only_eps, 'have', 'has')} only English subtitles.`,
+      text: `${epCount(enSubOnlyEps, 'have', 'has')} only English subtitles.`,
     });
   }
   if (isTvShowWrongTitle(show)) {
@@ -456,17 +487,25 @@ export function describeSeasonDiagnostics(
     if (ep.no_it_audio) noItAudio++;
 
     if (!isItalianShow) {
-      const hasItaSub =
+      const hasForeignAudio =
         tracks.length > 0
-          ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
-          : ep.check_missingsub === 'FALSE';
-      if (!hasItaSub) {
-        const hasEnSub =
+          ? tracks.some((t) => t.track_type === 'audio' && t.language && t.language !== 'it' && t.language !== 'ita')
+          : ep.no_it_audio
+            ? true
+            : ep.check_missinglang !== 'Missing lang';
+      if (hasForeignAudio) {
+        const hasItaSub =
           tracks.length > 0
-            ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng'))
-            : Boolean(ep.en_sub_only);
-        if (hasEnSub) enSubOnly++;
-        else noSub++;
+            ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
+            : ep.check_missingsub === 'FALSE';
+        if (!hasItaSub) {
+          const hasEnSub =
+            tracks.length > 0
+              ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng'))
+              : Boolean(ep.en_sub_only);
+          if (hasEnSub) enSubOnly++;
+          else noSub++;
+        }
       }
 
       const audioLangs = tracks
@@ -629,9 +668,17 @@ export function describeEpisodeIssues(
   const enSubOnly = !hasItaSub && hasEnSub;
   const noSubs = !hasItaSub && !hasEnSub;
 
+  const hasForeignAudio =
+    list.length > 0
+      ? list.some((t) => t.track_type === 'audio' && t.language && t.language !== 'it' && t.language !== 'ita')
+      : ep.no_it_audio
+        ? true
+        : ep.check_missinglang !== 'Missing lang';
+
   return describeMediaItemIssues({
     kind: 'episode',
     isItalian: isItalianShow,
+    hasForeignAudio,
     tracks: list,
     wrongVideo: Boolean(ep.wrong_video),
     duplicateTracks: ep.check_tracks === 'Wrong tracks',
