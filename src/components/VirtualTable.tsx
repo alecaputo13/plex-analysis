@@ -25,6 +25,7 @@ interface VirtualTableProps<T> {
   emptyMessage?: string;
   initialScrollTop?: number;
   onScrollTopChange?: (scrollTop: number) => void;
+  morphRowKey?: string | number | null;
 }
 
 const ROW_HEIGHT = 36;
@@ -45,6 +46,7 @@ export function VirtualTable<T>({
   emptyMessage = 'No items match the current filters.',
   initialScrollTop = 0,
   onScrollTopChange,
+  morphRowKey = null,
 }: VirtualTableProps<T>) {
   const headerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -204,11 +206,12 @@ export function VirtualTable<T>({
                     const candidateVt = isInView ? toVtRowName('vt-r', k) : undefined;
                     const vtName = candidateVt && !usedVtNames.has(candidateVt) ? candidateVt : undefined;
                     if (vtName) usedVtNames.add(vtName);
+                    const isMorphTarget = morphRowKey !== null && morphRowKey === k;
                     return (
                       <React.Fragment key={k}>
                         <tr
                           data-row-key={String(k)}
-                          className={`data-row ${vtName ? 'vt-row' : ''} ${isExpanded ? 'expanded' : ''}`}
+                          className={`data-row ${vtName ? 'vt-row' : ''} ${isExpanded ? 'expanded' : ''} ${isMorphTarget ? 'vt-show-target' : ''}`}
                           style={vtName ? ({ '--vt-name': vtName } as React.CSSProperties) : undefined}
                           onClick={() => onRowClick?.(row)}
                           onPointerEnter={onRowHover ? () => onRowHover(row) : undefined}

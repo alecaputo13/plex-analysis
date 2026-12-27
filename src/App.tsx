@@ -203,6 +203,7 @@ export default function App() {
   const tvMainScrollTopRef = useRef(0);
   const tvTableScrollTopRef = useRef(0);
   const restoreTvScrollRef = useRef(false);
+  const [morphShowId, setMorphShowId] = useState<number | null>(null);
   const [page, setPage] = useState<PageType>('movies');
   const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
   const [meta, setMeta] = useState<DbMeta | null>(null);
@@ -1687,10 +1688,15 @@ export default function App() {
                 }, 'backward');
               } else {
                 const closingId = activeShow.metadata_id;
-                runShowMorphTransition('collapse', closingId, () => {
-                  restoreTvScrollRef.current = true;
-                  setActiveShow(null);
-                });
+                runShowMorphTransition(
+                  'collapse',
+                  () => setMorphShowId(closingId),
+                  () => {
+                    restoreTvScrollRef.current = true;
+                    setActiveShow(null);
+                  },
+                  () => setMorphShowId(null)
+                );
               }
             }}
             notes={notesByKey.get(`show:${activeShow.metadata_id}`) || []}
@@ -1900,12 +1906,18 @@ export default function App() {
                 sortDir={tvSortDir}
                 onSort={handleTvSort}
                 initialScrollTop={tvTableScrollTopRef.current}
+                morphRowKey={morphShowId}
                 onScrollTopChange={(top) => {
                   tvTableScrollTopRef.current = top;
                 }}
                 onRowClick={(s) => {
                   tvMainScrollTopRef.current = mainRef.current?.scrollTop ?? 0;
-                  runShowMorphTransition('expand', s.metadata_id, () => setActiveShow(s));
+                  runShowMorphTransition(
+                    'expand',
+                    () => setMorphShowId(s.metadata_id),
+                    () => setActiveShow(s),
+                    () => setMorphShowId(null)
+                  );
                 }}
                 footerLegend={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>

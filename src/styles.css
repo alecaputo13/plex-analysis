@@ -3035,14 +3035,6 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-low);
   overflow: hidden;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
-}
-
-@supports not (content-visibility: auto) {
-  .table-container {
-    contain: layout style paint;
-  }
 }
 
 .table-header-wrap {
@@ -4047,17 +4039,40 @@ html:active-view-transition-type(backward)::view-transition-new(main-content) {
 }
 
 /* M3 Container Transform: TV Show Row <-> Full-Screen Show Detail */
-html.vt-show-morph .show-analytics-view {
+html.vt-show-morph .m3-main-stage {
+  view-transition-name: none !important;
+}
+
+html.vt-show-morph .show-analytics-view,
+html.vt-show-morph tr.vt-show-target {
   view-transition-name: show-card;
+}
+
+@keyframes vt-crossfade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-crossfade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 ::view-transition-group(show-card) {
   z-index: 20;
   overflow: clip;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--md-sys-color-surface-container-low);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-  animation-duration: 380ms;
+  animation-duration: 360ms;
   animation-timing-function: var(--md-sys-motion-spring-slow-spatial);
 }
 
@@ -4074,44 +4089,44 @@ html.vt-show-morph .show-analytics-view {
 }
 
 ::view-transition-old(show-card):only-child {
-  animation: m3-fade-through-out 140ms var(--md-sys-motion-easing-emphasized-accelerate) both;
+  animation: vt-crossfade-out 150ms ease-out both;
 }
 
 html:active-view-transition-type(show-expand)::view-transition-old(show-card) {
-  animation: m3-fade-through-out 100ms var(--md-sys-motion-easing-emphasized-accelerate) both;
+  animation: vt-crossfade-out 120ms ease-out both;
 }
 
 html:active-view-transition-type(show-expand)::view-transition-new(show-card) {
-  animation: m3-fade-through-in-opacity 240ms var(--md-sys-motion-spring-default-effects) 70ms both;
+  animation: vt-crossfade-in 190ms ease-out both;
 }
 
-html:active-view-transition-type(show-expand)::view-transition-old(main-content) {
-  animation: m3-fade-through-out 160ms var(--md-sys-motion-easing-emphasized-accelerate) both;
+html:active-view-transition-type(show-expand)::view-transition-old(root) {
+  animation: vt-crossfade-out 160ms ease-out both;
 }
 
-html:active-view-transition-type(show-expand)::view-transition-new(main-content) {
-  animation: none;
+html:active-view-transition-type(show-expand)::view-transition-new(root) {
+  animation: vt-crossfade-in 160ms ease-out both;
 }
 
 html:active-view-transition-type(show-collapse)::view-transition-group(show-card) {
-  animation-duration: 340ms;
+  animation-duration: 320ms;
   animation-timing-function: var(--md-sys-motion-spring-default-spatial);
 }
 
 html:active-view-transition-type(show-collapse)::view-transition-old(show-card) {
-  animation: m3-fade-through-out 160ms var(--md-sys-motion-easing-emphasized-accelerate) both;
+  animation: vt-crossfade-out 180ms ease-in both;
 }
 
 html:active-view-transition-type(show-collapse)::view-transition-new(show-card) {
-  animation: m3-fade-through-in-opacity 200ms var(--md-sys-motion-spring-default-effects) 100ms both;
+  animation: vt-crossfade-in 170ms ease-out 60ms both;
 }
 
-html:active-view-transition-type(show-collapse)::view-transition-old(main-content) {
-  animation: none;
+html:active-view-transition-type(show-collapse)::view-transition-old(root) {
+  animation: vt-crossfade-out 160ms ease-out both;
 }
 
-html:active-view-transition-type(show-collapse)::view-transition-new(main-content) {
-  animation: m3-fade-through-in-opacity 260ms var(--md-sys-motion-spring-default-effects) 80ms both;
+html:active-view-transition-type(show-collapse)::view-transition-new(root) {
+  animation: vt-crossfade-in 200ms ease-out 30ms both;
 }
 
 ::view-transition {
