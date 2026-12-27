@@ -84,7 +84,6 @@ import {
 import { useIsMobile } from './utils/useIsMobile';
 import { getCountryIso, getFlagUrl, isMissingOriginalAudio, shortCountryName } from './utils/flags';
 import { runFilterTransition, runViewTransition } from './utils/transitions';
-import { useFlipChips } from './utils/useFlipChips';
 
 const BASE_COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' });
 
@@ -197,7 +196,6 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 export default function App() {
   const isMobile = useIsMobile();
   const mainRef = useRef<HTMLElement>(null);
-  const chipsBarRef = useRef<HTMLElement>(null);
   const [page, setPage] = useState<PageType>('movies');
   const [navBounce, setNavBounce] = useState<{ kind: PageType; seq: number } | null>(null);
   const [meta, setMeta] = useState<DbMeta | null>(null);
@@ -1143,8 +1141,6 @@ export default function App() {
     selectedSlice !== null ||
     (page === 'movies' ? movieFilters.size > 0 : tvFilters.size > 0);
 
-  useFlipChips(chipsBarRef, [movieFilters, tvFilters, hasActiveFilters, loading], page);
-
   function renderInlineTracksPanel(m: MovieRow) {
     const visibleTracks = inlineTracks;
     const diagnostics = describeMovieIssues(m, loadingTracks ? undefined : inlineTracks);
@@ -1769,7 +1765,7 @@ export default function App() {
             </section>
 
             {/* M3 Filter Chips Row */}
-            <section className="m3-chips-bar" ref={chipsBarRef}>
+            <section className="m3-chips-bar">
               {page === 'movies'
                 ? movieChipDefs.map((chip) => {
                     const active = movieFilters.has(chip.key);
