@@ -41,20 +41,29 @@ interface MediaItemDiagnosticInput {
 
 function inspectStreamIssues(tracks: MediaStreamRow[]): {
   videoErrors: DiagnosticItem[];
-  duplicateErrors: DiagnosticItem[];
-  unlabeledErrors: DiagnosticItem[];
+  duplicateAudioErrors: DiagnosticItem[];
+  duplicateSubErrors: DiagnosticItem[];
+  unlabeledAudioErrors: DiagnosticItem[];
+  unlabeledSubErrors: DiagnosticItem[];
   audioWarnings: DiagnosticItem[];
 } {
   const videoErrors: DiagnosticItem[] = [];
-  const duplicateErrors: DiagnosticItem[] = [];
-  const unlabeledErrors: DiagnosticItem[] = [];
+  const duplicateAudioErrors: DiagnosticItem[] = [];
+  const duplicateSubErrors: DiagnosticItem[] = [];
+  const unlabeledAudioErrors: DiagnosticItem[] = [];
+  const unlabeledSubErrors: DiagnosticItem[] = [];
   const audioWarnings: DiagnosticItem[] = [];
 
   const videoCount = tracks.filter((t) => t.track_type === 'video').length;
-  if (tracks.length > 0 && videoCount !== 1) {
+  if (tracks.length > 0 && videoCount > 1) {
     videoErrors.push({
       severity: 'error',
-      text: `Video streams: expected 1, found ${videoCount} (check for duplicate video or embedded cover art).`,
+      text: `Has duplicate video tracks (${videoCount} found).`,
+    });
+  } else if (tracks.length > 0 && videoCount === 0) {
+    videoErrors.push({
+      severity: 'error',
+      text: 'Missing video track.',
     });
   }
 
@@ -73,34 +82,41 @@ function inspectStreamIssues(tracks: MediaStreamRow[]): {
         text: `Forced audio: audio #${t.index} ("${t.language || 'unknown'}") has the forced flag set.`,
       });
     }
-    if (t.forced === 0) {
-      const k = `${t.track_type}|${t.language || 'unknown'}`;
-      counts.set(k, (counts.get(k) || 0) + 1);
-    }
+    const k = `${t.track_type}|${t.language || 'unknown'}|${t.forced}`;
+    counts.set(k, (counts.get(k) || 0) + 1);
   }
   for (const [key, cnt] of counts.entries()) {
     if (cnt > 1) {
-      const [type, lang] = key.split('|');
-      duplicateErrors.push({
+      const [type, lang, forced] = key.split('|');
+      const label = forced === '1' ? `${lang} (forced)` : lang;
+      const target = type === 'audio' ? duplicateAudioErrors : duplicateSubErrors;
+      target.push({
         severity: 'error',
-        text: `Duplicate ${type} track: ${cnt} "${lang}" streams found (one may need to be marked forced or removed).`,
+        text: `Duplicate ${type} track: ${cnt} "${label}" streams found.`,
       });
     }
   }
   if (unlabeledAudioCount > 0) {
-    unlabeledErrors.push({
+    unlabeledAudioErrors.push({
       severity: 'error',
       text: `${unlabeledAudioCount} unlabeled audio track${unlabeledAudioCount > 1 ? 's' : ''} (null language).`,
     });
   }
   if (unlabeledSubCount > 0) {
-    unlabeledErrors.push({
+    unlabeledSubErrors.push({
       severity: 'error',
       text: `${unlabeledSubCount} unlabeled subtitle track${unlabeledSubCount > 1 ? 's' : ''} (null language).`,
     });
   }
 
-  return { videoErrors, duplicateErrors, unlabeledErrors, audioWarnings };
+  return {
+    videoErrors,
+    duplicateAudioErrors,
+    duplicateSubErrors,
+    unlabeledAudioErrors,
+    unlabeledSubErrors,
+    audioWarnings,
+  };
 }
 
 /**
@@ -116,7 +132,7 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
   if (stream) {
     items.push(...stream.videoErrors);
   } else if (input.wrongVideo) {
-    items.push({ severity: 'error', text: 'Video stream count is not 1.' });
+    items.push({ severity: 'error', text: 'Has duplicate video tracks.' });
   }
 
   if (input.noItAudio) {
@@ -134,9 +150,10 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
   }
 
   if (stream) {
-    items.push(...stream.duplicateErrors);
+    items.push(...stream.duplicateAudioErrors);
+    items.push(...stream.unlabeledAudioErrors);
   } else if (input.duplicateTracks) {
-    items.push({ severity: 'error', text: 'Duplicate audio or subtitle tracks.' });
+    items.push({ severity: 'error', text: 'Has duplicate tracks.' });
   }
 
   if (!input.isItalian && input.hasForeignAudio) {
@@ -148,9 +165,10 @@ function describeMediaItemIssues(input: MediaItemDiagnosticInput): DiagnosticIte
   }
 
   if (stream) {
-    items.push(...stream.unlabeledErrors);
+    items.push(...stream.duplicateSubErrors);
+    items.push(...stream.unlabeledSubErrors);
   } else if (input.hasUnlabeled) {
-    items.push({ severity: 'error', text: 'One or more audio/subtitle tracks are missing a language tag.' });
+    items.push({ severity: 'error', text: 'Has an unlabeled track (null language).' });
   }
 
   // === ORANGE WARNINGS: Audio -> Subtitles -> Naming ===
@@ -333,8 +351,10 @@ export function isTvShowWrongTitle(show: Pick<TvShowRow, 'title' | 'folder' | 'w
 }
 
 interface EpisodeIssueCounts {
-  wrongVideo: number;
-  wrongTracks: number;
+  duplicateVideo: number;
+  missingVideo: number;
+  duplicateAudio: number;
+  duplicateSub: number;
   noSub: number;
   enSubOnly: number;
   noItAudio: number;
@@ -352,8 +372,10 @@ function countEpisodeIssues(
 ): EpisodeIssueCounts {
   const isItalianShow = show.is_italian === 1;
   const counts: EpisodeIssueCounts = {
-    wrongVideo: 0,
-    wrongTracks: 0,
+    duplicateVideo: 0,
+    missingVideo: 0,
+    duplicateAudio: 0,
+    duplicateSub: 0,
     noSub: 0,
     enSubOnly: 0,
     noItAudio: 0,
@@ -365,8 +387,28 @@ function countEpisodeIssues(
 
   for (const ep of eps) {
     const tracks = ep.tracks || [];
-    if (ep.wrong_video) counts.wrongVideo++;
-    if (ep.check_tracks !== 'FALSE') counts.wrongTracks++;
+    if (tracks.length > 0) {
+      const videoCount = tracks.filter((t) => t.track_type === 'video').length;
+      if (videoCount > 1) counts.duplicateVideo++;
+      else if (videoCount === 0) counts.missingVideo++;
+
+      const audioKeys = new Map<string, number>();
+      const subKeys = new Map<string, number>();
+      for (const t of tracks) {
+        if (t.track_type === 'audio') {
+          const k = `${t.language || 'unknown'}|${t.forced}`;
+          audioKeys.set(k, (audioKeys.get(k) || 0) + 1);
+        } else if (t.track_type === 'subtitle') {
+          const k = `${t.language || 'unknown'}|${t.forced}`;
+          subKeys.set(k, (subKeys.get(k) || 0) + 1);
+        }
+      }
+      if (Array.from(audioKeys.values()).some((c) => c > 1)) counts.duplicateAudio++;
+      if (Array.from(subKeys.values()).some((c) => c > 1)) counts.duplicateSub++;
+    } else if (ep.wrong_video) {
+      counts.duplicateVideo++;
+    }
+
     if (ep.no_it_audio) counts.noItAudio++;
 
     if (!isItalianShow) {
@@ -432,8 +474,10 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
     }
     const sortedSeasonNums = Array.from(bySeason.keys()).sort((a, b) => a - b);
     epTotals = {
-      wrongVideo: 0,
-      wrongTracks: 0,
+      duplicateVideo: 0,
+      missingVideo: 0,
+      duplicateAudio: 0,
+      duplicateSub: 0,
       noSub: 0,
       enSubOnly: 0,
       noItAudio: 0,
@@ -476,25 +520,33 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
     return `${cnt} episode${cnt > 1 ? `s ${pluralVerb}` : ` ${singularVerb}`}`;
   };
 
-  const wrongVideoEps = epTotals ? epTotals.wrongVideo : show.wrong_video_eps;
+  const duplicateVideoEps = epTotals ? epTotals.duplicateVideo : show.wrong_video_eps;
+  const missingVideoEps = epTotals ? epTotals.missingVideo : 0;
   const noItAudioEps = epTotals ? epTotals.noItAudio : show.no_it_audio_eps;
   const missingOrigEps = epTotals
     ? epTotals.missingOrigLang
     : show.missing_orig_lang_eps !== undefined
       ? show.missing_orig_lang_eps
       : Math.max(0, show.missing_lang_eps - show.no_it_audio_eps);
+  const duplicateAudioEps = epTotals ? epTotals.duplicateAudio : 0;
   const unlabeledAudioEps = epTotals ? epTotals.unlabeledAudio : 0;
-  const wrongTracksEps = epTotals ? epTotals.wrongTracks : show.wrong_tracks_eps;
   const noSubEps = epTotals ? epTotals.noSub : Math.max(0, show.missing_sub_eps - show.en_sub_only_eps);
+  const duplicateSubEps = epTotals ? epTotals.duplicateSub : 0;
   const enSubOnlyEps = epTotals ? epTotals.enSubOnly : show.en_sub_only_eps;
   const unlabeledSubEps = epTotals ? epTotals.unlabeledSub : 0;
   const forcedAudioEps = epTotals ? epTotals.forcedAudio : show.forced_audio_eps || 0;
 
   // Red errors first: Video -> Audio -> Subtitles
-  if (wrongVideoEps > 0) {
+  if (duplicateVideoEps > 0) {
     items.push({
       severity: 'error',
-      text: `${epCount(wrongVideoEps, 'do', 'does', 'wrongVideo')} not have exactly 1 video stream.`,
+      text: `${epCount(duplicateVideoEps, 'have', 'has', 'duplicateVideo')} duplicate video tracks.`,
+    });
+  }
+  if (missingVideoEps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(missingVideoEps, 'are', 'is', 'missingVideo')} missing video.`,
     });
   }
   if (noItAudioEps > 0) {
@@ -510,22 +562,34 @@ export function describeShowIssues(show: TvShowRow, episodes?: EpisodeRow[]): Di
       text: `${epCount(missingOrigEps, 'are', 'is', 'missingOrigLang')} missing original language${langNames ? ` (${langNames})` : ''}.`,
     });
   }
+  if (duplicateAudioEps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(duplicateAudioEps, 'have', 'has', 'duplicateAudio')} duplicate audio tracks.`,
+    });
+  }
   if (unlabeledAudioEps > 0) {
     items.push({
       severity: 'error',
       text: `${epCount(unlabeledAudioEps, 'have', 'has', 'unlabeledAudio')} unlabeled audio (null language).`,
     });
   }
-  if (wrongTracksEps > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(wrongTracksEps, 'have', 'has', 'wrongTracks')} duplicate audio or subtitle tracks.`,
-    });
-  }
   if (noSubEps > 0) {
     items.push({
       severity: 'error',
       text: `${epCount(noSubEps, 'are', 'is', 'noSub')} missing subtitles.`,
+    });
+  }
+  if (duplicateSubEps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(duplicateSubEps, 'have', 'has', 'duplicateSub')} duplicate subtitle tracks.`,
+    });
+  }
+  if (!hasEpisodes && show.wrong_tracks_eps > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(show.wrong_tracks_eps, 'have', 'has')} duplicate tracks.`,
     });
   }
   if (unlabeledSubEps > 0) {
@@ -585,8 +649,10 @@ export function describeSeasonDiagnostics(
       : `${cnt} episode${cnt > 1 ? `s ${pluralVerb}` : ` ${singularVerb}`}`;
 
   const {
-    wrongVideo,
-    wrongTracks,
+    duplicateVideo,
+    missingVideo,
+    duplicateAudio,
+    duplicateSub,
     noSub,
     enSubOnly,
     noItAudio,
@@ -598,10 +664,16 @@ export function describeSeasonDiagnostics(
 
   const items: DiagnosticItem[] = [];
   // Red errors first: Video -> Audio -> Subtitles
-  if (wrongVideo > 0) {
+  if (duplicateVideo > 0) {
     items.push({
       severity: 'error',
-      text: `${epCount(wrongVideo, 'do', 'does')} not have exactly 1 video stream.`,
+      text: `${epCount(duplicateVideo, 'have', 'has')} duplicate video tracks.`,
+    });
+  }
+  if (missingVideo > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(missingVideo, 'are', 'is')} missing video.`,
     });
   }
   if (noItAudio > 0) {
@@ -617,22 +689,28 @@ export function describeSeasonDiagnostics(
       text: `${epCount(missingOrigLang, 'are', 'is')} missing original language${langNames ? ` (${langNames})` : ''}.`,
     });
   }
+  if (duplicateAudio > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(duplicateAudio, 'have', 'has')} duplicate audio tracks.`,
+    });
+  }
   if (unlabeledAudio > 0) {
     items.push({
       severity: 'error',
       text: `${epCount(unlabeledAudio, 'have', 'has')} unlabeled audio (null language).`,
     });
   }
-  if (wrongTracks > 0) {
-    items.push({
-      severity: 'error',
-      text: `${epCount(wrongTracks, 'have', 'has')} duplicate audio or subtitle tracks.`,
-    });
-  }
   if (noSub > 0) {
     items.push({
       severity: 'error',
       text: `${epCount(noSub, 'are', 'is')} missing subtitles.`,
+    });
+  }
+  if (duplicateSub > 0) {
+    items.push({
+      severity: 'error',
+      text: `${epCount(duplicateSub, 'have', 'has')} duplicate subtitle tracks.`,
     });
   }
   if (unlabeledSub > 0) {
