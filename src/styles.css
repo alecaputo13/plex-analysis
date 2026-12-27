@@ -2617,14 +2617,22 @@ dialog.m3-native-dialog::backdrop {
   border-radius: 6px;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   cursor: pointer;
   flex-shrink: 0;
   opacity: 0;
   pointer-events: none;
   transition: opacity 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.req-copy-icon {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 140ms ease;
 }
 
 tr:hover .req-copy-title-btn,
@@ -2633,6 +2641,20 @@ tr.expanded .req-copy-title-btn,
 .req-copy-title-btn.copied {
   opacity: 1;
   pointer-events: auto;
+}
+
+tr:hover .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
+tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
+.req-copy-title-btn:focus-visible:not(.copied) .req-copy-icon-copy {
+  opacity: 1;
+}
+
+.req-copy-icon-check {
+  color: #22c55e;
+}
+
+.req-copy-title-btn.copied .req-copy-icon-check {
+  opacity: 1;
 }
 
 .req-copy-title-btn:hover {
@@ -2648,6 +2670,9 @@ tr.expanded .req-copy-title-btn,
   .req-copy-title-btn {
     opacity: 0.65;
     pointer-events: auto;
+  }
+  .req-copy-title-btn:not(.copied) .req-copy-icon-copy {
+    opacity: 1;
   }
 }
 

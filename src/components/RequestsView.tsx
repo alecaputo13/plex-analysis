@@ -1215,7 +1215,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         }, 1600);
                       }}
                     >
-                      {titleCopied ? <Check size={12} /> : <Copy size={12} />}
+                      <span className="req-copy-icon req-copy-icon-copy" aria-hidden={titleCopied}>
+                        <Copy size={12} />
+                      </span>
+                      <span className="req-copy-icon req-copy-icon-check" aria-hidden={!titleCopied}>
+                        <Check size={12} />
+                      </span>
                     </button>
                   </span>
                 );
@@ -1298,7 +1303,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                         }, 1600);
                       }}
                     >
-                      {titleCopied ? <Check size={12} /> : <Copy size={12} />}
+                      <span className="req-copy-icon req-copy-icon-copy" aria-hidden={titleCopied}>
+                        <Copy size={12} />
+                      </span>
+                      <span className="req-copy-icon req-copy-icon-check" aria-hidden={!titleCopied}>
+                        <Check size={12} />
+                      </span>
                     </button>
                   </span>
                 );
