@@ -3430,7 +3430,11 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 
 .matrix-card {
   border-radius: var(--md-shape-lg);
-  background: var(--md-sys-color-surface-container-low);
+  background: linear-gradient(
+    to bottom,
+    var(--md-sys-color-surface-container) var(--matrix-head-h, 46px),
+    var(--md-sys-color-surface-container-low) var(--matrix-head-h, 46px)
+  );
   border: 1px solid var(--md-sys-color-outline-variant);
   display: flex;
   flex-direction: column;
@@ -3443,6 +3447,8 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 .matrix-scroll {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
+  background: transparent;
 }
 
 .matrix-table {

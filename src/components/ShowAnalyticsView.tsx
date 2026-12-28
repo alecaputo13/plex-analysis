@@ -436,17 +436,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
           style={{ '--show-matrix-width': matrixColWidth } as React.CSSProperties}
         >
           {/* Left: Season Track Matrix */}
-          <div className="matrix-card">
+          <div
+            className="matrix-card"
+            style={{ '--matrix-head-h': `${matrixHeadH}px` } as React.CSSProperties}
+          >
             <div className="matrix-scroll">
               <table
                 className="matrix-table"
-                style={
-                  {
-                    tableLayout: 'fixed',
-                    minWidth: matrixMinWidth,
-                    '--matrix-head-h': `${matrixHeadH}px`,
-                  } as React.CSSProperties
-                }
+                style={{ tableLayout: 'fixed', minWidth: matrixMinWidth }}
               >
                 <colgroup>
                   <col />
