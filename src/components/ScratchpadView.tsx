@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
-  Check,
   Copy,
   Hand,
   HelpCircle,
@@ -101,7 +100,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   const [items, setItems] = useState<ScratchpadItem[]>([]);
   const [images, setImages] = useState<Record<string, ScratchpadImageRecord>>({});
   const [loading, setLoading] = useState(true);
-  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'uploading' | 'error'>('saved');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -202,12 +200,10 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
         setItems(loadedItems);
         setImages(loadedImages);
         hydratedRef.current = true;
-        setSaveState('saved');
       })
       .catch(() => {
         if (!active) return;
         hydratedRef.current = true;
-        setSaveState('error');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -229,16 +225,13 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   useEffect(() => {
     if (!hydratedRef.current) return;
     dirtyRef.current = true;
-    setSaveState('saving');
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
     }
     saveTimerRef.current = window.setTimeout(() => {
       saveTimerRef.current = null;
       dirtyRef.current = false;
-      saveUserScratchpad(user.uid, itemsRef.current)
-        .then(() => setSaveState('saved'))
-        .catch(() => setSaveState('error'));
+      saveUserScratchpad(user.uid, itemsRef.current).catch(() => {});
     }, 850);
   }, [items, user.uid]);
 
@@ -328,7 +321,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
 
   const insertImageBlob = useCallback(
     async (blob: Blob, atWorld?: { x: number; y: number }) => {
-      setSaveState('uploading');
       try {
         const { dataUrl, width, height } = await compressImageFile(blob);
         const imageId = makeId('img');
@@ -357,7 +349,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
         setSelectedIds(new Set([id]));
         setEditingId(null);
       } catch (err) {
-        setSaveState('error');
         flashNotice(err instanceof Error ? err.message : 'Failed to paste image');
       }
     },
@@ -862,30 +853,10 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   return (
     <div className="scratchpad-view">
       {/* Top Header Bar */}
-      <header className="m3-page-header" style={{ marginBottom: 0 }}>
-        <div className="m3-page-title-group">
-          <h1 className="m3-page-title">Scratchpad</h1>
-          <span className="m3-page-subtitle">
-            Private whiteboard · Only visible to you · Click anywhere to type or Ctrl+V to paste text &amp; images
-          </span>
-        </div>
+      <header className="m3-top-bar">
+        <h1 className="m3-page-title">Scratchpad</h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {statusNotice && <span className="wb-status-pill error">{statusNotice}</span>}
-          <span className={`wb-status-pill ${saveState}`}>
-            {saveState === 'saving' || saveState === 'uploading' ? (
-              <>
-                <Loader2 size={12} className="spin" />
-                {saveState === 'uploading' ? 'Uploading image…' : 'Saving…'}
-              </>
-            ) : saveState === 'error' ? (
-              'Sync error'
-            ) : (
-              <>
-                <Check size={12} />
-                Saved
-              </>
-            )}
-          </span>
           {notificationBell}
         </div>
       </header>
