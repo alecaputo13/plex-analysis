@@ -5,7 +5,6 @@ import {
   Film,
   Hand,
   HelpCircle,
-  ImagePlus,
   Loader2,
   LocateFixed,
   MousePointer2,
@@ -113,7 +112,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   notificationBell,
 }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const [items, setItems] = useState<ScratchpadItem[]>([]);
@@ -1194,29 +1192,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
             >
               <Hand size={15} />
             </button>
-            <button
-              type="button"
-              className="wb-tool-btn"
-              title="Add Image (or Ctrl+V / drag-and-drop)"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImagePlus size={15} />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const files = Array.from(e.target.files || []);
-                const center = getViewportCenterWorld();
-                files.forEach((f, idx) =>
-                  insertImageBlob(f, { x: center.x + idx * 28, y: center.y + idx * 28 })
-                );
-                e.target.value = '';
-              }}
-            />
           </div>
 
           <span className="wb-tool-sep" />
