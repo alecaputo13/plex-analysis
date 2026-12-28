@@ -5,7 +5,7 @@ import {
   Hand,
   ImagePlus,
   Loader2,
-  Maximize2,
+  LocateFixed,
   MousePointer2,
   Redo2,
   Trash2,
@@ -964,7 +964,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
               title="Center & fit all notes"
               onClick={fitAllItems}
             >
-              <Maximize2 size={15} />
+              <LocateFixed size={15} />
             </button>
           </div>
 
