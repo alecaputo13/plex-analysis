@@ -38,6 +38,11 @@ const QUALITY_COLORS: Record<string, string> = {
 };
 const QUALITY_ORDER = ['SD', 'HD', 'FHD', '4K'];
 
+function formatSizeGb(gb: number): string {
+  if (gb < 1) return `${Math.round(gb * 1024)} MB`;
+  return `${gb.toFixed(2)} GB`;
+}
+
 function makeNiceTicks(maxVal: number, count = 4): { ticks: number[]; niceMax: number } {
   if (maxVal <= 0) return { ticks: [0], niceMax: 1 };
   const rawStep = maxVal / (count - 1);
@@ -403,7 +408,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
           <div className="m3-kpi-label">
             <Gauge size={14} /> Avg Episode Size
           </div>
-          <div className="m3-kpi-value">{show.avg_ep_gb.toFixed(2)} GB</div>
+          <div className="m3-kpi-value">{formatSizeGb(show.avg_ep_gb)}</div>
         </div>
       </div>
 
@@ -620,8 +625,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                 className="matrix-ep-title-cell"
                                                 title={
                                                   hideEpisodeNames
-                                                    ? `E${String(ep.ep_num).padStart(2, '0')} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
-                                                    : `E${String(ep.ep_num).padStart(2, '0')} ${ep.title} · ${ep.size_gb.toFixed(2)} GB · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
+                                                    ? `E${String(ep.ep_num).padStart(2, '0')} · ${formatSizeGb(ep.size_gb)} · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
+                                                    : `E${String(ep.ep_num).padStart(2, '0')} ${ep.title} · ${formatSizeGb(ep.size_gb)} · ${ep.resolution} · ${formatCodec(ep.video_codec)}`
                                                 }
                                               >
                                                 {hasEpError && (
@@ -641,7 +646,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                     fontSize: 11,
                                                   }}
                                                 >
-                                                  {ep.size_gb.toFixed(2)} GB · {ep.resolution} · {formatCodec(ep.video_codec)}
+                                                  {formatSizeGb(ep.size_gb)} · {ep.resolution} · {formatCodec(ep.video_codec)}
                                                 </span>
                                               </td>
                                               {matrixCols.map((c) => {
@@ -961,7 +966,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                 <div style={{ display: 'flex', gap: 12, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
                   {hoveredSeason ? (
                     <span style={{ color: 'var(--md-sys-color-primary)', fontWeight: 700 }}>
-                      S{hoveredSeason.season_num}: {hoveredSeason.size_gb.toFixed(1)} GB total · {hoveredSeason.avg_ep_gb.toFixed(2)} GB/ep
+                      S{hoveredSeason.season_num}: {hoveredSeason.size_gb.toFixed(1)} GB total · {formatSizeGb(hoveredSeason.avg_ep_gb)}/ep
                     </span>
                   ) : (
                     <>
@@ -1021,10 +1026,10 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                           rx="3"
                           fill="rgba(var(--md-sys-color-primary-rgb), 0.72)"
                         >
-                          <title>{`Season ${s.season_num}: ${s.size_gb.toFixed(1)} GB total · ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
+                          <title>{`Season ${s.season_num}: ${s.size_gb.toFixed(1)} GB total · ${formatSizeGb(s.avg_ep_gb)}/ep`}</title>
                         </rect>
                         <circle cx={x + barW / 2} cy={dotY} r="4.5" fill="var(--md-sys-color-tertiary)" stroke="var(--chart-stroke-bg)" strokeWidth="1.5">
-                          <title>{`Avg ${s.avg_ep_gb.toFixed(2)} GB/ep`}</title>
+                          <title>{`Avg ${formatSizeGb(s.avg_ep_gb)}/ep`}</title>
                         </circle>
                         <text x={x + barW / 2} y={chartHeight - 8} textAnchor="middle" fontSize="11" fill="var(--md-sys-color-on-surface-variant)">
                           S{s.season_num}
