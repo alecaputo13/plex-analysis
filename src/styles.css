@@ -3443,7 +3443,6 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 .matrix-scroll {
   flex: 1;
   overflow: auto;
-  scrollbar-gutter: stable;
 }
 
 .matrix-table {
@@ -3459,6 +3458,12 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   border-right: 1px solid var(--row-divider);
   text-align: center;
   white-space: nowrap;
+}
+
+.matrix-table th:last-child,
+.matrix-table td:last-child,
+.matrix-ep-row > td:last-child {
+  border-right: none;
 }
 
 .matrix-table thead {
