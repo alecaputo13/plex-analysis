@@ -526,14 +526,42 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
       try {
         const { dataUrl, width, height } = await compressImageFile(blob);
         const imageId = makeId('img');
+        setImages((prev) => ({ ...prev, [imageId]: { dataUrl, width, height } }));
+        await saveScratchpadImage(user.uid, imageId, dataUrl, width, height);
+
+        // If a single text-only note is selected (and this wasn't a canvas drop), attach the image to it!
+        const sel = selectedIdsRef.current;
+        const singleSelected =
+          !atWorld && sel.size === 1
+            ? itemsRef.current.find((it) => sel.has(it.id) && !it.imageId)
+            : undefined;
+
+        if (singleSelected) {
+          const nextW = Math.max(singleSelected.width, Math.min(420, Math.max(200, width)));
+          const imgH = Math.round((nextW / width) * height);
+          const next = itemsRef.current.map((it) =>
+            it.id === singleSelected.id
+              ? {
+                  ...it,
+                  type: 'image' as const,
+                  width: nextW,
+                  height: imgH,
+                  imageId,
+                  naturalWidth: width,
+                  naturalHeight: height,
+                }
+              : it
+          );
+          commitItems(next, true);
+          setEditingId(null);
+          return;
+        }
+
         const id = makeId('node');
         const displayW = Math.min(440, Math.max(160, width));
         const displayH = Math.round((displayW / width) * height);
         const pos = atWorld || lastPointerWorldRef.current || getViewportCenterWorld();
         const nextZ = getMaxZ(itemsRef.current) + 1;
-
-        setImages((prev) => ({ ...prev, [imageId]: { dataUrl, width, height } }));
-        await saveScratchpadImage(user.uid, imageId, dataUrl, width, height);
 
         const newItem: ScratchpadItem = {
           id,
@@ -542,6 +570,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
           y: Math.round(pos.y - displayH / 2),
           width: displayW,
           height: displayH,
+          color: 'default',
+          fontSize: 15,
           imageId,
           naturalWidth: width,
           naturalHeight: height,
@@ -644,9 +674,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     (patch: Partial<Pick<ScratchpadItem, 'color' | 'fontSize'>>) => {
       const sel = selectedIdsRef.current;
       if (sel.size === 0) return;
-      const next = itemsRef.current.map((it) =>
-        sel.has(it.id) && it.type === 'text' ? { ...it, ...patch } : it
-      );
+      const next = itemsRef.current.map((it) => (sel.has(it.id) ? { ...it, ...patch } : it));
       commitItems(next, true);
     },
     [commitItems]
@@ -790,6 +818,24 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
             itemsRef.current.map((it) => (sel.has(it.id) ? { ...it, x: it.x + dx, y: it.y + dy } : it)),
             true
           );
+        }
+        return;
+      }
+
+      // If a single note/image is selected and user starts typing, append text directly to that item
+      if (!mod && !e.altKey && e.key.length === 1 && selectedIdsRef.current.size === 1) {
+        const targetId = Array.from(selectedIdsRef.current)[0];
+        const targetItem = itemsRef.current.find((it) => it.id === targetId);
+        if (targetItem) {
+          e.preventDefault();
+          const cur = targetItem.text || '';
+          const nextText = cur + e.key;
+          commitItems(
+            itemsRef.current.map((it) => (it.id === targetId ? { ...it, text: nextText } : it)),
+            true
+          );
+          setEditingId(targetId);
+          detectTagQuery(nextText, nextText.length);
         }
       }
     };
@@ -1074,12 +1120,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     () => items.filter((it) => selectedIds.has(it.id)),
     [items, selectedIds]
   );
-  const selectedTextItems = useMemo(
-    () => selectedItems.filter((it) => it.type === 'text'),
-    [selectedItems]
-  );
-  const activeColor = selectedTextItems.length > 0 ? selectedTextItems[0].color || 'default' : 'default';
-  const activeFontSize = selectedTextItems.length > 0 ? selectedTextItems[0].fontSize || 15 : 15;
+  const activeColor = selectedItems.length > 0 ? selectedItems[0].color || 'default' : 'default';
+  const activeFontSize = selectedItems.length > 0 ? selectedItems[0].fontSize || 15 : 15;
 
   const sortedItems = useMemo(
     () => [...items].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0)),
@@ -1245,7 +1287,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
             </>
           )}
 
-          {selectedTextItems.length > 0 && (
+          {selectedItems.length > 0 && (
             <>
               <span className="wb-tool-sep" />
               <div className="wb-tool-group" title="Note color">
@@ -1314,16 +1356,17 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
 
               if (item.type === 'image') {
                 const imgRec = item.imageId ? images[item.imageId] : undefined;
-                const hasCaption = Boolean(item.text && item.text.trim());
+                const hasText = Boolean(item.text && item.text.trim());
                 return (
                   <div
                     key={item.id}
                     data-wb-id={item.id}
-                    className={`wb-item wb-item-image ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
+                    className={`wb-item wb-item-image color-${item.color || 'default'} ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
                     style={{
                       left: item.x,
                       top: item.y,
                       width: item.width,
+                      fontSize: item.fontSize || 15,
                       zIndex: item.zIndex,
                     }}
                     onPointerDown={(e) => handleItemPointerDown(e, item)}
@@ -1340,15 +1383,13 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                         <div className="wb-img-placeholder">Image unavailable</div>
                       )}
                     </div>
-                    {(isEditing || hasCaption || isSelected) && (
+                    {(isEditing || hasText) && (
                       <div
-                        className="wb-img-caption"
-                        onClick={(e) => {
-                          if (!isEditing) {
-                            e.stopPropagation();
-                            setSelectedIds(new Set([item.id]));
-                            setEditingId(item.id);
-                          }
+                        className="wb-img-body"
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedIds(new Set([item.id]));
+                          setEditingId(item.id);
                         }}
                       >
                         {isEditing ? (
@@ -1356,9 +1397,9 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                             ref={editTextareaRef}
                             className="wb-textarea"
                             value={item.text || ''}
-                            placeholder="Add note for this image…"
+                            placeholder="Type something…"
                             rows={1}
-                            style={{ fontSize: 13 }}
+                            style={{ fontSize: item.fontSize || 15 }}
                             onChange={(e) => {
                               const val = e.target.value;
                               e.target.style.height = 'auto';
@@ -1372,10 +1413,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                             onBlur={() => finishEditing(item.id)}
                             onPointerDown={(e) => e.stopPropagation()}
                           />
-                        ) : hasCaption ? (
-                          <div className="wb-text-display">{renderTaggedText(item.text || '')}</div>
                         ) : (
-                          <span className="wb-img-caption-placeholder">+ Add text…</span>
+                          <div className="wb-text-display">{renderTaggedText(item.text || '')}</div>
                         )}
                       </div>
                     )}
