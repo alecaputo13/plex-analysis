@@ -5,6 +5,7 @@ import {
   Hand,
   ImagePlus,
   Loader2,
+  Maximize2,
   MousePointer2,
   Redo2,
   Trash2,
@@ -102,9 +103,9 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   const [tool, setTool] = useState<'select' | 'pan'>('select');
   const [spacePressed, setSpacePressed] = useState(false);
 
-  // Camera pan offset
+  // Camera pan & zoom
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const zoom = 1;
+  const [zoom, setZoom] = useState(1);
 
   // History for undo / redo
   const [past, setPast] = useState<ScratchpadItem[][]>([]);
@@ -443,6 +444,78 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
     [commitItems]
   );
 
+  const zoomAt = useCallback((factor: number, anchorClientX: number, anchorClientY: number) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const prevZ = zoomRef.current;
+    const nextZ = Math.min(2, Math.max(0.25, Number((prevZ * factor).toFixed(4))));
+    if (nextZ === prevZ) return;
+    const cx = anchorClientX - rect.left;
+    const cy = anchorClientY - rect.top;
+    const wx = (cx - panRef.current.x) / prevZ;
+    const wy = (cy - panRef.current.y) / prevZ;
+    setPan({ x: cx - wx * nextZ, y: cy - wy * nextZ });
+    setZoom(nextZ);
+  }, []);
+
+  const fitAllItems = useCallback(() => {
+    const el = canvasRef.current;
+    const list = itemsRef.current;
+    if (!el || list.length === 0) {
+      setPan({ x: 0, y: 0 });
+      setZoom(1);
+      return;
+    }
+
+    const rect = el.getBoundingClientRect();
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    for (const it of list) {
+      const domNode = el.querySelector<HTMLElement>(`[data-wb-id="${CSS.escape(it.id)}"]`);
+      const h = domNode ? domNode.offsetHeight : it.height || 64;
+      minX = Math.min(minX, it.x);
+      minY = Math.min(minY, it.y);
+      maxX = Math.max(maxX, it.x + it.width);
+      maxY = Math.max(maxY, it.y + h);
+    }
+
+    const padX = 48;
+    const padTop = 72; // clear floating toolbar
+    const padBottom = 48;
+    const availW = Math.max(120, rect.width - padX * 2);
+    const availH = Math.max(120, rect.height - padTop - padBottom);
+    const boxW = Math.max(1, maxX - minX);
+    const boxH = Math.max(1, maxY - minY);
+
+    const nextZ = Math.min(1, Math.max(0.25, Math.min(availW / boxW, availH / boxH)));
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const targetScreenX = rect.width / 2;
+    const targetScreenY = padTop + availH / 2;
+
+    setZoom(nextZ);
+    setPan({
+      x: targetScreenX - centerX * nextZ,
+      y: targetScreenY - centerY * nextZ,
+    });
+  }, []);
+
+  // Non-passive wheel listener so scroll wheel zooms smoothly without scrolling the page
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
+      zoomAt(factor, e.clientX, e.clientY);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
   // Global keyboard shortcuts & paste handler
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -710,11 +783,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
     };
   };
 
-  const handleCanvasWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    // Smooth trackpad / wheel panning
-    setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
-  };
-
   const handleItemPointerDown = (e: React.PointerEvent, item: ScratchpadItem) => {
     if (e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) return;
     if (e.button !== 0) return;
@@ -887,6 +955,19 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
             </button>
           </div>
 
+          <span className="wb-tool-sep" />
+
+          <div className="wb-tool-group">
+            <button
+              type="button"
+              className="wb-tool-btn"
+              title="Center & fit all notes"
+              onClick={fitAllItems}
+            >
+              <Maximize2 size={15} />
+            </button>
+          </div>
+
           {selectedIds.size > 0 && (
             <>
               <span className="wb-tool-sep" />
@@ -962,7 +1043,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
           }}
           onPointerDown={handleCanvasPointerDown}
           onContextMenu={(e) => e.preventDefault()}
-          onWheel={handleCanvasWheel}
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
         >
@@ -993,6 +1073,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
                 return (
                   <div
                     key={item.id}
+                    data-wb-id={item.id}
                     className={`wb-item wb-item-image ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
                     style={{
                       left: item.x,
@@ -1064,6 +1145,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
               return (
                 <div
                   key={item.id}
+                  data-wb-id={item.id}
                   className={`wb-item wb-item-text color-${item.color || 'default'} ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
                   style={{
                     left: item.x,
