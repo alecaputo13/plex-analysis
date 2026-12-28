@@ -412,7 +412,7 @@ subita_any as (
 suben as (
   select distinct metadata_id
   from tracks
-  where language in ('en', 'eng') and track_type = 'subtitle'
+  where language in ('en', 'eng') and track_type = 'subtitle' and forced = 0
 ),
 has_any_sub as (
   select distinct metadata_id
@@ -563,7 +563,7 @@ ep_sub_ita_any AS (
   SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('it', 'ita')
 ),
 ep_sub_en AS (
-  SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng')
+  SELECT DISTINCT ep_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng') AND forced = 0
 ),
 ep_missing_sub AS (
   SELECT fa.ep_id
@@ -1061,7 +1061,7 @@ export function getShowEpisodes(showId: number): EpisodeRow[] {
         SELECT DISTINCT metadata_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('it', 'ita')
       ),
       se AS (
-        SELECT DISTINCT metadata_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng')
+        SELECT DISTINCT metadata_id FROM ep_tracks WHERE track_type = 'subtitle' AND language IN ('en', 'eng') AND forced = 0
       ),
       ms AS (
         SELECT fa.metadata_id

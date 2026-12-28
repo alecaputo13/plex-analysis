@@ -426,7 +426,7 @@ function countEpisodeIssues(
         if (!hasItaSub) {
           const hasEnSub =
             tracks.length > 0
-              ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng'))
+              ? tracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng') && !t.forced)
               : Boolean(ep.en_sub_only);
           if (hasEnSub) counts.enSubOnly++;
           else counts.noSub++;
@@ -848,7 +848,7 @@ export function describeEpisodeIssues(
       : ep.check_missingsub === 'FALSE';
   const hasEnSub =
     list.length > 0
-      ? list.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng'))
+      ? list.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng') && !t.forced)
       : Boolean(ep.en_sub_only);
   const enSubOnly = !hasItaSub && hasEnSub;
   const noSubs = !hasItaSub && !hasEnSub;
