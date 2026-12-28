@@ -509,7 +509,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
         width: initialText.length > 60 ? 340 : 240,
         text: initialText,
         color: 'default',
-        fontSize: 15,
+        fontSize: 16,
         zIndex: nextZ,
       };
       commitItems([...itemsRef.current, newItem], true);
@@ -571,7 +571,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
           width: displayW,
           height: displayH,
           color: 'default',
-          fontSize: 15,
+          fontSize: 16,
           imageId,
           naturalWidth: width,
           naturalHeight: height,
@@ -1121,7 +1121,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     [items, selectedIds]
   );
   const activeColor = selectedItems.length > 0 ? selectedItems[0].color || 'default' : 'default';
-  const activeFontSize = selectedItems.length > 0 ? selectedItems[0].fontSize || 15 : 15;
+  const activeFontSize = selectedItems.length > 0 ? selectedItems[0].fontSize || 16 : 15;
 
   const sortedItems = useMemo(
     () => [...items].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0)),
@@ -1366,7 +1366,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                       left: item.x,
                       top: item.y,
                       width: item.width,
-                      fontSize: item.fontSize || 15,
+                      fontSize: item.fontSize || 16,
                       zIndex: item.zIndex,
                     }}
                     onPointerDown={(e) => handleItemPointerDown(e, item)}
@@ -1399,7 +1399,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                             value={item.text || ''}
                             placeholder="Type something…"
                             rows={1}
-                            style={{ fontSize: item.fontSize || 15 }}
+                            style={{ fontSize: item.fontSize || 16 }}
                             onChange={(e) => {
                               const val = e.target.value;
                               e.target.style.height = 'auto';
@@ -1459,7 +1459,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                     top: item.y,
                     width: item.width,
                     minHeight: item.height,
-                    fontSize: item.fontSize || 15,
+                    fontSize: item.fontSize || 16,
                     zIndex: item.zIndex,
                   }}
                   onPointerDown={(e) => handleItemPointerDown(e, item)}
@@ -1476,7 +1476,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                       value={item.text || ''}
                       placeholder="Type something…"
                       rows={1}
-                      style={{ fontSize: item.fontSize || 15 }}
+                      style={{ fontSize: item.fontSize || 16 }}
                       onChange={(e) => {
                         const val = e.target.value;
                         e.target.style.height = 'auto';
