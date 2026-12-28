@@ -1,4 +1,4 @@
-export type PageType = 'movies' | 'tv' | 'optimizer' | 'requests' | 'settings';
+export type PageType = 'movies' | 'tv' | 'optimizer' | 'requests' | 'scratchpad' | 'settings';
 export type TvViewLevel = 'show' | 'season' | 'episode';
 export type TvQualityMode = 'mixed' | 'min' | 'max';
 export type BreakdownMode = 'resolution' | 'codec' | 'decade';
@@ -250,4 +250,22 @@ export interface MediaRequest {
   createdAt: Date | null;
   updatedAt: Date | null;
   completedAt: Date | null;
+}
+
+export type ScratchpadColor = 'default' | 'amber' | 'blue' | 'emerald' | 'rose' | 'violet';
+
+export interface ScratchpadItem {
+  id: string;
+  type: 'text' | 'image';
+  x: number;
+  y: number;
+  width: number;
+  height?: number;
+  text?: string;
+  color?: ScratchpadColor;
+  fontSize?: number;
+  imageId?: string;
+  naturalWidth?: number;
+  naturalHeight?: number;
+  zIndex: number;
 }

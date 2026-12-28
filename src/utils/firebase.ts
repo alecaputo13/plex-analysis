@@ -32,6 +32,7 @@ import {
   RequestMediaType,
   RequestPriority,
   RequestStatus,
+  ScratchpadItem,
   StreamingPlatform,
   ThemeMode,
   TvQualityMode,
@@ -843,4 +844,77 @@ export async function updateMediaRequestAssignee(
 
 export async function deleteMediaRequest(requestId: string): Promise<void> {
   await deleteDoc(doc(db, 'requests', requestId));
+}
+
+export interface ScratchpadImageRecord {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
+export async function loadUserScratchpad(uid: string): Promise<ScratchpadItem[]> {
+  const snap = await getDoc(doc(db, 'user_scratchpads', uid));
+  if (!snap.exists()) return [];
+  const data = snap.data();
+  return Array.isArray(data.items) ? (data.items as ScratchpadItem[]) : [];
+}
+
+export async function saveUserScratchpad(uid: string, items: ScratchpadItem[]): Promise<void> {
+  const clean = items.slice(0, 500).map((it) => {
+    const out: Record<string, unknown> = {
+      id: it.id,
+      type: it.type,
+      x: Math.round(it.x),
+      y: Math.round(it.y),
+      width: Math.round(it.width),
+      zIndex: it.zIndex,
+    };
+    if (it.height !== undefined) out.height = Math.round(it.height);
+    if (it.text !== undefined) out.text = it.text;
+    if (it.color !== undefined) out.color = it.color;
+    if (it.fontSize !== undefined) out.fontSize = it.fontSize;
+    if (it.imageId !== undefined) out.imageId = it.imageId;
+    if (it.naturalWidth !== undefined) out.naturalWidth = it.naturalWidth;
+    if (it.naturalHeight !== undefined) out.naturalHeight = it.naturalHeight;
+    return out;
+  });
+  await setDoc(doc(db, 'user_scratchpads', uid), {
+    items: clean,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function loadScratchpadImages(uid: string): Promise<Record<string, ScratchpadImageRecord>> {
+  const snap = await getDocs(collection(db, 'user_scratchpads', uid, 'images'));
+  const out: Record<string, ScratchpadImageRecord> = {};
+  snap.forEach((d) => {
+    const data = d.data();
+    if (typeof data.dataUrl === 'string') {
+      out[d.id] = {
+        dataUrl: data.dataUrl,
+        width: typeof data.width === 'number' ? data.width : 400,
+        height: typeof data.height === 'number' ? data.height : 300,
+      };
+    }
+  });
+  return out;
+}
+
+export async function saveScratchpadImage(
+  uid: string,
+  imageId: string,
+  dataUrl: string,
+  width: number,
+  height: number
+): Promise<void> {
+  await setDoc(doc(db, 'user_scratchpads', uid, 'images', imageId), {
+    dataUrl,
+    width: Math.max(1, Math.min(4096, Math.round(width))),
+    height: Math.max(1, Math.min(4096, Math.round(height))),
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function deleteScratchpadImage(uid: string, imageId: string): Promise<void> {
+  await deleteDoc(doc(db, 'user_scratchpads', uid, 'images', imageId)).catch(() => {});
 }

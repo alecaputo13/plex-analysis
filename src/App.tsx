@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   Sparkles,
+  StickyNote,
   Subtitles,
   Timer,
   Tv,
@@ -49,6 +50,7 @@ import { ColumnDef, VirtualTable } from './components/VirtualTable';
 import { ShowAnalyticsView } from './components/ShowAnalyticsView';
 import { SpaceSaverView } from './components/SpaceSaverView';
 import { RequestsView } from './components/RequestsView';
+import { ScratchpadView } from './components/ScratchpadView';
 import { SettingsView } from './components/SettingsView';
 import { NotesSection } from './components/NotesSection';
 import { NotificationBell } from './components/NotificationBell';
@@ -133,6 +135,7 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
     if (kind === 'tv') return <Tv size={20} />;
     if (kind === 'optimizer') return <Sparkles size={20} />;
     if (kind === 'requests') return <Inbox size={20} />;
+    if (kind === 'scratchpad') return <StickyNote size={20} />;
     return <Settings size={19} />;
   }
 
@@ -182,6 +185,23 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
         <path
           d="M2 12h6l2 3h4l2-3h6v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"
           fill="currentColor"
+        />
+      </svg>
+    );
+  }
+  if (kind === 'scratchpad') {
+    return (
+      <svg width={20} height={20} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"
+          fill="currentColor"
+        />
+        <path
+          d="M15 3v4a2 2 0 0 0 2 2h4"
+          stroke="var(--md-sys-color-primary-container)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     );
@@ -290,6 +310,13 @@ export default function App() {
       unsubRequests();
     };
   }, []);
+
+  // If user signs out while on Scratchpad, redirect back to Movies
+  useEffect(() => {
+    if (page === 'scratchpad' && (!user || !canWriteNotes)) {
+      setPage('movies');
+    }
+  }, [page, user, canWriteNotes]);
 
   const notesByKey = useMemo(() => {
     const map = new Map<string, MediaNote[]>();
@@ -1556,6 +1583,24 @@ export default function App() {
             </span>
             <span className="m3-rail-label">Requests</span>
           </button>
+
+          {user && canWriteNotes && (
+            <button
+              type="button"
+              className={`m3-rail-btn ${page === 'scratchpad' ? 'active' : ''}`}
+              onClick={() => switchPage('scratchpad')}
+            >
+              <span className="m3-rail-indicator">
+                <span
+                  key={navBounce?.kind === 'scratchpad' ? `scratchpad-${navBounce.seq}` : 'scratchpad'}
+                  className={`m3-rail-icon-wrap ${navBounce?.kind === 'scratchpad' ? 'anim-requests' : ''}`}
+                >
+                  <NavRailIcon kind="scratchpad" active={page === 'scratchpad'} />
+                </span>
+              </span>
+              <span className="m3-rail-label">Scratchpad</span>
+            </button>
+          )}
         </nav>
 
         <button
@@ -1652,6 +1697,17 @@ export default function App() {
             focusedRequestId={focusedRequestId}
             onClearFocusedRequest={() => setFocusedRequestId(null)}
             initialExpandedRequestId={restoredRequestIdRef.current}
+          />
+        ) : page === 'scratchpad' && user && canWriteNotes ? (
+          <ScratchpadView
+            user={user}
+            notificationBell={
+              <NotificationBell
+                notifications={notifications}
+                allProfiles={allProfiles}
+                onSelectNotification={handleSelectNotification}
+              />
+            }
           />
         ) : page === 'optimizer' ? (
           <SpaceSaverView

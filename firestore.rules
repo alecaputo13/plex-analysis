@@ -104,6 +104,22 @@ rules_version = '2';
 //   - read:           bool      (required, false on create; only mutable field on update)
 //   - createdAt:      timestamp (required, immutable, == request.time on create)
 //
+// Collection: user_scratchpads
+// Document ID: {uid} (Firebase Auth UID)
+// Access: Strictly owner-only for verified allowlisted users (read, create, update, delete where request.auth.uid == uid).
+// Fields (all required, no extraneous fields allowed):
+//   - items:     list      (required, <= 500 items)
+//   - updatedAt: timestamp (required)
+//
+// Subcollection: user_scratchpads/{uid}/images
+// Document ID: {imageId}
+// Access: Strictly owner-only for verified allowlisted users (read, create, update, delete where request.auth.uid == uid).
+// Fields (all required, no extraneous fields allowed):
+//   - dataUrl:   string    (required, 1..900000 chars)
+//   - width:     number    (required, > 0 and <= 4096)
+//   - height:    number    (required, > 0 and <= 4096)
+//   - createdAt: timestamp (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -540,6 +556,39 @@ service cloud.firestore {
              request.resource.data.read is bool;
     }
 
+    function isValidUserScratchpad(data) {
+      let scratchpadFields = [
+        'items',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(scratchpadFields) &&
+             hasRequiredFields(scratchpadFields) &&
+             data.items is list &&
+             data.items.size() <= 500 &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidScratchpadImage(data) {
+      let imageFields = [
+        'dataUrl',
+        'width',
+        'height',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(imageFields) &&
+             hasRequiredFields(imageFields) &&
+             data.dataUrl is string &&
+             data.dataUrl.size() > 0 &&
+             data.dataUrl.size() <= 900000 &&
+             data.width is number &&
+             data.width > 0 &&
+             data.width <= 4096 &&
+             data.height is number &&
+             data.height > 0 &&
+             data.height <= 4096 &&
+             data.createdAt is timestamp;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -658,6 +707,22 @@ service cloud.firestore {
                        isValidNotificationUpdate();
       allow delete: if isAllowedUser() &&
                        resource.data.recipientEmail == request.auth.token.email.lower();
+    }
+
+    match /user_scratchpads/{uid} {
+      allow read, delete: if isAllowedUser() &&
+                             request.auth.uid == uid;
+      allow create, update: if isAllowedUser() &&
+                               request.auth.uid == uid &&
+                               isValidUserScratchpad(request.resource.data);
+
+      match /images/{imageId} {
+        allow read, delete: if isAllowedUser() &&
+                               request.auth.uid == uid;
+        allow create, update: if isAllowedUser() &&
+                                 request.auth.uid == uid &&
+                                 isValidScratchpadImage(request.resource.data);
+      }
     }
 
     // Default deny all other paths
