@@ -2,18 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
-  Copy,
   Hand,
-  HelpCircle,
   ImagePlus,
   Loader2,
-  Maximize2,
   MousePointer2,
   Redo2,
   Trash2,
   Undo2,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import { ScratchpadColor, ScratchpadItem } from '../types';
 import {
@@ -106,12 +101,10 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   const [editingId, setEditingId] = useState<string | null>(null);
   const [tool, setTool] = useState<'select' | 'pan'>('select');
   const [spacePressed, setSpacePressed] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
 
-  // Camera transform: world -> screen: sx = wx * zoom + pan.x
+  // Camera pan offset
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
+  const zoom = 1;
 
   // History for undo / redo
   const [past, setPast] = useState<ScratchpadItem[][]>([]);
@@ -450,37 +443,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
     [commitItems]
   );
 
-  const clearBoard = useCallback(() => {
-    const oldImages = new Set(itemsRef.current.map((it) => it.imageId).filter(Boolean) as string[]);
-    commitItems([], true);
-    setSelectedIds(new Set());
-    setEditingId(null);
-    setConfirmClear(false);
-    for (const imgId of oldImages) {
-      deleteScratchpadImage(user.uid, imgId);
-    }
-  }, [commitItems, user.uid]);
-
-  const zoomBy = useCallback((factor: number, anchorClientX?: number, anchorClientY?: number) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    const prevZ = zoomRef.current;
-    const nextZ = Math.min(2, Math.max(0.35, Number((prevZ * factor).toFixed(3))));
-    if (nextZ === prevZ) return;
-    if (rect) {
-      const cx = anchorClientX !== undefined ? anchorClientX - rect.left : rect.width / 2;
-      const cy = anchorClientY !== undefined ? anchorClientY - rect.top : rect.height / 2;
-      const wx = (cx - panRef.current.x) / prevZ;
-      const wy = (cy - panRef.current.y) / prevZ;
-      setPan({ x: cx - wx * nextZ, y: cy - wy * nextZ });
-    }
-    setZoom(nextZ);
-  }, []);
-
-  const resetView = useCallback(() => {
-    setPan({ x: 0, y: 0 });
-    setZoom(1);
-  }, []);
-
   // Global keyboard shortcuts & paste handler
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -500,8 +462,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
           finishEditing(editingIdRef.current);
         } else {
           setSelectedIds(new Set());
-          setConfirmClear(false);
-          setShowHelp(false);
         }
         return;
       }
@@ -751,14 +711,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   };
 
   const handleCanvasWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-      zoomBy(factor, e.clientX, e.clientY);
-    } else {
-      // Smooth trackpad / wheel panning
-      setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
-    }
+    // Smooth trackpad / wheel panning
+    setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
   };
 
   const handleItemPointerDown = (e: React.PointerEvent, item: ScratchpadItem) => {
@@ -940,14 +894,6 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
                 <button
                   type="button"
                   className="wb-tool-btn"
-                  title="Duplicate (Ctrl+D)"
-                  onClick={duplicateSelected}
-                >
-                  <Copy size={15} />
-                </button>
-                <button
-                  type="button"
-                  className="wb-tool-btn"
                   title="Bring to Front"
                   onClick={bringToFront}
                 >
@@ -1004,79 +950,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
               </div>
             </>
           )}
-
-          <span className="wb-tool-sep" />
-
-          <div className="wb-tool-group">
-            <button type="button" className="wb-tool-btn" title="Zoom out" onClick={() => zoomBy(1 / 1.15)}>
-              <ZoomOut size={15} />
-            </button>
-            <button
-              type="button"
-              className="wb-zoom-label"
-              title="Reset zoom & position"
-              onClick={resetView}
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button type="button" className="wb-tool-btn" title="Zoom in" onClick={() => zoomBy(1.15)}>
-              <ZoomIn size={15} />
-            </button>
-            <button type="button" className="wb-tool-btn" title="Reset view" onClick={resetView}>
-              <Maximize2 size={14} />
-            </button>
-          </div>
-
-          <span className="wb-tool-sep" />
-
-          <div className="wb-tool-group">
-            {items.length > 0 &&
-              (confirmClear ? (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <button type="button" className="wb-confirm-btn danger" onClick={clearBoard}>
-                    Clear all?
-                  </button>
-                  <button type="button" className="wb-confirm-btn" onClick={() => setConfirmClear(false)}>
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="wb-tool-btn danger"
-                  title="Clear whiteboard"
-                  onClick={() => setConfirmClear(true)}
-                >
-                  <Trash2 size={15} />
-                </button>
-              ))}
-            <button
-              type="button"
-              className={`wb-tool-btn ${showHelp ? 'active' : ''}`}
-              title="Keyboard shortcuts"
-              onClick={() => setShowHelp((v) => !v)}
-            >
-              <HelpCircle size={15} />
-            </button>
-          </div>
         </div>
-
-        {/* Shortcuts Help Popover */}
-        {showHelp && (
-          <div className="wb-help-card">
-            <div className="wb-help-title">Whiteboard Shortcuts</div>
-            <div className="wb-help-row"><span>Click anywhere</span><kbd>Start typing</kbd></div>
-            <div className="wb-help-row"><span>Double-click note</span><kbd>Edit text</kbd></div>
-            <div className="wb-help-row"><span>Paste text or image</span><kbd>Ctrl + V</kbd></div>
-            <div className="wb-help-row"><span>Multi-select items</span><kbd>Ctrl + Click</kbd></div>
-            <div className="wb-help-row"><span>Box select</span><kbd>Drag empty area</kbd></div>
-            <div className="wb-help-row"><span>Select all</span><kbd>Ctrl + A</kbd></div>
-            <div className="wb-help-row"><span>Duplicate</span><kbd>Ctrl + D</kbd></div>
-            <div className="wb-help-row"><span>Delete selected</span><kbd>Del / Backspace</kbd></div>
-            <div className="wb-help-row"><span>Undo / Redo</span><kbd>Ctrl + Z / Y</kbd></div>
-            <div className="wb-help-row"><span>Pan / Zoom</span><kbd>Space+Drag / Ctrl+Wheel</kbd></div>
-          </div>
-        )}
 
         {/* Interactive Infinite Canvas */}
         <div
@@ -1114,25 +988,69 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
 
               if (item.type === 'image') {
                 const imgRec = item.imageId ? images[item.imageId] : undefined;
+                const hasCaption = Boolean(item.text && item.text.trim());
                 return (
                   <div
                     key={item.id}
-                    className={`wb-item wb-item-image ${isSelected ? 'selected' : ''}`}
+                    className={`wb-item wb-item-image ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
                     style={{
                       left: item.x,
                       top: item.y,
                       width: item.width,
-                      height: item.height,
                       zIndex: item.zIndex,
                     }}
                     onPointerDown={(e) => handleItemPointerDown(e, item)}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedIds(new Set([item.id]));
+                      setEditingId(item.id);
+                    }}
                   >
-                    {imgRec ? (
-                      <img src={imgRec.dataUrl} alt="Pasted whiteboard image" draggable={false} />
-                    ) : (
-                      <div className="wb-img-placeholder">Image unavailable</div>
+                    <div className="wb-img-wrap" style={{ height: item.height }}>
+                      {imgRec ? (
+                        <img src={imgRec.dataUrl} alt={item.text || 'Pasted whiteboard image'} draggable={false} />
+                      ) : (
+                        <div className="wb-img-placeholder">Image unavailable</div>
+                      )}
+                    </div>
+                    {(isEditing || hasCaption || isSelected) && (
+                      <div
+                        className="wb-img-caption"
+                        onClick={(e) => {
+                          if (!isEditing) {
+                            e.stopPropagation();
+                            setSelectedIds(new Set([item.id]));
+                            setEditingId(item.id);
+                          }
+                        }}
+                      >
+                        {isEditing ? (
+                          <textarea
+                            ref={editTextareaRef}
+                            className="wb-textarea"
+                            value={item.text || ''}
+                            placeholder="Add note for this image…"
+                            rows={1}
+                            style={{ fontSize: 13 }}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              e.target.style.height = 'auto';
+                              e.target.style.height = `${e.target.scrollHeight}px`;
+                              setItems((prev) =>
+                                prev.map((it) => (it.id === item.id ? { ...it, text: val } : it))
+                              );
+                            }}
+                            onBlur={() => finishEditing(item.id)}
+                            onPointerDown={(e) => e.stopPropagation()}
+                          />
+                        ) : hasCaption ? (
+                          <div className="wb-text-display">{item.text}</div>
+                        ) : (
+                          <span className="wb-img-caption-placeholder">+ Add text…</span>
+                        )}
+                      </div>
                     )}
-                    {isSelected && (
+                    {isSelected && !isEditing && (
                       <div
                         className="wb-resize-handle"
                         onPointerDown={(e) => handleResizePointerDown(e, item)}
