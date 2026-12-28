@@ -3469,7 +3469,7 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 .matrix-table thead {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 5;
   background: var(--md-sys-color-surface-container);
 }
 
@@ -3485,7 +3485,24 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 
 .matrix-table thead th:first-child {
   background: var(--md-sys-color-surface-container);
+  z-index: 6;
+}
+
+.matrix-season-row {
+  cursor: pointer;
+}
+
+.matrix-season-row.open > td {
+  position: sticky;
+  top: var(--matrix-head-h, 46px);
+  z-index: 3;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface-container-low));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.matrix-season-row.open > td:first-child {
   z-index: 4;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface-container-low));
 }
 
 .matrix-table tr.season-expand-row > td {

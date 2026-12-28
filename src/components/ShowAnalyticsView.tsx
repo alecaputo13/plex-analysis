@@ -72,6 +72,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const [renderedSeasons, setRenderedSeasons] = useState<Set<number>>(() => new Set());
   const [expandedEpId, setExpandedEpId] = useState<number | null>(null);
   const [renderedEpId, setRenderedEpId] = useState<number | null>(null);
+  const matrixHeadRef = useRef<HTMLTableSectionElement>(null);
+  const [matrixHeadH, setMatrixHeadH] = useState(46);
 
   if (expandedSeason !== null && !renderedSeasons.has(expandedSeason)) {
     const next = new Set(renderedSeasons);
@@ -126,6 +128,21 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const [hoveredSeason, setHoveredSeason] = useState<ShowSeasonAnalytics | null>(null);
   const [barMode, setBarMode] = useState<'codec' | 'quality'>('codec');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const el = matrixHeadRef.current;
+    if (!el) return;
+    const measure = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) setMatrixHeadH(Math.round(h));
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+  }, [loading, seasons.length]);
   const chartBodyRef = useRef<HTMLDivElement>(null);
   const [chartHeight, setChartHeight] = useState(190);
 
@@ -423,7 +440,13 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
             <div className="matrix-scroll">
               <table
                 className="matrix-table"
-                style={{ tableLayout: 'fixed', minWidth: matrixMinWidth }}
+                style={
+                  {
+                    tableLayout: 'fixed',
+                    minWidth: matrixMinWidth,
+                    '--matrix-head-h': `${matrixHeadH}px`,
+                  } as React.CSSProperties
+                }
               >
                 <colgroup>
                   <col />
@@ -431,7 +454,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     <col key={c.key} style={{ width: 84 }} />
                   ))}
                 </colgroup>
-                <thead>
+                <thead ref={matrixHeadRef}>
                   <tr>
                     <th>Season</th>
                     {matrixCols.map((c) => (
@@ -473,7 +496,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                     return (
                       <React.Fragment key={s.season_num}>
                         <tr
-                          style={{ cursor: 'pointer', background: isOpen ? 'rgba(var(--md-sys-color-primary-rgb), 0.12)' : undefined }}
+                          className={`matrix-season-row ${isOpen ? 'open' : ''}`}
                           onClick={() => setExpandedSeason(isOpen ? null : s.season_num)}
                         >
                           <td>
