@@ -149,14 +149,17 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
     }
   }, [loading, seasons.length]);
   const chartBodyRef = useRef<HTMLDivElement>(null);
-  const [chartHeight, setChartHeight] = useState(190);
+  const [chartHeight, setChartHeight] = useState(210);
+  const [chartWidth, setChartWidth] = useState(520);
 
   useEffect(() => {
     const el = chartBodyRef.current;
     if (!el) return;
     const update = () => {
-      const h = Math.max(160, Math.floor(el.clientHeight) - 2);
+      const h = Math.max(180, Math.floor(el.clientHeight) - 2);
+      const w = Math.max(360, Math.floor(el.clientWidth));
       setChartHeight((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
+      setChartWidth((prev) => (Math.abs(prev - w) >= 2 ? w : prev));
     };
     update();
     if (typeof ResizeObserver !== 'undefined') {
@@ -277,15 +280,18 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const sizeScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.size_gb), 1), 4), [seasons]);
   const avgScale = useMemo(() => makeNiceTicks(Math.max(...seasons.map((s) => s.avg_ep_gb), 0.5), 4), [seasons]);
 
-  // Fixed slot width per season so labels never overlap, wrapped in horizontal scroll
-  const slotW = 40;
-  const barW = 24;
+  // Stretch slots evenly across full chart width when seasons fit; scroll horizontally for many seasons
   const padL = 56;
   const padR = 58;
   const padT = 14;
   const padB = 30;
+  const minSlotW = 40;
+  const seasonCount = Math.max(1, seasons.length);
   const plotH = Math.max(80, chartHeight - padT - padB);
-  const svgWidth = Math.max(360, padL + padR + seasons.length * slotW);
+  const naturalWidth = padL + padR + seasonCount * minSlotW;
+  const svgWidth = Math.max(chartWidth, naturalWidth);
+  const slotW = (svgWidth - padL - padR) / seasonCount;
+  const barW = Math.min(36, Math.max(20, Math.floor(slotW * 0.58)));
   const maxTitleChars = useMemo(
     () => episodes.reduce((max, ep) => Math.max(max, (ep.title || '').length), 14),
     [episodes]
