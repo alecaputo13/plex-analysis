@@ -5434,3 +5434,44 @@ dialog.m3-native-dialog[open]::backdrop {
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
+
+.wb-help-wrap {
+  position: relative;
+}
+
+.wb-help-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  width: 310px;
+  padding: 14px 16px;
+  border-radius: var(--md-shape-lg);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.wb-help-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wb-help-note strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+
+.wb-help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
