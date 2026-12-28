@@ -528,10 +528,19 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                             const isOptionalSub =
                               c.track_type === 'subtitle' &&
                               (c.forced === 1 || show.is_italian === 1 || (c.language !== 'it' && c.language !== 'ita'));
+                            const isFallbackEnSubMissing =
+                              c.track_type === 'subtitle' &&
+                              c.forced === 0 &&
+                              (c.language === 'en' || c.language === 'eng') &&
+                              show.is_italian !== 1 &&
+                              totalCount > 0 &&
+                              totalCount < s.episodes &&
+                              seasonDiagnostics.some((d) => d.severity === 'error' && d.text.includes('missing subtitles'));
                             const mismatch =
                               totalCount > 0 &&
                               !isForcedAudio &&
                               (isUnlabeledCol ||
+                                isFallbackEnSubMissing ||
                                 (c.track_type === 'video'
                                   ? totalCount !== s.episodes
                                   : isOptionalSub
@@ -670,10 +679,31 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                 const isOptionalSub =
                                                   c.track_type === 'subtitle' &&
                                                   (c.forced === 1 || show.is_italian === 1 || (c.language !== 'it' && c.language !== 'ita'));
-                                                const isMissing =
+                                                const epMissingFallbackEnSub =
                                                   epCount === 0 &&
-                                                  !isOptionalSub &&
-                                                  (c.track_type === 'video' || (c.forced === 0 && seasonHasCol));
+                                                  c.track_type === 'subtitle' &&
+                                                  c.forced === 0 &&
+                                                  (c.language === 'en' || c.language === 'eng') &&
+                                                  show.is_italian !== 1 &&
+                                                  seasonHasCol &&
+                                                  ep.tracks!.some(
+                                                    (t) =>
+                                                      t.track_type === 'audio' &&
+                                                      t.language &&
+                                                      t.language !== 'it' &&
+                                                      t.language !== 'ita'
+                                                  ) &&
+                                                  !ep.tracks!.some(
+                                                    (t) =>
+                                                      t.track_type === 'subtitle' &&
+                                                      (t.language === 'it' || t.language === 'ita') &&
+                                                      !t.forced
+                                                  );
+                                                const isMissing =
+                                                  epMissingFallbackEnSub ||
+                                                  (epCount === 0 &&
+                                                    !isOptionalSub &&
+                                                    (c.track_type === 'video' || (c.forced === 0 && seasonHasCol)));
                                                 const isDuplicate =
                                                   c.track_type === 'video' ? epCount > 1 : !isForcedAudio && epCount > 1;
 
