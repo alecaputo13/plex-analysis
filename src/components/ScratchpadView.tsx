@@ -763,9 +763,11 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
 
   const handleItemPointerDown = (e: React.PointerEvent, item: ScratchpadItem) => {
     if (e.button === 1 || tool === 'pan' || spacePressed) return;
+    if (e.button !== 0) return;
     e.stopPropagation();
 
     if (editingId === item.id) return;
+    e.preventDefault();
     if (editingId && editingId !== item.id) {
       finishEditing(editingId);
     }
@@ -855,6 +857,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
       {/* Top Header Bar */}
       <header className="m3-top-bar">
         <h1 className="m3-page-title">Scratchpad</h1>
+        <div />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {statusNotice && <span className="wb-status-pill error">{statusNotice}</span>}
           {notificationBell}
