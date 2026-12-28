@@ -16,10 +16,10 @@ import {
   ListVideo,
   MessageSquare,
   MessageSquareOff,
+  Presentation,
   Search,
   Settings,
   Sparkles,
-  StickyNote,
   Subtitles,
   Timer,
   Tv,
@@ -135,7 +135,7 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
     if (kind === 'tv') return <Tv size={20} />;
     if (kind === 'optimizer') return <Sparkles size={20} />;
     if (kind === 'requests') return <Inbox size={20} />;
-    if (kind === 'scratchpad') return <StickyNote size={20} />;
+    if (kind === 'scratchpad') return <Presentation size={20} />;
     return <Settings size={19} />;
   }
 
@@ -193,12 +193,22 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
     return (
       <svg width={20} height={20} viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
-          d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"
+          d="M2 3h20"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <rect
+          x="3"
+          y="3"
+          width="18"
+          height="13"
+          rx="2"
           fill="currentColor"
         />
         <path
-          d="M15 3v4a2 2 0 0 0 2 2h4"
-          stroke="var(--md-sys-color-primary-container)"
+          d="M7 21l5-5 5 5"
+          stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"

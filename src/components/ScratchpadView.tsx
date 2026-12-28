@@ -1099,7 +1099,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
           <div className="wb-help-wrap" ref={helpWrapRef}>
             <button
               type="button"
-              className={`notif-btn ${showHelp ? 'active' : ''}`}
+              className={`notif-bell-btn ${showHelp ? 'open' : ''}`}
               title="How Scratchpad works"
               aria-label="How Scratchpad works"
               onClick={() => setShowHelp((v) => !v)}
