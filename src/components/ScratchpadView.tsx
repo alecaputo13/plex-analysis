@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowUpToLine,
+  Film,
   Hand,
   ImagePlus,
   Loader2,
@@ -9,9 +10,10 @@ import {
   MousePointer2,
   Redo2,
   Trash2,
+  Tv,
   Undo2,
 } from 'lucide-react';
-import { ScratchpadColor, ScratchpadItem } from '../types';
+import { MovieRow, ScratchpadColor, ScratchpadItem, TvShowRow } from '../types';
 import {
   AuthUser,
   deleteScratchpadImage,
@@ -24,8 +26,21 @@ import {
 
 interface ScratchpadViewProps {
   user: AuthUser;
+  movies: MovieRow[];
+  tvShows: TvShowRow[];
+  onOpenMovie: (movie: MovieRow) => void;
+  onOpenShow: (show: TvShowRow) => void;
   notificationBell?: React.ReactNode;
 }
+
+interface MediaTagSuggestion {
+  kind: 'movie' | 'tv';
+  id: number;
+  title: string;
+  year: number | null;
+}
+
+const MEDIA_TAG_RE = /#\[([^\]]+)\]\((tv|movie):(\d+)\)/g;
 
 const COLORS: { id: ScratchpadColor; label: string; dot: string }[] = [
   { id: 'default', label: 'Default', dot: 'var(--md-sys-color-outline)' },
@@ -88,7 +103,14 @@ async function compressImageFile(
   }
 }
 
-export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificationBell }) => {
+export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
+  user,
+  movies,
+  tvShows,
+  onOpenMovie,
+  onOpenShow,
+  notificationBell,
+}) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -100,6 +122,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [tagQuery, setTagQuery] = useState<{ start: number; end: number; query: string } | null>(null);
+  const [tagIdx, setTagIdx] = useState(0);
   const [tool, setTool] = useState<'select' | 'pan'>('select');
   const [spacePressed, setSpacePressed] = useState(false);
 
@@ -287,7 +311,164 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
       });
     }
     setEditingId(null);
+    setTagQuery(null);
   }, []);
+
+  const movieById = useMemo(() => {
+    const map = new Map<number, MovieRow>();
+    for (const m of movies) map.set(m.metadata_id, m);
+    return map;
+  }, [movies]);
+
+  const showById = useMemo(() => {
+    const map = new Map<number, TvShowRow>();
+    for (const s of tvShows) map.set(s.metadata_id, s);
+    return map;
+  }, [tvShows]);
+
+  const tagSuggestions = useMemo<MediaTagSuggestion[]>(() => {
+    if (!tagQuery) return [];
+    const q = tagQuery.query.trim().toLowerCase();
+    const starts: MediaTagSuggestion[] = [];
+    const contains: MediaTagSuggestion[] = [];
+
+    for (const s of tvShows) {
+      const t = (s.title || '').toLowerCase();
+      const o = (s.original_title || '').toLowerCase();
+      if (!q || t.startsWith(q) || o.startsWith(q)) {
+        starts.push({ kind: 'tv', id: s.metadata_id, title: s.title, year: s.year });
+      } else if (t.includes(q) || o.includes(q)) {
+        contains.push({ kind: 'tv', id: s.metadata_id, title: s.title, year: s.year });
+      }
+      if (starts.length >= 12) break;
+    }
+
+    for (const m of movies) {
+      const t = (m.title || '').toLowerCase();
+      const o = (m.original_title || '').toLowerCase();
+      if (!q || t.startsWith(q) || o.startsWith(q)) {
+        starts.push({ kind: 'movie', id: m.metadata_id, title: m.title, year: m.year });
+      } else if (t.includes(q) || o.includes(q)) {
+        contains.push({ kind: 'movie', id: m.metadata_id, title: m.title, year: m.year });
+      }
+      if (starts.length >= 24) break;
+    }
+
+    return [...starts, ...contains].slice(0, 8);
+  }, [tagQuery, tvShows, movies]);
+
+  const detectTagQuery = useCallback((value: string, cursorPos: number | null) => {
+    const pos = cursorPos ?? value.length;
+    const before = value.slice(0, pos);
+    const match = before.match(/(?:^|\s)#([^\s#[\]()]*)$/);
+    if (!match) {
+      setTagQuery(null);
+      return;
+    }
+    const query = match[1];
+    const hashStart = pos - query.length - 1;
+    setTagQuery({ start: hashStart, end: pos, query });
+    setTagIdx(0);
+  }, []);
+
+  const insertTagSuggestion = useCallback(
+    (itemId: string, sug: MediaTagSuggestion) => {
+      if (!tagQuery) return;
+      const safeTitle = sug.title.replace(/[\[\]]/g, '');
+      const token = `#[${safeTitle}](${sug.kind}:${sug.id}) `;
+      let nextCursor = tagQuery.start + token.length;
+
+      setItems((prev) =>
+        prev.map((it) => {
+          if (it.id !== itemId) return it;
+          const cur = it.text || '';
+          const nextText = cur.slice(0, tagQuery.start) + token + cur.slice(tagQuery.end);
+          return { ...it, text: nextText };
+        })
+      );
+      setTagQuery(null);
+
+      window.requestAnimationFrame(() => {
+        const ta = editTextareaRef.current;
+        if (ta) {
+          ta.focus();
+          ta.setSelectionRange(nextCursor, nextCursor);
+          ta.style.height = 'auto';
+          ta.style.height = `${ta.scrollHeight}px`;
+        }
+      });
+    },
+    [tagQuery]
+  );
+
+  const handleEditKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>, itemId: string) => {
+      if (!tagQuery || tagSuggestions.length === 0) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setTagIdx((i) => (i + 1) % tagSuggestions.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setTagIdx((i) => (i - 1 + tagSuggestions.length) % tagSuggestions.length);
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const chosen = tagSuggestions[Math.min(tagIdx, tagSuggestions.length - 1)];
+        if (chosen) insertTagSuggestion(itemId, chosen);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setTagQuery(null);
+      }
+    },
+    [insertTagSuggestion, tagIdx, tagQuery, tagSuggestions]
+  );
+
+  const renderTaggedText = useCallback(
+    (raw: string) => {
+      const nodes: React.ReactNode[] = [];
+      let lastIdx = 0;
+      MEDIA_TAG_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = MEDIA_TAG_RE.exec(raw)) !== null) {
+        if (m.index > lastIdx) {
+          nodes.push(raw.slice(lastIdx, m.index));
+        }
+        const label = m[1];
+        const kind = m[2] as 'tv' | 'movie';
+        const id = Number(m[3]);
+        nodes.push(
+          <button
+            key={`${m.index}-${kind}-${id}`}
+            type="button"
+            className={`wb-media-tag ${kind}`}
+            title={`Open ${label} in Plex Analytics`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (kind === 'tv') {
+                const sh = showById.get(id);
+                if (sh) onOpenShow(sh);
+                else flashNotice(`TV show "${label}" not found in library`);
+              } else {
+                const mv = movieById.get(id);
+                if (mv) onOpenMovie(mv);
+                else flashNotice(`Movie "${label}" not found in library`);
+              }
+            }}
+          >
+            {kind === 'tv' ? <Tv size={11} /> : <Film size={11} />}
+            <span>{label}</span>
+          </button>
+        );
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < raw.length) {
+        nodes.push(raw.slice(lastIdx));
+      }
+      return nodes.length > 0 ? nodes : raw;
+    },
+    [flashNotice, movieById, onOpenMovie, onOpenShow, showById]
+  );
 
   const createTextAt = useCallback(
     (wx: number, wy: number, initialText = '', startEditing = true) => {
@@ -1118,18 +1299,41 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
                               const val = e.target.value;
                               e.target.style.height = 'auto';
                               e.target.style.height = `${e.target.scrollHeight}px`;
+                              detectTagQuery(val, e.target.selectionStart);
                               setItems((prev) =>
                                 prev.map((it) => (it.id === item.id ? { ...it, text: val } : it))
                               );
                             }}
+                            onKeyDown={(e) => handleEditKeyDown(e, item.id)}
                             onBlur={() => finishEditing(item.id)}
                             onPointerDown={(e) => e.stopPropagation()}
                           />
                         ) : hasCaption ? (
-                          <div className="wb-text-display">{item.text}</div>
+                          <div className="wb-text-display">{renderTaggedText(item.text || '')}</div>
                         ) : (
                           <span className="wb-img-caption-placeholder">+ Add text…</span>
                         )}
+                      </div>
+                    )}
+                    {isEditing && tagQuery && tagSuggestions.length > 0 && (
+                      <div className="wb-tag-menu" onPointerDown={(e) => e.stopPropagation()}>
+                        {tagSuggestions.map((sug, idx) => (
+                          <button
+                            key={`${sug.kind}-${sug.id}`}
+                            type="button"
+                            className={`wb-tag-option ${idx === tagIdx ? 'active' : ''}`}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              insertTagSuggestion(item.id, sug);
+                            }}
+                          >
+                            <span className={`wb-tag-kind ${sug.kind}`}>
+                              {sug.kind === 'tv' ? <Tv size={12} /> : <Film size={12} />}
+                            </span>
+                            <span className="wb-tag-title">{sug.title}</span>
+                            {sug.year && <span className="wb-tag-year">{sug.year}</span>}
+                          </button>
+                        ))}
                       </div>
                     )}
                     {isSelected && !isEditing && (
@@ -1173,15 +1377,38 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
                         const val = e.target.value;
                         e.target.style.height = 'auto';
                         e.target.style.height = `${e.target.scrollHeight}px`;
+                        detectTagQuery(val, e.target.selectionStart);
                         setItems((prev) =>
                           prev.map((it) => (it.id === item.id ? { ...it, text: val } : it))
                         );
                       }}
+                      onKeyDown={(e) => handleEditKeyDown(e, item.id)}
                       onBlur={() => finishEditing(item.id)}
                       onPointerDown={(e) => e.stopPropagation()}
                     />
                   ) : (
-                    <div className="wb-text-display">{item.text || ''}</div>
+                    <div className="wb-text-display">{renderTaggedText(item.text || '')}</div>
+                  )}
+                  {isEditing && tagQuery && tagSuggestions.length > 0 && (
+                    <div className="wb-tag-menu" onPointerDown={(e) => e.stopPropagation()}>
+                      {tagSuggestions.map((sug, idx) => (
+                        <button
+                          key={`${sug.kind}-${sug.id}`}
+                          type="button"
+                          className={`wb-tag-option ${idx === tagIdx ? 'active' : ''}`}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            insertTagSuggestion(item.id, sug);
+                          }}
+                        >
+                          <span className={`wb-tag-kind ${sug.kind}`}>
+                            {sug.kind === 'tv' ? <Tv size={12} /> : <Film size={12} />}
+                          </span>
+                          <span className="wb-tag-title">{sug.title}</span>
+                          {sug.year && <span className="wb-tag-year">{sug.year}</span>}
+                        </button>
+                      ))}
+                    </div>
                   )}
                   {isSelected && !isEditing && (
                     <div

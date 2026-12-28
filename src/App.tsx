@@ -1701,6 +1701,35 @@ export default function App() {
         ) : page === 'scratchpad' && user && canWriteNotes ? (
           <ScratchpadView
             user={user}
+            movies={movies}
+            tvShows={tvShows}
+            onOpenMovie={(m) => {
+              runViewTransition(() => {
+                setReturnToRequestId(null);
+                setReturnToPage(null);
+                setPage('movies');
+                setActiveShow(null);
+                setSelectedSlice(null);
+                setMovieFilters(new Set());
+                const q = m.tmdb_id || m.title;
+                setSearch(q);
+                setAppliedSearch(q);
+                setExpandedRowKey(`${m.metadata_id}-${m.file}`);
+                setInlineTracks([]);
+                setLoadingTracks(true);
+              }, 'forward');
+              fetchMediaTracks(m.metadata_id)
+                .then((tracks) => setInlineTracks(tracks))
+                .finally(() => setLoadingTracks(false));
+            }}
+            onOpenShow={(sh) => {
+              runViewTransition(() => {
+                setReturnToRequestId(null);
+                setReturnToPage('scratchpad');
+                setPage('tv');
+                setActiveShow(sh);
+              }, 'forward');
+            }}
             notificationBell={
               <NotificationBell
                 notifications={notifications}
