@@ -3486,6 +3486,10 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   background: var(--md-sys-color-surface-container);
 }
 
+.matrix-table thead th {
+  background: var(--md-sys-color-surface-container);
+}
+
 .matrix-table th:first-child,
 .matrix-table td:first-child {
   text-align: left;
@@ -3507,7 +3511,7 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 
 .matrix-season-row.open > td {
   position: sticky;
-  top: var(--matrix-head-h, 46px);
+  top: calc(var(--matrix-head-h, 46px) - 1px);
   z-index: 3;
   background: color-mix(in srgb, var(--md-sys-color-primary) 12%, var(--md-sys-color-surface-container-low));
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);

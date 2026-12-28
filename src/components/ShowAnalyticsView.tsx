@@ -139,7 +139,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
     if (!el) return;
     const measure = () => {
       const h = el.getBoundingClientRect().height;
-      if (h > 0) setMatrixHeadH(Math.round(h));
+      if (h > 0) setMatrixHeadH(Math.floor(h));
     };
     measure();
     if (typeof ResizeObserver !== 'undefined') {
