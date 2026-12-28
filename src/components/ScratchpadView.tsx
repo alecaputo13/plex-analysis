@@ -200,8 +200,9 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
         kind: 'resize-item';
         id: string;
         startClientX: number;
+        startClientY: number;
         origWidth: number;
-        origHeight?: number;
+        origHeight: number;
         aspect?: number;
         snapshotBefore: ScratchpadItem[];
         moved: boolean;
@@ -417,24 +418,36 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
 
   const handleEditKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>, itemId: string) => {
-      if (!tagQuery || tagSuggestions.length === 0) return;
-      if (e.key === 'ArrowDown') {
+      if (tagQuery && tagSuggestions.length > 0) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setTagIdx((i) => (i + 1) % tagSuggestions.length);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setTagIdx((i) => (i - 1 + tagSuggestions.length) % tagSuggestions.length);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          const chosen = tagSuggestions[Math.min(tagIdx, tagSuggestions.length - 1)];
+          if (chosen) insertTagSuggestion(itemId, chosen);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          setTagQuery(null);
+          return;
+        }
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        setTagIdx((i) => (i + 1) % tagSuggestions.length);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setTagIdx((i) => (i - 1 + tagSuggestions.length) % tagSuggestions.length);
-      } else if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault();
-        const chosen = tagSuggestions[Math.min(tagIdx, tagSuggestions.length - 1)];
-        if (chosen) insertTagSuggestion(itemId, chosen);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        setTagQuery(null);
+        finishEditing(itemId);
       }
     },
-    [insertTagSuggestion, tagIdx, tagQuery, tagSuggestions]
+    [finishEditing, insertTagSuggestion, tagIdx, tagQuery, tagSuggestions]
   );
 
   const renderTaggedText = useCallback(
@@ -901,7 +914,9 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
 
       if (act.kind === 'resize-item') {
         const dx = (e.clientX - act.startClientX) / zoomRef.current;
+        const dy = (e.clientY - act.startClientY) / zoomRef.current;
         const nextW = Math.max(110, Math.min(1200, Math.round(act.origWidth + dx)));
+        const nextH = Math.max(38, Math.min(1200, Math.round(act.origHeight + dy)));
         act.moved = true;
         setItems((prev) =>
           prev.map((it) => {
@@ -909,7 +924,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
             if (it.type === 'image' && act.aspect) {
               return { ...it, width: nextW, height: Math.max(60, Math.round(nextW / act.aspect)) };
             }
-            return { ...it, width: nextW };
+            return { ...it, width: nextW, height: nextH };
           })
         );
       }
@@ -1024,6 +1039,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   const handleResizePointerDown = (e: React.PointerEvent, item: ScratchpadItem) => {
     e.stopPropagation();
     e.preventDefault();
+    const domNode = canvasRef.current?.querySelector<HTMLElement>(`[data-wb-id="${CSS.escape(item.id)}"]`);
+    const measuredH = domNode ? domNode.offsetHeight : item.height || 44;
     const aspect =
       item.type === 'image' && item.naturalWidth && item.naturalHeight
         ? item.naturalWidth / item.naturalHeight
@@ -1034,8 +1051,9 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
       kind: 'resize-item',
       id: item.id,
       startClientX: e.clientX,
+      startClientY: e.clientY,
       origWidth: item.width,
-      origHeight: item.height,
+      origHeight: item.type === 'image' ? item.height || measuredH : measuredH,
       aspect,
       snapshotBefore: itemsRef.current,
       moved: false,
@@ -1097,6 +1115,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                 </p>
                 <div className="wb-help-list">
                   <div className="wb-help-row"><span>Click anywhere</span><kbd>Start typing</kbd></div>
+                  <div className="wb-help-row"><span>Save / New line</span><kbd>Enter / Shift+Enter</kbd></div>
                   <div className="wb-help-row"><span>Tag Movie / TV Show</span><kbd>#title</kbd></div>
                   <div className="wb-help-row"><span>Paste text or images</span><kbd>Ctrl + V</kbd></div>
                   <div className="wb-help-row"><span>Add text to an image</span><kbd>Double-click image</kbd></div>
@@ -1400,6 +1419,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                     left: item.x,
                     top: item.y,
                     width: item.width,
+                    minHeight: item.height,
                     fontSize: item.fontSize || 15,
                     zIndex: item.zIndex,
                   }}
