@@ -682,7 +682,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   }, [clientToWorld, createTextAt, finishEditing]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button === 1 || tool === 'pan' || spacePressed) {
+    if (e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) {
       e.preventDefault();
       interactionRef.current = {
         kind: 'pan',
@@ -716,7 +716,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
   };
 
   const handleItemPointerDown = (e: React.PointerEvent, item: ScratchpadItem) => {
-    if (e.button === 1 || tool === 'pan' || spacePressed) return;
+    if (e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) return;
     if (e.button !== 0) return;
     e.stopPropagation();
 
@@ -834,7 +834,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
             <button
               type="button"
               className={`wb-tool-btn ${tool === 'pan' || spacePressed ? 'active' : ''}`}
-              title="Pan Canvas (hold Space + drag)"
+              title="Pan Canvas (Right-click + drag or Space + drag)"
               onClick={() => setTool('pan')}
             >
               <Hand size={15} />
@@ -961,6 +961,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({ user, notificati
             backgroundPosition: `${pan.x}px ${pan.y}px`,
           }}
           onPointerDown={handleCanvasPointerDown}
+          onContextMenu={(e) => e.preventDefault()}
           onWheel={handleCanvasWheel}
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
