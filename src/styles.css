@@ -4645,8 +4645,9 @@ html.vt-filtering .vt-row {
   }
 }
 
-/* Notifications popover: M3 Menu/Popover spring entry from trigger & fast exit */
-.notif-popover {
+/* Notifications & Help popovers: M3 Menu/Popover spring entry from trigger & fast exit */
+.notif-popover,
+.wb-help-popover {
   opacity: 1;
   scale: 1;
   translate: 0 0;
@@ -4659,14 +4660,16 @@ html.vt-filtering .vt-row {
 }
 
 @starting-style {
-  .notif-popover:not([hidden]) {
+  .notif-popover:not([hidden]),
+  .wb-help-popover:not([hidden]) {
     opacity: 0;
     scale: 0.94;
     translate: 0 -6px;
   }
 }
 
-.notif-popover[hidden] {
+.notif-popover[hidden],
+.wb-help-popover[hidden] {
   display: none;
   opacity: 0;
   scale: 0.95;
@@ -5078,6 +5081,7 @@ dialog.m3-native-dialog[open]::backdrop {
 [data-animations='off'] .ep-expand-row > td > *,
 [data-animations='off'] .req-section-body,
 [data-animations='off'] .notif-popover,
+[data-animations='off'] .wb-help-popover,
 [data-animations='off'] dialog.m3-native-dialog,
 [data-animations='off'] dialog.m3-native-dialog::backdrop {
   transition: none !important;
@@ -5115,6 +5119,7 @@ dialog.m3-native-dialog[open]::backdrop {
   .ep-expand-row > td > *,
   .req-section-body,
   .notif-popover,
+  .wb-help-popover,
   dialog.m3-native-dialog[open] {
     transform: none;
     translate: none;
@@ -5126,6 +5131,7 @@ dialog.m3-native-dialog[open]::backdrop {
     .ep-expand-row > td > *,
     .req-section-body,
     .notif-popover,
+    .wb-help-popover,
     dialog.m3-native-dialog[open] {
       transform: none;
       translate: none;

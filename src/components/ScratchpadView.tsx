@@ -1227,26 +1227,24 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
             >
               <HelpCircle size={18} />
             </button>
-            {showHelp && (
-              <div className="wb-help-popover">
-                <div className="wb-help-title">How Scratchpad works</div>
-                <p className="wb-help-note">
-                  Everything here is <strong>private to you</strong> and <strong>saves automatically</strong> across
-                  your devices — no other user can see your board.
-                </p>
-                <div className="wb-help-list">
-                  <div className="wb-help-row"><span>Click anywhere</span><kbd>Start typing</kbd></div>
-                  <div className="wb-help-row"><span>Save / New line</span><kbd>Enter / Shift+Enter</kbd></div>
-                  <div className="wb-help-row"><span>Tag Movie / TV Show</span><kbd>#title</kbd></div>
-                  <div className="wb-help-row"><span>Paste text or images</span><kbd>Ctrl + V</kbd></div>
-                  <div className="wb-help-row"><span>Add text to an image</span><kbd>Double-click image</kbd></div>
-                  <div className="wb-help-row"><span>Multi-select</span><kbd>Ctrl + Click / Drag</kbd></div>
-                  <div className="wb-help-row"><span>Delete selected</span><kbd>Del / Backspace</kbd></div>
-                  <div className="wb-help-row"><span>Pan / Zoom</span><kbd>Right-drag / Wheel</kbd></div>
-                  <div className="wb-help-row"><span>Undo / Redo</span><kbd>Ctrl + Z / Y</kbd></div>
-                </div>
+            <div className="wb-help-popover" hidden={!showHelp}>
+              <div className="wb-help-title">How Scratchpad works</div>
+              <p className="wb-help-note">
+                Everything here is <strong>private to you</strong> and <strong>saves automatically</strong> across
+                your devices — no other user can see your board.
+              </p>
+              <div className="wb-help-list">
+                <div className="wb-help-row"><span>Click anywhere</span><kbd>Start typing</kbd></div>
+                <div className="wb-help-row"><span>Save / New line</span><kbd>Enter / Shift+Enter</kbd></div>
+                <div className="wb-help-row"><span>Tag Movie / TV Show</span><kbd>#title</kbd></div>
+                <div className="wb-help-row"><span>Paste text or images</span><kbd>Ctrl + V</kbd></div>
+                <div className="wb-help-row"><span>Add text to an image</span><kbd>Double-click image</kbd></div>
+                <div className="wb-help-row"><span>Multi-select</span><kbd>Ctrl + Click / Drag</kbd></div>
+                <div className="wb-help-row"><span>Delete selected</span><kbd>Del / Backspace</kbd></div>
+                <div className="wb-help-row"><span>Pan / Zoom</span><kbd>Right-drag / Wheel</kbd></div>
+                <div className="wb-help-row"><span>Undo / Redo</span><kbd>Ctrl + Z / Y</kbd></div>
               </div>
-            )}
+            </div>
           </div>
           {notificationBell}
         </div>
