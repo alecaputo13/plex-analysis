@@ -511,6 +511,19 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const mountedOnRequestsRef = useRef(false);
 
+  // Clear initial instant-expand flag after first paint so subsequent open/close animations work normally
+  useEffect(() => {
+    if (!instantExpandReqId || pendingScrollReqRef.current) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setInstantExpandReqId(null));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [instantExpandReqId]);
+
   useEffect(() => {
     mountedOnRequestsRef.current = true;
     return () => {
