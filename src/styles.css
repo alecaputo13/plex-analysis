@@ -2580,6 +2580,7 @@ dialog.m3-native-dialog::backdrop {
   filter: brightness(1.09);
 }
 
+.m3-text-btn.copy-btn-stack,
 .platform-btn.copy-btn-stack {
   display: inline-grid;
   align-items: center;
