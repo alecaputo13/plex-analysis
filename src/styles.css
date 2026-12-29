@@ -3682,6 +3682,24 @@ a svg {
   background: rgba(var(--md-sys-color-primary-rgb), 0.05);
 }
 
+/* Isolate nested .mini-table inside .matrix-table from center/bold/sticky matrix rules */
+.matrix-table .mini-table th,
+.matrix-table .mini-table td {
+  position: static;
+  left: auto;
+  text-align: left;
+  border-right: none;
+  background: transparent;
+}
+
+.matrix-table .mini-table td {
+  font-weight: 400;
+}
+
+.matrix-table .mini-table thead tr {
+  background: var(--md-sys-color-surface-container);
+}
+
 .mini-table-id {
   font-variant-numeric: tabular-nums;
   color: var(--md-sys-color-on-surface-variant);

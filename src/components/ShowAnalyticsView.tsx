@@ -647,7 +647,6 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                         const epClosing = epRendered && !epOpen;
                                         const visibleTracks = ep.tracks && ep.tracks.length > 0 ? ep.tracks : epOpen ? epTracks : [];
                                         const hasTracksData = Boolean(ep.tracks && ep.tracks.length > 0);
-                                        const hasAnySub = visibleTracks.some((t) => t.track_type === 'subtitle');
                                         const epDiagnostics = describeEpisodeIssues(ep, visibleTracks, show);
                                         const hasEpError = epDiagnostics.some((d) => d.severity === 'error');
                                         const hasEpWarn = !hasEpError && epDiagnostics.some((d) => d.severity === 'warn');
@@ -796,6 +795,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                       <div
                                                         style={{
                                                           textAlign: 'left',
+                                                          fontWeight: 400,
                                                           padding: '12px 16px',
                                                           whiteSpace: 'normal',
                                                           position: 'sticky',
@@ -803,7 +803,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                           borderBottom: '1px solid var(--md-sys-color-outline-variant)',
                                                         }}
                                                       >
-                                                  <div style={{ maxWidth: 'min(640px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                  <div style={{ width: '100%', maxWidth: 'min(720px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                     <div className="diagnostic-box">
                                                       {epDiagnostics.map((d, i) => (
                                                         <div key={i} className={`diagnostic-item ${d.severity}`}>
@@ -813,42 +813,9 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                       ))}
                                                     </div>
 
-                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                                                      <div className="check-grid">
-                                                        <span className={`check-chip ${ep.wrong_video ? 'bad' : 'ok'}`}>
-                                                          Video: {ep.wrong_video ? '≠ 1 track' : '1 track'}
-                                                        </span>
-                                                        <span className={`check-chip ${ep.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
-                                                          {ep.check_tracks === 'FALSE' ? 'No duplicate tracks' : 'Duplicate tracks'}
-                                                        </span>
-                                                        <span className={`check-chip ${ep.no_it_audio || ep.check_missinglang === 'Missing lang' ? 'warn' : 'ok'}`}>
-                                                          Audio:{' '}
-                                                          {ep.no_it_audio
-                                                            ? 'Original only (no Italian)'
-                                                            : ep.check_missinglang === 'Missing lang'
-                                                              ? 'Italian only (missing original)'
-                                                              : 'Original + Italian'}
-                                                        </span>
-                                                        <span
-                                                          className={`check-chip ${
-                                                            !hasAnySub && visibleTracks.length > 0
-                                                              ? 'warn'
-                                                              : ep.check_missingsub === 'FALSE'
-                                                                ? 'ok'
-                                                                : ep.en_sub_only
-                                                                  ? 'warn'
-                                                                  : 'bad'
-                                                          }`}
-                                                        >
-                                                          Subtitle:{' '}
-                                                          {!hasAnySub && visibleTracks.length > 0
-                                                            ? 'None'
-                                                            : ep.check_missingsub === 'FALSE'
-                                                              ? 'Italian subtitle'
-                                                              : ep.en_sub_only
-                                                                ? 'English only'
-                                                                : 'Missing Italian subtitle'}
-                                                        </span>
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                                                      <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--md-sys-color-on-surface-variant)', wordBreak: 'break-all', flex: '1 1 220px', minWidth: 0 }}>
+                                                        {ep.file}
                                                       </div>
 
                                                       {plexServerId && (
@@ -857,6 +824,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                           target="_blank"
                                                           rel="noopener noreferrer"
                                                           className="m3-plex-btn"
+                                                          style={{ flexShrink: 0 }}
                                                           onClick={(e) => e.stopPropagation()}
                                                         >
                                                           <ExternalLink size={14} />
@@ -865,16 +833,12 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                       )}
                                                     </div>
 
-                                                    <div style={{ fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)', wordBreak: 'break-all' }}>
-                                                      {ep.file}
-                                                    </div>
-
                                                     {visibleTracks.length > 0 && (
-                                                      <div style={{ overflowX: 'auto', width: '100%' }}>
+                                                      <div className="mini-table-card">
                                                         <table className="mini-table">
                                                           <thead>
                                                             <tr>
-                                                              <th>ID</th>
+                                                              <th style={{ width: 56 }}>ID</th>
                                                               <th>TYPE</th>
                                                               <th>LANGUAGE</th>
                                                               <th>CODEC</th>
@@ -884,17 +848,35 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                           <tbody>
                                                             {visibleTracks.map((t) => (
                                                               <tr key={`${t.index}-${t.track_type}`}>
-                                                                <td>{t.index}</td>
-                                                                <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
+                                                                <td className="mini-table-id">{t.index}</td>
+                                                                <td>
+                                                                  <span className={`track-type-pill ${t.track_type}`}>
+                                                                    {t.track_type}
+                                                                  </span>
+                                                                </td>
                                                                 <td>
                                                                   {t.track_type === 'video' ? (
-                                                                    <span>{t.language || '—'}</span>
+                                                                    <span style={{ color: t.language ? 'var(--md-sys-color-on-surface)' : 'var(--md-sys-color-on-surface-variant)' }}>
+                                                                      {t.language || '—'}
+                                                                    </span>
+                                                                  ) : t.language ? (
+                                                                    <span className="track-lang-code">{t.language}</span>
                                                                   ) : (
-                                                                    t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
+                                                                    <span className="track-null-pill">null</span>
                                                                   )}
                                                                 </td>
-                                                                <td>{formatCodec(t.codec)}</td>
-                                                                <td>{t.forced ? 'True' : 'False'}</td>
+                                                                <td>
+                                                                  <span className="track-codec-pill">{formatCodec(t.codec)}</span>
+                                                                </td>
+                                                                <td>
+                                                                  {t.forced ? (
+                                                                    <span className={`track-forced-pill${t.track_type === 'audio' ? ' warn' : ''}`}>
+                                                                      Forced
+                                                                    </span>
+                                                                  ) : (
+                                                                    <span style={{ color: 'var(--md-sys-color-on-surface-variant)', opacity: 0.6 }}>—</span>
+                                                                  )}
+                                                                </td>
                                                               </tr>
                                                             ))}
                                                           </tbody>
