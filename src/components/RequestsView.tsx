@@ -360,6 +360,9 @@ const PLATFORM_LOGO_URLS: Partial<Record<StreamingPlatform, string>> = {
   disney: 'https://store-images.s-microsoft.com/image/apps.55921.14495311847124170.7646206e-bd82-4cf0-8b8c-d06a67bc302c.f939755d-cf85-415a-80dc-b98e3ccacd22',
   netflix: 'https://yt3.googleusercontent.com/3b73AYEMMfa3SX5KJMeygio9smTPvrPrpicuQZbfQ_2DN7dV_ApiRM4CdYjSprEy1YYvt_9b=s900-c-k-c0x00ffffff-no-rj',
   prime: 'https://m.media-amazon.com/images/I/31W9hs7w0JL.png',
+  apple: 'https://m.media-amazon.com/images/I/61jw9jE9EhL.png',
+  nowtv: 'https://yt3.googleusercontent.com/vN77TUCNXdx3byx-9IBhdVsc0tDMQVU3tcjTzJDNoT4EnNTmMpUZjVknjq6lfbNm6Q8aSemc=s900-c-k-c0x00ffffff-no-rj',
+  raiplay: 'https://play-lh.googleusercontent.com/Lb_FBks2dK6PrdoeWLqfUiJ6TAP3yKf-eGz0STTWS3nctEYTgKV4ixBVAyCigZMCE-QJveHGFuE69-HBJ0Cyig',
 };
 
 const PLEX_LOGO_URL = 'https://m.media-amazon.com/images/I/21hopceMfJL.png';
@@ -370,28 +373,7 @@ function renderPlatformLogo(platform: StreamingPlatform): React.ReactNode {
   if (logoUrl) {
     return <img src={logoUrl} alt="" className="req-link-circle-img" referrerPolicy="no-referrer" />;
   }
-  switch (platform) {
-    case 'apple':
-      return (
-        <svg width={15} height={15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M16.36 12.76c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.72-1.35-.14-2.64.8-3.33.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.78.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.86-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.35-3.55zM14.18 6.32c.61-.74 1.02-1.77.91-2.8-.88.04-1.94.59-2.57 1.32-.56.65-1.05 1.7-.92 2.7.98.08 1.97-.49 2.58-1.22z" />
-        </svg>
-      );
-    case 'nowtv':
-      return (
-        <span style={{ fontSize: 9, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>
-          NOW
-        </span>
-      );
-    case 'raiplay':
-      return (
-        <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>
-          Rai
-        </span>
-      );
-    default:
-      return <ExternalLink size={15} />;
-  }
+  return <ExternalLink size={15} />;
 }
 
 export const RequestsView: React.FC<RequestsViewProps> = ({
