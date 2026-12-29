@@ -1901,7 +1901,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         <div className={comparisonCard ? 'req-expanded-top-grid' : undefined}>
         {/* Section 1: Request Details Card (matches Already in Plex & Notes cards) */}
         <div className="req-details-card">
-          {/* Header Row: Title + Requester on left, Action buttons on top-right */}
+          {/* Tier 1: Header — Title & metadata on left, CRUD actions on top-right */}
           <div className="req-card-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
               <span className="req-card-title">
@@ -1934,55 +1934,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </div>
 
             {user && canWrite && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-                <div
-                  className="req-status-dropdown"
-                  ref={statusMenuReqId === req.id ? statusMenuRef : undefined}
-                >
-                  <button
-                    type="button"
-                    className={`req-status-dropdown-btn ${req.status.toLowerCase().replace('_', '-')} ${statusMenuReqId === req.id ? 'open-menu' : ''}`}
-                    aria-haspopup="menu"
-                    aria-expanded={statusMenuReqId === req.id}
-                    onClick={() => setStatusMenuReqId((prev) => (prev === req.id ? null : req.id))}
-                  >
-                    <span className={`req-status-dot ${req.status.toLowerCase().replace('_', '-')}`} />
-                    <span>{statusLabel(req.status)}</span>
-                    <ChevronDown size={13} className="req-status-chevron" />
-                  </button>
-                  {statusMenuReqId === req.id && (
-                    <div className="req-status-menu" role="menu" aria-label="Change request status">
-                      {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => {
-                        const cls = st.toLowerCase().replace('_', '-');
-                        const active = req.status === st;
-                        return (
-                          <button
-                            key={st}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={active}
-                            className={`req-status-option ${cls} ${active ? 'active' : ''}`}
-                            onClick={() => {
-                              setStatusMenuReqId(null);
-                              if (req.status !== st) {
-                                updateMediaRequestStatus({
-                                  request: req,
-                                  nextStatus: st,
-                                  allProfiles,
-                                  user,
-                                });
-                              }
-                            }}
-                          >
-                            <span className={`req-status-dot ${cls}`} />
-                            <span style={{ flex: 1, textAlign: 'left' }}>{statusLabel(st)}</span>
-                            {active && <Check size={13} />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <button
                   type="button"
                   className="m3-text-btn"
@@ -2048,15 +2000,147 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </div>
           )}
 
-          {/* Controls Strip: Assignee on left, External Links on right */}
-          {((user && canWrite) || req.assigneeEmail || hasLinks) && (
+          {/* Tier 2: Quick External Links & Download Command */}
+          {hasLinks && (
+            <div className="req-details-links">
+              {req.platformUrl && (() => {
+                const openLabel =
+                  req.platform !== 'none'
+                    ? `Open on ${PLATFORM_LABELS[req.platform]}`
+                    : `Open on ${extractDomainLabel(req.platformUrl)}`;
+                return (
+                  <a
+                    href={req.platformUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'} req-link-circle`}
+                    title={openLabel}
+                    aria-label={openLabel}
+                  >
+                    {renderPlatformLogo(req.platform)}
+                  </a>
+                );
+              })()}
+
+              {req.tmdbUrl && (
+                <a
+                  href={req.tmdbUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="m3-tmdb-btn req-link-circle"
+                  title="Open in TMDB"
+                  aria-label="Open in TMDB"
+                >
+                  <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>
+                    TMDB
+                  </span>
+                </a>
+              )}
+
+              {plexServerId && matchedPlexId && (
+                <a
+                  href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="m3-plex-btn req-link-circle"
+                  title="Open in Plex"
+                  aria-label="Open in Plex"
+                >
+                  <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M7.5 3h4.6l6.4 9-6.4 9H7.5l6.4-9-6.4-9z" />
+                  </svg>
+                </a>
+              )}
+
+              {streamId && (
+                <button
+                  type="button"
+                  className={`platform-btn ${req.platform} copy-btn-stack`}
+                  title={downloadCommand ? `Copy Command: ${downloadCommand}` : `Copy ID: ${streamId}`}
+                  onClick={() => {
+                    navigator.clipboard?.writeText(downloadCommand ?? streamId).catch(() => {});
+                    setCopiedStreamReqId(copyKey);
+                    setTimeout(() => {
+                      setCopiedStreamReqId((cur) => (cur === copyKey ? null : cur));
+                    }, 2000);
+                  }}
+                >
+                  <span className={`copy-btn-layer${isCopied ? ' hidden' : ''}`} aria-hidden={isCopied}>
+                    <Copy size={14} />
+                    <span>{downloadCommand ? 'Copy Command' : 'Copy ID'}</span>
+                  </span>
+                  <span className={`copy-btn-layer${isCopied ? '' : ' hidden'}`} aria-hidden={!isCopied}>
+                    <Check size={14} />
+                    <span>{downloadCommand ? 'Copied' : 'ID Copied'}</span>
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Tier 3: Workflow Box — Status + Assignee grouped together */}
+          {((user && canWrite) || req.assigneeEmail) && (
             <div className="req-details-strip">
-              <div>
+              {user && canWrite && (
+                <div className="req-workflow-group">
+                  <span className="req-workflow-label">Status</span>
+                  <div
+                    className="req-status-dropdown"
+                    ref={statusMenuReqId === req.id ? statusMenuRef : undefined}
+                  >
+                    <button
+                      type="button"
+                      className={`req-status-dropdown-btn ${req.status.toLowerCase().replace('_', '-')} ${statusMenuReqId === req.id ? 'open-menu' : ''}`}
+                      aria-haspopup="menu"
+                      aria-expanded={statusMenuReqId === req.id}
+                      onClick={() => setStatusMenuReqId((prev) => (prev === req.id ? null : req.id))}
+                    >
+                      <span className={`req-status-dot ${req.status.toLowerCase().replace('_', '-')}`} />
+                      <span>{statusLabel(req.status)}</span>
+                      <ChevronDown size={13} className="req-status-chevron" />
+                    </button>
+                    {statusMenuReqId === req.id && (
+                      <div className="req-status-menu" role="menu" aria-label="Change request status">
+                        {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => {
+                          const cls = st.toLowerCase().replace('_', '-');
+                          const active = req.status === st;
+                          return (
+                            <button
+                              key={st}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={active}
+                              className={`req-status-option ${cls} ${active ? 'active' : ''}`}
+                              onClick={() => {
+                                setStatusMenuReqId(null);
+                                if (req.status !== st) {
+                                  updateMediaRequestStatus({
+                                    request: req,
+                                    nextStatus: st,
+                                    allProfiles,
+                                    user,
+                                  });
+                                }
+                              }}
+                            >
+                              <span className={`req-status-dot ${cls}`} />
+                              <span style={{ flex: 1, textAlign: 'left' }}>{statusLabel(st)}</span>
+                              {active && <Check size={13} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {user && canWrite && <span className="req-workflow-sep" aria-hidden="true" />}
+
+              <div className="req-workflow-group">
+                <span className="req-workflow-label">Assignee</span>
                 {user && canWrite ? (
                   <div className="req-assignee-picker" role="group" aria-label="Assign request">
-                    <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                      Assignee:
-                    </span>
                     <button
                       type="button"
                       className={`req-assignee-pill ${!req.assigneeEmail ? 'active' : ''}`}
@@ -2100,92 +2184,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                     style={{
                       background: 'var(--md-sys-color-surface-container-high)',
                       color: 'var(--md-sys-color-on-surface)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
                     }}
                   >
-                    Assignee: {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
+                    {resolveUserDisplayName(req.assigneeEmail, req.assigneeName || req.assigneeEmail, allProfiles)}
                   </span>
                 ) : null}
               </div>
-
-              {hasLinks && (
-                <div className="req-details-links">
-                  {req.platformUrl && (() => {
-                    const openLabel =
-                      req.platform !== 'none'
-                        ? `Open on ${PLATFORM_LABELS[req.platform]}`
-                        : `Open on ${extractDomainLabel(req.platformUrl)}`;
-                    return (
-                      <a
-                        href={req.platformUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`${req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'} req-link-circle`}
-                        title={openLabel}
-                        aria-label={openLabel}
-                      >
-                        {renderPlatformLogo(req.platform)}
-                      </a>
-                    );
-                  })()}
-
-                  {streamId && (
-                    <button
-                      type="button"
-                      className={`platform-btn ${req.platform} copy-btn-stack`}
-                      title={downloadCommand ? `Copy Command: ${downloadCommand}` : `Copy ID: ${streamId}`}
-                      onClick={() => {
-                        navigator.clipboard?.writeText(downloadCommand ?? streamId).catch(() => {});
-                        setCopiedStreamReqId(copyKey);
-                        setTimeout(() => {
-                          setCopiedStreamReqId((cur) => (cur === copyKey ? null : cur));
-                        }, 2000);
-                      }}
-                    >
-                      <span className={`copy-btn-layer${isCopied ? ' hidden' : ''}`} aria-hidden={isCopied}>
-                        <Copy size={14} />
-                        <span>{downloadCommand ? 'Copy Command' : 'Copy ID'}</span>
-                      </span>
-                      <span className={`copy-btn-layer${isCopied ? '' : ' hidden'}`} aria-hidden={!isCopied}>
-                        <Check size={14} />
-                        <span>{downloadCommand ? 'Copied' : 'ID Copied'}</span>
-                      </span>
-                    </button>
-                  )}
-
-                  {req.tmdbUrl && (
-                    <a
-                      href={req.tmdbUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="m3-tmdb-btn req-link-circle"
-                      title="Open in TMDB"
-                      aria-label="Open in TMDB"
-                    >
-                      <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>
-                        TMDB
-                      </span>
-                    </a>
-                  )}
-
-                  {plexServerId && matchedPlexId && (
-                    <a
-                      href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="m3-plex-btn req-link-circle"
-                      title="Open in Plex"
-                      aria-label="Open in Plex"
-                    >
-                      <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M7.5 3h4.6l6.4 9-6.4 9H7.5l6.4-9-6.4-9z" />
-                      </svg>
-                    </a>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>
