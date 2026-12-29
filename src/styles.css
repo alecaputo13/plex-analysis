@@ -2963,6 +2963,17 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   flex-wrap: wrap;
 }
 
+.req-link-circle {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .req-expanded-row .notes-section {
   margin-top: 0;
   border-radius: var(--md-shape-md);

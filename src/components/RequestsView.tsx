@@ -356,6 +356,72 @@ interface RequestsViewProps {
   initialExpandedRequestId?: string | null;
 }
 
+function renderPlatformLogo(platform: StreamingPlatform): React.ReactNode {
+  switch (platform) {
+    case 'netflix':
+      return (
+        <svg width={15} height={15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 3h3.4l4.6 12.6V3h3v18h-3.4L9.5 8.4V21h-3V3z" />
+        </svg>
+      );
+    case 'prime':
+      return (
+        <svg width={17} height={17} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4 13.5c4.5 3.6 11.2 3.8 15.8.6"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M17.2 12.6l3.3.7-.9 3.2"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <text x="12" y="10.5" textAnchor="middle" fill="currentColor" fontSize="8.5" fontWeight="800" fontFamily="system-ui, sans-serif">
+            P
+          </text>
+        </svg>
+      );
+    case 'apple':
+      return (
+        <svg width={15} height={15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M16.36 12.76c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.72-1.35-.14-2.64.8-3.33.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.78.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.86-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.35-3.55zM14.18 6.32c.61-.74 1.02-1.77.91-2.8-.88.04-1.94.59-2.57 1.32-.56.65-1.05 1.7-.92 2.7.98.08 1.97-.49 2.58-1.22z" />
+        </svg>
+      );
+    case 'disney':
+      return (
+        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4.5 11.5C6.5 6.8 11.8 5 16.5 7.2"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <text x="11.5" y="17.5" textAnchor="middle" fill="currentColor" fontSize="10.5" fontWeight="800" fontFamily="system-ui, sans-serif">
+            D+
+          </text>
+        </svg>
+      );
+    case 'nowtv':
+      return (
+        <span style={{ fontSize: 9, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>
+          NOW
+        </span>
+      );
+    case 'raiplay':
+      return (
+        <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>
+          Rai
+        </span>
+      );
+    default:
+      return <ExternalLink size={15} />;
+  }
+}
+
 export const RequestsView: React.FC<RequestsViewProps> = ({
   requests,
   movies,
@@ -2046,20 +2112,24 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
               {hasLinks && (
                 <div className="req-details-links">
-                  {req.platformUrl && (
-                    <a
-                      href={req.platformUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'}
-                      style={req.platform === 'none' ? { height: 32, fontSize: 12, padding: '0 12px' } : undefined}
-                    >
-                      <ExternalLink size={14} />
-                      {req.platform !== 'none'
+                  {req.platformUrl && (() => {
+                    const openLabel =
+                      req.platform !== 'none'
                         ? `Open on ${PLATFORM_LABELS[req.platform]}`
-                        : `Open on ${extractDomainLabel(req.platformUrl)}`}
-                    </a>
-                  )}
+                        : `Open on ${extractDomainLabel(req.platformUrl)}`;
+                    return (
+                      <a
+                        href={req.platformUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'} req-link-circle`}
+                        title={openLabel}
+                        aria-label={openLabel}
+                      >
+                        {renderPlatformLogo(req.platform)}
+                      </a>
+                    );
+                  })()}
 
                   {streamId && (
                     <button
@@ -2090,10 +2160,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       href={req.tmdbUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="m3-tmdb-btn"
+                      className="m3-tmdb-btn req-link-circle"
+                      title="Open in TMDB"
+                      aria-label="Open in TMDB"
                     >
-                      <ExternalLink size={14} />
-                      Open in TMDB
+                      <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>
+                        TMDB
+                      </span>
                     </a>
                   )}
 
@@ -2102,10 +2175,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="m3-plex-btn"
+                      className="m3-plex-btn req-link-circle"
+                      title="Open in Plex"
+                      aria-label="Open in Plex"
                     >
-                      <ExternalLink size={14} />
-                      Open in Plex
+                      <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M7.5 3h4.6l6.4 9-6.4 9H7.5l6.4-9-6.4-9z" />
+                      </svg>
                     </a>
                   )}
                 </div>
