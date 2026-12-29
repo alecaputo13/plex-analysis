@@ -2260,6 +2260,37 @@ dialog.m3-native-dialog::backdrop {
   box-sizing: border-box;
 }
 
+.req-table .req-action-badge.icon-only,
+.req-table .req-prio-badge.icon-only {
+  min-width: 28px;
+  width: 28px;
+  height: 24px;
+  padding: 0 !important;
+}
+
+.req-platform-mini-logo {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-high);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  transition: filter 140ms ease;
+}
+
+.req-platform-mini-logo.clickable {
+  cursor: pointer;
+}
+
+.req-platform-mini-logo.clickable:hover {
+  filter: brightness(1.12);
+}
+
 .platform-badge.clickable {
   cursor: pointer;
   font-family: var(--font-body);

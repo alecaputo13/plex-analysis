@@ -394,6 +394,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   onExpandedRequestChange,
 }) => {
   const isMobile = useIsMobile();
+  const topBarRef = useRef<HTMLElement>(null);
+  const [contentWidth, setContentWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 140) : 1200
+  );
+
+  useEffect(() => {
+    const el = topBarRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      if (w > 0) setContentWidth(w);
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
   const dialogId = useId();
   const dialogTitleId = `${dialogId}-title`;
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -1327,241 +1348,319 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               ),
             },
           ]
-        : [
-            {
-              key: 'mediaType',
-              label: 'TYPE',
-              width: '8%',
-              render: (r) => (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                  {user && canWrite && (
-                    <span className="req-drag-handle" title="Drag to change status" aria-hidden="true">
-                      <GripVertical size={14} />
-                    </span>
-                  )}
-                  {r.mediaType === 'movie' ? (
-                    <>
-                      <Film size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
-                      Movie
-                    </>
-                  ) : (
-                    <>
-                      <Tv size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
-                      TV
-                    </>
-                  )}
-                </span>
-              ),
-            },
-            {
-              key: 'title',
-              label: 'TITLE',
-              width: '30%',
-              render: (r) => {
-                const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
-                const titleCopyKey = `title:${r.id}`;
-                const titleCopied = copiedStreamReqId === titleCopyKey;
-                return (
-                  <span className="req-title-cell" title={r.title}>
-                    <span className="req-title-text">
-                      {r.title}
-                      {r.mediaType === 'show' && r.seasons.length > 0 && (
-                        <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
-                          ({formatSeasonsCompact(r.seasons)})
-                        </span>
-                      )}
-                    </span>
-                    {noteCnt > 0 && (
-                      <span className="note-badge-icon" style={{ flexShrink: 0 }} title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
-                        <MessageSquare size={10} />
-                        {noteCnt}
+        : (() => {
+            const compactIcons = contentWidth < 1180;
+            const compactPlatform = contentWidth < 980;
+            const showOpened = contentWidth >= 900;
+            const showAssignee = contentWidth >= 820;
+            const showLangs = contentWidth >= 740;
+            const showAction = contentWidth >= 660;
+
+            const cols: {
+              key: string;
+              label: string;
+              width: string;
+              align?: 'left' | 'right';
+              render: (r: MediaRequest) => React.ReactNode;
+            }[] = [
+              {
+                key: 'mediaType',
+                label: 'TYPE',
+                width: compactIcons ? (user && canWrite ? '56px' : '42px') : '84px',
+                render: (r) => (
+                  <span
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+                    title={r.mediaType === 'movie' ? 'Movie' : 'TV Show'}
+                  >
+                    {user && canWrite && (
+                      <span className="req-drag-handle" title="Drag to change status" aria-hidden="true">
+                        <GripVertical size={14} />
                       </span>
                     )}
-                    <button
-                      type="button"
-                      className={`req-copy-title-btn${titleCopied ? ' copied' : ''}`}
-                      title={titleCopied ? 'Title copied!' : `Copy "${r.title}"`}
-                      aria-label={`Copy title ${r.title}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigator.clipboard?.writeText(r.title).catch(() => {});
-                        setCopiedStreamReqId(titleCopyKey);
-                        setTimeout(() => {
-                          setCopiedStreamReqId((cur) => (cur === titleCopyKey ? null : cur));
-                        }, 1600);
-                      }}
-                    >
-                      <span className="req-copy-icon req-copy-icon-copy" aria-hidden={titleCopied}>
-                        <Copy size={12} />
-                      </span>
-                      <span className="req-copy-icon req-copy-icon-check" aria-hidden={!titleCopied}>
-                        <Check size={12} />
-                      </span>
-                    </button>
+                    {r.mediaType === 'movie' ? (
+                      <>
+                        <Film size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+                        {!compactIcons && 'Movie'}
+                      </>
+                    ) : (
+                      <>
+                        <Tv size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+                        {!compactIcons && 'TV'}
+                      </>
+                    )}
                   </span>
-                );
+                ),
               },
-            },
-            {
-              key: 'platform',
-              label: 'PLATFORM',
-              width: '12%',
-              render: (r) => {
-                const streamId = r.platformUrl ? extractStreamingId(r.platform, r.platformUrl) : null;
-                const isCopied = copiedStreamReqId === r.id;
-                if (streamId && r.platform !== 'none') {
+              {
+                key: 'title',
+                label: 'TITLE',
+                width: 'auto',
+                render: (r) => {
+                  const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
+                  const titleCopyKey = `title:${r.id}`;
+                  const titleCopied = copiedStreamReqId === titleCopyKey;
                   return (
-                    <button
-                      type="button"
-                      className={`platform-badge ${r.platform} clickable`}
-                      title={isCopied ? 'ID Copied!' : `Click to copy ID: ${streamId}`}
-                      aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigator.clipboard?.writeText(streamId).catch(() => {});
-                        setCopiedStreamReqId(r.id);
-                        setTimeout(() => {
-                          setCopiedStreamReqId((cur) => (cur === r.id ? null : cur));
-                        }, 1800);
-                      }}
-                    >
-                      {isCopied ? (
-                        <>
-                          <Check size={11} />
-                          <span>ID Copied</span>
-                        </>
-                      ) : (
-                        <span>{PLATFORM_LABELS[r.platform]}</span>
+                    <span className="req-title-cell" title={r.title}>
+                      <span className="req-title-text">
+                        {r.title}
+                        {r.mediaType === 'show' && r.seasons.length > 0 && (
+                          <span style={{ marginLeft: 7, fontSize: 11.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                            ({formatSeasonsCompact(r.seasons)})
+                          </span>
+                        )}
+                      </span>
+                      {noteCnt > 0 && (
+                        <span className="note-badge-icon" style={{ flexShrink: 0 }} title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                          <MessageSquare size={10} />
+                          {noteCnt}
+                        </span>
                       )}
-                    </button>
-                  );
-                }
-                return r.platform !== 'none' ? (
-                  <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
-                ) : r.platformUrl ? (
-                  <span className="platform-badge none" title={r.platformUrl}>
-                    {extractDomainLabel(r.platformUrl)}
-                  </span>
-                ) : (
-                  <span className="platform-badge none">—</span>
-                );
-              },
-            },
-            {
-              key: 'languages',
-              label: 'LANGS',
-              width: '13%',
-              render: (r) => (
-                <span style={{ display: 'inline-flex', gap: 4 }}>
-                  {r.languages.map((l) => {
-                    const flag = getLanguageFlagUrl(l);
-                    return (
-                      <span
-                        key={l}
-                        className="badge-codec c-h264"
-                        style={{ padding: '1px 7px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      <button
+                        type="button"
+                        className={`req-copy-title-btn${titleCopied ? ' copied' : ''}`}
+                        title={titleCopied ? 'Title copied!' : `Copy "${r.title}"`}
+                        aria-label={`Copy title ${r.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigator.clipboard?.writeText(r.title).catch(() => {});
+                          setCopiedStreamReqId(titleCopyKey);
+                          setTimeout(() => {
+                            setCopiedStreamReqId((cur) => (cur === titleCopyKey ? null : cur));
+                          }, 1600);
+                        }}
                       >
-                        {flag && <img src={flag} alt="" className="lang-flag-img" />}
-                        {l}
-                      </span>
-                    );
-                  })}
-                </span>
-              ),
-            },
-            {
-              key: 'action',
-              label: 'ACTION',
-              width: '12%',
-              render: (r) => (
-                <span
-                  className={`check-chip req-action-badge ${r.action === 'replace' ? 'warn' : 'ok'}`}
-                  style={{ padding: '2px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                >
-                  {r.action === 'replace' ? <RefreshCw size={11} /> : <Upload size={11} />}
-                  {r.action === 'replace' ? 'Replace' : 'New Upload'}
-                </span>
-              ),
-            },
-            {
-              key: 'priority',
-              label: 'PRIORITY',
-              width: '9%',
-              render: (r) => (
-                <span className={`req-prio-badge ${r.priority}`}>
-                  {renderPriorityIcon(r.priority, 11)}
-                  {r.priority}
-                </span>
-              ),
-            },
-            {
-              key: 'assignee',
-              label: 'ASSIGNEE',
-              width: '6%',
-              render: (r) => {
-                if (!r.assigneeEmail) {
-                  return (
-                    <span
-                      style={{ color: 'var(--md-sys-color-on-surface-variant)', opacity: 0.45, fontSize: 12 }}
-                      title="Unassigned"
-                    >
-                      —
+                        <span className="req-copy-icon req-copy-icon-copy" aria-hidden={titleCopied}>
+                          <Copy size={12} />
+                        </span>
+                        <span className="req-copy-icon req-copy-icon-check" aria-hidden={!titleCopied}>
+                          <Check size={12} />
+                        </span>
+                      </button>
                     </span>
                   );
-                }
-                const prof = allProfiles.find((p) => p.email === r.assigneeEmail.toLowerCase());
-                const photo = prof?.photoURL || r.assigneePhoto;
-                const displayName = resolveUserDisplayName(r.assigneeEmail, r.assigneeName || r.assigneeEmail, allProfiles);
-                return photo ? (
-                  <img
-                    src={photo}
-                    alt={displayName}
-                    title={`Assigned to ${displayName}`}
-                    referrerPolicy="no-referrer"
-                    className="req-assignee-avatar"
-                  />
-                ) : (
-                  <span className="req-assignee-fallback" title={`Assigned to ${displayName}`}>
-                    {(displayName[0] || 'U').toUpperCase()}
-                  </span>
-                );
+                },
               },
-            },
-            {
-              key: 'createdAt',
-              label: 'OPENED',
-              width: '10%',
-              align: 'right',
-              render: (r) => {
-                const dateVal = r.status === 'DONE' ? getCompletedDate(r) : r.createdAt;
-                return (
+              {
+                key: 'platform',
+                label: compactPlatform ? 'SRC' : 'PLATFORM',
+                width: compactPlatform ? '54px' : '116px',
+                render: (r) => {
+                  const streamId = r.platformUrl ? extractStreamingId(r.platform, r.platformUrl) : null;
+                  const isCopied = copiedStreamReqId === r.id;
+                  const logoUrl = PLATFORM_LOGO_URLS[r.platform];
+
+                  if (compactPlatform && logoUrl) {
+                    if (streamId && r.platform !== 'none') {
+                      return (
+                        <button
+                          type="button"
+                          className="req-platform-mini-logo clickable"
+                          title={isCopied ? 'ID Copied!' : `${PLATFORM_LABELS[r.platform]} — Click to copy ID: ${streamId}`}
+                          aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard?.writeText(streamId).catch(() => {});
+                            setCopiedStreamReqId(r.id);
+                            setTimeout(() => {
+                              setCopiedStreamReqId((cur) => (cur === r.id ? null : cur));
+                            }, 1800);
+                          }}
+                        >
+                          {isCopied ? (
+                            <Check size={13} style={{ color: 'var(--md-sys-color-primary)' }} />
+                          ) : (
+                            <img src={logoUrl} alt={PLATFORM_LABELS[r.platform]} className="req-link-circle-img" referrerPolicy="no-referrer" />
+                          )}
+                        </button>
+                      );
+                    }
+                    return (
+                      <span className="req-platform-mini-logo" title={PLATFORM_LABELS[r.platform]}>
+                        <img src={logoUrl} alt={PLATFORM_LABELS[r.platform]} className="req-link-circle-img" referrerPolicy="no-referrer" />
+                      </span>
+                    );
+                  }
+
+                  if (streamId && r.platform !== 'none') {
+                    return (
+                      <button
+                        type="button"
+                        className={`platform-badge ${r.platform} clickable`}
+                        title={isCopied ? 'ID Copied!' : `Click to copy ID: ${streamId}`}
+                        aria-label={`Copy ${PLATFORM_LABELS[r.platform]} ID`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigator.clipboard?.writeText(streamId).catch(() => {});
+                          setCopiedStreamReqId(r.id);
+                          setTimeout(() => {
+                            setCopiedStreamReqId((cur) => (cur === r.id ? null : cur));
+                          }, 1800);
+                        }}
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check size={11} />
+                            <span>ID Copied</span>
+                          </>
+                        ) : (
+                          <span>{PLATFORM_LABELS[r.platform]}</span>
+                        )}
+                      </button>
+                    );
+                  }
+                  return r.platform !== 'none' ? (
+                    <span className={`platform-badge ${r.platform}`}>{PLATFORM_LABELS[r.platform]}</span>
+                  ) : r.platformUrl ? (
+                    <span className="platform-badge none" title={r.platformUrl}>
+                      {compactPlatform ? <ExternalLink size={13} /> : extractDomainLabel(r.platformUrl)}
+                    </span>
+                  ) : (
+                    <span className="platform-badge none">—</span>
+                  );
+                },
+              },
+            ];
+
+            if (showLangs) {
+              cols.push({
+                key: 'languages',
+                label: 'LANGS',
+                width: compactIcons ? '68px' : '136px',
+                render: (r) => (
+                  <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                    {r.languages.map((l) => {
+                      const flag = getLanguageFlagUrl(l);
+                      return (
+                        <span
+                          key={l}
+                          className="badge-codec c-h264"
+                          title={getLanguageLabel(l)}
+                          style={{
+                            padding: compactIcons ? '3px 5px' : '1px 7px',
+                            fontSize: 11,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          {flag && <img src={flag} alt={l} className="lang-flag-img" />}
+                          {!compactIcons && l}
+                        </span>
+                      );
+                    })}
+                  </span>
+                ),
+              });
+            }
+
+            if (showAction) {
+              cols.push({
+                key: 'action',
+                label: compactIcons ? 'ACT' : 'ACTION',
+                width: compactIcons ? '52px' : '118px',
+                render: (r) => (
                   <span
-                    style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}
-                    title={
-                      dateVal
-                        ? dateVal.toLocaleString('en-GB', {
+                    className={`check-chip req-action-badge ${r.action === 'replace' ? 'warn' : 'ok'}${compactIcons ? ' icon-only' : ''}`}
+                    title={r.action === 'replace' ? 'Replace' : 'New Upload'}
+                    style={{ padding: compactIcons ? 0 : '2px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  >
+                    {r.action === 'replace' ? <RefreshCw size={compactIcons ? 12 : 11} /> : <Upload size={compactIcons ? 12 : 11} />}
+                    {!compactIcons && (r.action === 'replace' ? 'Replace' : 'New Upload')}
+                  </span>
+                ),
+              });
+            }
+
+            cols.push({
+              key: 'priority',
+              label: compactIcons ? 'PRIO' : 'PRIORITY',
+              width: compactIcons ? '54px' : '112px',
+              render: (r) => (
+                <span
+                  className={`req-prio-badge ${r.priority}${compactIcons ? ' icon-only' : ''}`}
+                  title={`Priority: ${r.priority}`}
+                >
+                  {renderPriorityIcon(r.priority, compactIcons ? 12 : 11)}
+                  {!compactIcons && r.priority}
+                </span>
+              ),
+            });
+
+            if (showAssignee) {
+              cols.push({
+                key: 'assignee',
+                label: compactIcons ? 'USER' : 'ASSIGNEE',
+                width: compactIcons ? '58px' : '78px',
+                render: (r) => {
+                  if (!r.assigneeEmail) {
+                    return (
+                      <span
+                        style={{ color: 'var(--md-sys-color-on-surface-variant)', opacity: 0.45, fontSize: 12 }}
+                        title="Unassigned"
+                      >
+                        —
+                      </span>
+                    );
+                  }
+                  const prof = allProfiles.find((p) => p.email === r.assigneeEmail.toLowerCase());
+                  const photo = prof?.photoURL || r.assigneePhoto;
+                  const displayName = resolveUserDisplayName(r.assigneeEmail, r.assigneeName || r.assigneeEmail, allProfiles);
+                  return photo ? (
+                    <img
+                      src={photo}
+                      alt={displayName}
+                      title={`Assigned to ${displayName}`}
+                      referrerPolicy="no-referrer"
+                      className="req-assignee-avatar"
+                    />
+                  ) : (
+                    <span className="req-assignee-fallback" title={`Assigned to ${displayName}`}>
+                      {(displayName[0] || 'U').toUpperCase()}
+                    </span>
+                  );
+                },
+              });
+            }
+
+            if (showOpened) {
+              cols.push({
+                key: 'createdAt',
+                label: 'OPENED',
+                width: '100px',
+                align: 'right',
+                render: (r) => {
+                  const dateVal = r.status === 'DONE' ? getCompletedDate(r) : r.createdAt;
+                  return (
+                    <span
+                      style={{ color: 'var(--md-sys-color-on-surface-variant)', fontSize: 12.5 }}
+                      title={
+                        dateVal
+                          ? dateVal.toLocaleString('en-GB', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : 'Just now'
+                      }
+                    >
+                      {dateVal
+                        ? dateVal.toLocaleDateString('en-GB', {
                             day: '2-digit',
                             month: '2-digit',
                             year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
                           })
-                        : 'Just now'
-                    }
-                  >
-                    {dateVal
-                      ? dateVal.toLocaleDateString('en-GB', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                        })
-                      : 'Just now'}
-                  </span>
-                );
-              },
-            },
-          ],
-    [isMobile, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId, user, canWrite, allProfiles]
+                        : 'Just now'}
+                    </span>
+                  );
+                },
+              });
+            }
+
+            return cols;
+          })(),
+    [isMobile, contentWidth, notesByKey, moviesByTmdb, showsByTmdb, copiedStreamReqId, user, canWrite, allProfiles]
   );
 
   function renderComparisonSection(req: MediaRequest) {
@@ -2240,7 +2339,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
   return (
     <>
-      <header className="m3-top-bar">
+      <header className="m3-top-bar" ref={topBarRef}>
         <h1 className="m3-page-title">Requests</h1>
 
         <div className="m3-search-bar">
