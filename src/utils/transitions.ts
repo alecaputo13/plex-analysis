@@ -21,6 +21,7 @@ function animationsAllowed(): boolean {
 }
 
 let vtPhase: 'a' | 'b' = 'a';
+let activeMainTransition: ViewTransitionLike | null = null;
 
 function flipVtPhase(): void {
   vtPhase = vtPhase === 'a' ? 'b' : 'a';
@@ -30,21 +31,31 @@ function flipVtPhase(): void {
 export function runViewTransition(update: () => void, type: ViewTransitionKind = 'tab'): void {
   const doc = document as DocWithVT;
   if (animationsAllowed() && typeof doc.startViewTransition === 'function') {
-    if (!document.documentElement.dataset.vtPhase) {
-      document.documentElement.dataset.vtPhase = vtPhase;
+    const root = document.documentElement;
+    if (!root.dataset.vtPhase) {
+      root.dataset.vtPhase = vtPhase;
     }
+    root.classList.add('vt-active');
     const doUpdate = () => {
       flipVtPhase();
       flushSync(update);
     };
+    let vt: ViewTransitionLike;
     try {
-      doc.startViewTransition({
+      vt = doc.startViewTransition({
         update: doUpdate,
         types: [type],
       });
     } catch {
-      doc.startViewTransition(doUpdate);
+      vt = doc.startViewTransition(doUpdate);
     }
+    activeMainTransition = vt;
+    vt.finished.finally(() => {
+      if (activeMainTransition === vt) {
+        root.classList.remove('vt-active');
+        activeMainTransition = null;
+      }
+    });
   } else {
     update();
   }
@@ -111,7 +122,7 @@ export function runShowMorphTransition(
   if (!root.dataset.vtPhase) {
     root.dataset.vtPhase = vtPhase;
   }
-  root.classList.add('vt-show-morph');
+  root.classList.add('vt-active', 'vt-show-morph');
   flushSync(prepare);
 
   const vtType: ViewTransitionKind = direction === 'expand' ? 'show-expand' : 'show-collapse';
@@ -132,7 +143,7 @@ export function runShowMorphTransition(
   activeShowMorphTransition = vt;
   vt.finished.finally(() => {
     if (activeShowMorphTransition === vt) {
-      root.classList.remove('vt-show-morph');
+      root.classList.remove('vt-active', 'vt-show-morph');
       activeShowMorphTransition = null;
       cleanup();
     }

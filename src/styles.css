@@ -2356,8 +2356,12 @@ dialog.m3-native-dialog::backdrop {
   color: var(--md-sys-color-on-surface);
 }
 
-.req-table tbody tr.req-row {
+.req-table tbody tr.req-row,
+.req-table tbody tr.req-row > td {
   cursor: pointer;
+}
+
+.req-table tbody tr.req-row {
   scroll-margin-top: 16px;
   transition: background 0.12s ease;
   border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
@@ -3106,8 +3110,12 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   color: var(--md-sys-color-on-surface);
 }
 
-.data-row {
+.data-row,
+.data-row > td {
   cursor: pointer;
+}
+
+.data-row {
   transition: background 0.12s ease;
 }
 
@@ -3509,7 +3517,8 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   z-index: 6;
 }
 
-.matrix-season-row {
+.matrix-season-row,
+.matrix-season-row > td {
   cursor: pointer;
 }
 
@@ -3542,7 +3551,8 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   font-size: 12px;
 }
 
-.matrix-ep-row {
+.matrix-ep-row,
+.matrix-ep-row > td {
   cursor: pointer;
 }
 
@@ -3949,27 +3959,29 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   }
 }
 
-.m3-nav-rail {
+/* Scope view-transition-name strictly to active transitions (html.vt-active)
+   so idle pages never carry permanent view-transition compositing layers on macOS Chrome. */
+html.vt-active .m3-nav-rail {
   view-transition-name: nav-rail;
 }
 
 /* Alternate view-transition-name on .m3-main-stage (main-a <-> main-b) so:
    1. .m3-main's scrollbar and .m3-app-shell's radial gradient stay inside root (never animated)
    2. Outgoing & incoming stages stay locked at their exact scroll positions (zero scroll-up jump) */
-.m3-main-stage {
+html.vt-active .m3-main-stage {
   view-transition-name: main-a;
 }
 
-html[data-vt-phase='b'] .m3-main-stage {
+html.vt-active[data-vt-phase='b'] .m3-main-stage {
   view-transition-name: main-b;
 }
 
-.req-fab-dock {
+html.vt-active .req-fab-dock {
   view-transition-name: req-fab-dock;
 }
 
 /* Pin only the notification bell across pages so it stays stationary */
-.notif-wrap {
+html.vt-active .notif-wrap {
   view-transition-name: notif-bell;
 }
 
