@@ -803,7 +803,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                                                           borderBottom: '1px solid var(--md-sys-color-outline-variant)',
                                                         }}
                                                       >
-                                                  <div style={{ width: '100%', maxWidth: 'min(720px, calc(100vw - 56px))', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
                                                     <div className="diagnostic-box">
                                                       {epDiagnostics.map((d, i) => (
                                                         <div key={i} className={`diagnostic-item ${d.severity}`}>

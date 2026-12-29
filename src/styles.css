@@ -3677,6 +3677,10 @@ a svg {
   background: var(--md-sys-color-surface-container-low);
 }
 
+.ep-expand-row .mini-table-card {
+  max-width: none;
+}
+
 .mini-table {
   width: 100%;
   border-collapse: collapse;
