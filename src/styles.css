@@ -5066,6 +5066,9 @@ dialog.m3-native-dialog[open]::backdrop {
 }
 [data-animations='off'] .m3-rail-indicator::before,
 [data-animations='off'] .h265-chip-collapse,
+[data-animations='off'] .m3-switch,
+[data-animations='off'] .m3-switch-thumb,
+[data-animations='off'] .m3-switch-check,
 [data-animations='off'] .m3-chip-check,
 [data-animations='off'] .m3-seg-check,
 [data-animations='off'] .odometer-strip,
@@ -5825,4 +5828,84 @@ dialog.m3-native-dialog[open]::backdrop {
   .rail-presence-stack {
     display: none;
   }
+}
+
+/* Material 3 Expressive Switch (smooth spring glide + concentric off/on thumb geometry) */
+.m3-switch {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface-container-highest);
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition:
+    background var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
+    border-color var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
+}
+
+.m3-switch[aria-checked='true'] {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+}
+
+.m3-switch-thumb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-sys-color-outline);
+  color: var(--md-sys-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(6px, -50%);
+  transition:
+    transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    width var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    height var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+    background var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
+}
+
+.m3-switch[aria-checked='true'] .m3-switch-thumb {
+  width: 22px;
+  height: 22px;
+  background: var(--md-sys-color-on-primary);
+  transform: translate(23px, -50%);
+}
+
+.m3-switch-check {
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial);
+}
+
+.m3-switch[aria-checked='true'] .m3-switch-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.m3-switch.compact {
+  width: 44px;
+  height: 26px;
+}
+
+.m3-switch.compact .m3-switch-thumb {
+  width: 12px;
+  height: 12px;
+  transform: translate(5px, -50%);
+}
+
+.m3-switch.compact[aria-checked='true'] .m3-switch-thumb {
+  width: 18px;
+  height: 18px;
+  transform: translate(20px, -50%);
 }

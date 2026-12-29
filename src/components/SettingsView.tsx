@@ -442,36 +442,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             role="switch"
             aria-checked={animationsEnabled}
             aria-label="Enable animations"
+            className="m3-switch"
             onClick={() => onAnimationsEnabledChange(!animationsEnabled)}
-            style={{
-              width: 52,
-              height: 32,
-              borderRadius: 999,
-              border: animationsEnabled ? '2px solid var(--md-sys-color-primary)' : '2px solid var(--md-sys-color-outline)',
-              background: animationsEnabled ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-container-highest)',
-              padding: 3,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: animationsEnabled ? 'flex-end' : 'flex-start',
-              transition: 'background 0.18s ease, border-color 0.18s ease',
-              flexShrink: 0,
-            }}
           >
-            <span
-              style={{
-                width: animationsEnabled ? 22 : 16,
-                height: animationsEnabled ? 22 : 16,
-                borderRadius: '50%',
-                background: animationsEnabled ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--md-sys-color-primary)',
-                transition: 'all 0.18s ease',
-              }}
-            >
-              {animationsEnabled && <Check size={13} strokeWidth={3} />}
+            <span className="m3-switch-thumb">
+              <Check size={13} strokeWidth={3} className="m3-switch-check" />
             </span>
           </button>
         </div>
@@ -509,36 +484,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             role="switch"
             aria-checked={ignoreSpecials}
             aria-label="Ignore Specials (Season 0)"
+            className="m3-switch"
             onClick={() => onIgnoreSpecialsChange(!ignoreSpecials)}
-            style={{
-              width: 52,
-              height: 32,
-              borderRadius: 999,
-              border: ignoreSpecials ? '2px solid var(--md-sys-color-primary)' : '2px solid var(--md-sys-color-outline)',
-              background: ignoreSpecials ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-container-highest)',
-              padding: 3,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: ignoreSpecials ? 'flex-end' : 'flex-start',
-              transition: 'background 0.18s ease, border-color 0.18s ease',
-              flexShrink: 0,
-            }}
           >
-            <span
-              style={{
-                width: ignoreSpecials ? 22 : 16,
-                height: ignoreSpecials ? 22 : 16,
-                borderRadius: '50%',
-                background: ignoreSpecials ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--md-sys-color-primary)',
-                transition: 'all 0.18s ease',
-              }}
-            >
-              {ignoreSpecials && <Check size={13} strokeWidth={3} />}
+            <span className="m3-switch-thumb">
+              <Check size={13} strokeWidth={3} className="m3-switch-check" />
             </span>
           </button>
         </div>
@@ -569,36 +519,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             role="switch"
             aria-checked={hideEpisodeNames}
             aria-label="Hide Episode Names"
+            className="m3-switch"
             onClick={() => onHideEpisodeNamesChange(!hideEpisodeNames)}
-            style={{
-              width: 52,
-              height: 32,
-              borderRadius: 999,
-              border: hideEpisodeNames ? '2px solid var(--md-sys-color-primary)' : '2px solid var(--md-sys-color-outline)',
-              background: hideEpisodeNames ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-surface-container-highest)',
-              padding: 3,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: hideEpisodeNames ? 'flex-end' : 'flex-start',
-              transition: 'background 0.18s ease, border-color 0.18s ease',
-              flexShrink: 0,
-            }}
           >
-            <span
-              style={{
-                width: hideEpisodeNames ? 22 : 16,
-                height: hideEpisodeNames ? 22 : 16,
-                borderRadius: '50%',
-                background: hideEpisodeNames ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--md-sys-color-primary)',
-                transition: 'all 0.18s ease',
-              }}
-            >
-              {hideEpisodeNames && <Check size={13} strokeWidth={3} />}
+            <span className="m3-switch-thumb">
+              <Check size={13} strokeWidth={3} className="m3-switch-check" />
             </span>
           </button>
         </div>

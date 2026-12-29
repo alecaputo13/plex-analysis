@@ -379,46 +379,14 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
               role="switch"
               aria-checked={hideEpisodeNames}
               aria-label="Hide Episode Names"
+              className="m3-switch compact"
               onClick={(e) => {
                 e.stopPropagation();
                 onHideEpisodeNamesChange(!hideEpisodeNames);
               }}
-              style={{
-                width: 44,
-                height: 26,
-                borderRadius: 999,
-                border: hideEpisodeNames
-                  ? '2px solid var(--md-sys-color-primary)'
-                  : '2px solid var(--md-sys-color-outline)',
-                background: hideEpisodeNames
-                  ? 'var(--md-sys-color-primary)'
-                  : 'var(--md-sys-color-surface-container-highest)',
-                padding: 2,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: hideEpisodeNames ? 'flex-end' : 'flex-start',
-                transition: 'background 0.18s ease, border-color 0.18s ease',
-                flexShrink: 0,
-              }}
             >
-              <span
-                style={{
-                  width: hideEpisodeNames ? 18 : 12,
-                  height: hideEpisodeNames ? 18 : 12,
-                  borderRadius: '50%',
-                  background: hideEpisodeNames
-                    ? 'var(--md-sys-color-on-primary)'
-                    : 'var(--md-sys-color-outline)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--md-sys-color-primary)',
-                  margin: hideEpisodeNames ? 0 : '0 2px',
-                  transition: 'all 0.18s ease',
-                }}
-              >
-                {hideEpisodeNames && <Check size={11} strokeWidth={3} />}
+              <span className="m3-switch-thumb">
+                <Check size={11} strokeWidth={3} className="m3-switch-check" />
               </span>
             </button>
           </div>
