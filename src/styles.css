@@ -2995,12 +2995,11 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 .req-link-circle.has-logo-img {
   background: transparent !important;
   border: 1px solid var(--md-sys-color-outline-variant) !important;
-  transition: transform 140ms ease, filter 140ms ease, border-color 140ms ease;
+  transition: filter 140ms ease, border-color 140ms ease;
 }
 
 .req-link-circle.has-logo-img:hover {
-  transform: scale(1.06);
-  filter: brightness(1.06);
+  filter: brightness(1.08);
   border-color: var(--md-sys-color-primary) !important;
 }
 
