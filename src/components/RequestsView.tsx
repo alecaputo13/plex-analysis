@@ -482,8 +482,20 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }, [expandedReqId, renderedReqId]);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
   const [statusMenuReqId, setStatusMenuReqId] = useState<string | null>(null);
+  const [confirmDeleteReq, setConfirmDeleteReq] = useState<MediaRequest | null>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const statusMenuRef = useRef<HTMLDivElement>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dlg = deleteDialogRef.current;
+    if (!dlg) return;
+    if (confirmDeleteReq) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [confirmDeleteReq]);
 
   useEffect(() => {
     if (!statusMenuReqId) return;
@@ -1926,10 +1938,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       type="button"
                       className="m3-text-btn danger"
                       style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-                      onClick={() => {
-                        deleteMediaRequest(req.id);
-                        setExpandedReqId(null);
-                      }}
+                      onClick={() => setConfirmDeleteReq(req)}
                     >
                       <Trash2 size={13} />
                       Delete
@@ -3132,6 +3141,68 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </button>
           </div>
         </form>
+      </dialog>
+
+      {/* Delete Request Confirmation Dialog */}
+      <dialog
+        ref={deleteDialogRef}
+        className="m3-dialog"
+        style={{ maxWidth: 420, width: 'min(420px, calc(100vw - 32px))' }}
+        onClose={() => setConfirmDeleteReq(null)}
+        onClick={(e) => {
+          if (e.target === deleteDialogRef.current) setConfirmDeleteReq(null);
+        }}
+      >
+        <div className="m3-dialog-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Trash2 size={17} style={{ color: 'var(--md-sys-color-error)' }} />
+            <h2 className="m3-dialog-title">Delete Request?</h2>
+          </div>
+          <button
+            type="button"
+            className="m3-icon-btn"
+            aria-label="Close"
+            onClick={() => setConfirmDeleteReq(null)}
+          >
+            <X size={16} />
+          </button>
+        </div>
+        <div className="m3-dialog-body" style={{ paddingTop: 4, paddingBottom: 14 }}>
+          <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: 'var(--md-sys-color-on-surface-variant)' }}>
+            Are you sure you want to delete{' '}
+            <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>
+              {confirmDeleteReq?.title || 'this request'}
+            </strong>
+            ? This action cannot be undone.
+          </p>
+        </div>
+        <div className="m3-dialog-footer">
+          <button
+            type="button"
+            className="m3-text-btn"
+            onClick={() => setConfirmDeleteReq(null)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="m3-primary-btn"
+            style={{
+              background: 'var(--md-sys-color-error)',
+              color: 'var(--md-sys-color-on-error, #fff)',
+            }}
+            onClick={() => {
+              if (!confirmDeleteReq) return;
+              const id = confirmDeleteReq.id;
+              setConfirmDeleteReq(null);
+              deleteMediaRequest(id);
+              if (expandedReqId === id) setExpandedReqId(null);
+            }}
+          >
+            <Trash2 size={14} />
+            <span>Delete</span>
+          </button>
+        </div>
       </dialog>
     </>
   );
