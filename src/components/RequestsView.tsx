@@ -354,6 +354,7 @@ interface RequestsViewProps {
   focusedRequestId: string | null;
   onClearFocusedRequest: () => void;
   initialExpandedRequestId?: string | null;
+  onExpandedRequestChange?: (req: { id: string; title: string } | null) => void;
 }
 
 const PLATFORM_LOGO_URLS: Partial<Record<StreamingPlatform, string>> = {
@@ -391,6 +392,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   focusedRequestId,
   onClearFocusedRequest,
   initialExpandedRequestId = null,
+  onExpandedRequestChange,
 }) => {
   const isMobile = useIsMobile();
   const dialogId = useId();
@@ -480,6 +482,22 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   }, [search, expandedSections, extraFilters, priorityFilters, platformFilters, assigneeFilters, sortKey, sortDir]);
   const [expandedReqId, setExpandedReqId] = useState<string | null>(() => initialExpandedRequestId ?? null);
   const [renderedReqId, setRenderedReqId] = useState<string | null>(() => initialExpandedRequestId ?? null);
+
+  useEffect(() => {
+    if (!onExpandedRequestChange) return;
+    if (!expandedReqId) {
+      onExpandedRequestChange(null);
+      return;
+    }
+    const found = requests.find((r) => r.id === expandedReqId);
+    onExpandedRequestChange(found ? { id: found.id, title: found.title } : null);
+  }, [expandedReqId, requests, onExpandedRequestChange]);
+
+  useEffect(() => {
+    return () => {
+      onExpandedRequestChange?.(null);
+    };
+  }, [onExpandedRequestChange]);
 
   if (expandedReqId !== null && renderedReqId !== expandedReqId) {
     setRenderedReqId(expandedReqId);

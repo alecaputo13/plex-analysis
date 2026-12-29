@@ -255,6 +255,7 @@ export default function App() {
 
   // Inline track inspector (always shows all tracks; video language never triggers alerts)
   const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
+  const [activeShow, setActiveShow] = useState<TvShowRow | null>(null);
   const [inlineTracks, setInlineTracks] = useState<MediaStreamRow[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
   const trackReqSeqRef = useRef(0);
@@ -270,6 +271,7 @@ export default function App() {
   const [returnToPage, setReturnToPage] = useState<PageType | null>(null);
   const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
   const [presenceNow, setPresenceNow] = useState(() => Date.now());
+  const [expandedRequestActivity, setExpandedRequestActivity] = useState<{ id: string; title: string } | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
 
@@ -342,20 +344,49 @@ export default function App() {
     };
   }, [user, canWriteNotes]);
 
-  // Presence heartbeat for logged-in allowlisted members (every 2.5 min while visible + on focus/visibility change)
+  const currentPresenceActivity = useMemo(() => {
+    if (page === 'tv' && activeShow) {
+      return { type: 'show' as const, id: String(activeShow.metadata_id), title: activeShow.title };
+    }
+    if (page === 'movies' && expandedRowKey) {
+      const m = movies.find((row) => `${row.metadata_id}-${row.file}` === expandedRowKey);
+      if (m) {
+        return { type: 'movie' as const, id: String(m.metadata_id), title: m.title };
+      }
+    }
+    if (page === 'requests' && expandedRequestActivity) {
+      return { type: 'request' as const, id: expandedRequestActivity.id, title: expandedRequestActivity.title };
+    }
+    return { type: '' as const, id: '', title: '' };
+  }, [page, activeShow, expandedRowKey, movies, expandedRequestActivity]);
+
+  const presenceActivityRef = useRef(currentPresenceActivity);
+  presenceActivityRef.current = currentPresenceActivity;
+  const lastSentActivityKeyRef = useRef<string | null>(null);
+
+  // Presence heartbeat for logged-in allowlisted members (every 2.5 min while visible + on visibility change)
   useEffect(() => {
-    if (!user || !canWriteNotes) return;
-    touchUserPresence(user);
+    if (!user || !canWriteNotes) {
+      lastSentActivityKeyRef.current = null;
+      return;
+    }
+    const act = presenceActivityRef.current;
+    lastSentActivityKeyRef.current = `${act.type}:${act.id}:${act.title}`;
+    touchUserPresence(user, act);
     const heartbeatId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        touchUserPresence(user);
+        const cur = presenceActivityRef.current;
+        lastSentActivityKeyRef.current = `${cur.type}:${cur.id}:${cur.title}`;
+        touchUserPresence(user, cur);
       }
     }, 150_000);
     const clockId = window.setInterval(() => {
       setPresenceNow(Date.now());
     }, 60_000);
     const onVisChange = () => {
-      touchUserPresence(user);
+      const cur = presenceActivityRef.current;
+      lastSentActivityKeyRef.current = `${cur.type}:${cur.id}:${cur.title}`;
+      touchUserPresence(user, cur);
       setPresenceNow(Date.now());
     };
     document.addEventListener('visibilitychange', onVisChange);
@@ -366,6 +397,18 @@ export default function App() {
     };
   }, [user, canWriteNotes]);
 
+  // Debounced activity sync when switching active movie / TV show / request
+  useEffect(() => {
+    if (!user || !canWriteNotes) return;
+    const key = `${currentPresenceActivity.type}:${currentPresenceActivity.id}:${currentPresenceActivity.title}`;
+    if (key === lastSentActivityKeyRef.current) return;
+    const timer = window.setTimeout(() => {
+      lastSentActivityKeyRef.current = key;
+      touchUserPresence(user, currentPresenceActivity);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [user, canWriteNotes, currentPresenceActivity]);
+
   const myUsername = useMemo(() => {
     const email = (user?.email || '').toLowerCase();
     if (!email) return '';
@@ -375,6 +418,65 @@ export default function App() {
   async function handleSaveUsername(username: string) {
     if (!user) return;
     await saveUserProfile(user, username);
+  }
+
+  function handleOpenPresenceActivity(prof: UserProfile) {
+    if (!prof.activityType || !prof.activityId) return;
+    if (prof.activityType === 'request') {
+      runViewTransition(() => {
+        setPage('requests');
+        setActiveShow(null);
+        setFocusedRequestId(prof.activityId!);
+      }, 'tab');
+      return;
+    }
+    if (prof.activityType === 'movie') {
+      const idNum = Number(prof.activityId);
+      const m = movies.find((row) => row.metadata_id === idNum);
+      runViewTransition(() => {
+        setReturnToRequestId(null);
+        setReturnToPage(null);
+        setPage('movies');
+        setActiveShow(null);
+        setSelectedSlice(null);
+        setMovieFilters(new Set());
+        if (m) {
+          const q = m.tmdb_id || m.title;
+          setSearch(q);
+          setAppliedSearch(q);
+          setExpandedRowKey(`${m.metadata_id}-${m.file}`);
+          setInlineTracks([]);
+          setLoadingTracks(true);
+        } else if (prof.activityTitle) {
+          setSearch(prof.activityTitle);
+          setAppliedSearch(prof.activityTitle);
+        }
+      }, 'forward');
+      if (m) {
+        fetchMediaTracks(m.metadata_id)
+          .then((tracks) => setInlineTracks(tracks))
+          .finally(() => setLoadingTracks(false));
+      }
+      return;
+    }
+    if (prof.activityType === 'show') {
+      const idNum = Number(prof.activityId);
+      const sh = tvShows.find((row) => row.metadata_id === idNum);
+      runViewTransition(
+        () => {
+          setReturnToRequestId(null);
+          setReturnToPage(null);
+          setPage('tv');
+          if (sh) {
+            setActiveShow(sh);
+          } else {
+            setActiveShow(null);
+            if (prof.activityTitle) setSearch(prof.activityTitle);
+          }
+        },
+        sh ? 'forward' : 'tab'
+      );
+    }
   }
 
   function handleSelectNotification(notif: AppNotification) {
@@ -676,9 +778,6 @@ export default function App() {
       forced_audio: s.forced_audio_eps ?? 0,
     };
   }
-
-  // Full Show Analytics view
-  const [activeShow, setActiveShow] = useState<TvShowRow | null>(null);
 
   // Plex Server ID persisted via dataClient (configured in Settings)
   const [plexServerId, setPlexServerId] = useState<string>('');
@@ -1634,19 +1733,39 @@ export default function App() {
                 const name = prof.username || prof.displayName || prof.email.split('@')[0];
                 const lastSeenMs = prof.lastSeen ? prof.lastSeen.getTime() : 0;
                 const isOnline = lastSeenMs > 0 && presenceNow - lastSeenMs <= 240_000;
-                const lastSeenLabel = isOnline
-                  ? 'Online now'
-                  : prof.lastSeen
-                    ? `Last online ${prof.lastSeen.toLocaleString('en-GB', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}`
-                    : 'Offline';
+                const hasActivity = Boolean(isOnline && prof.activityType && prof.activityId && prof.activityTitle);
+                const lastSeenLabel = hasActivity
+                  ? `Checking ${prof.activityTitle}`
+                  : isOnline
+                    ? 'Online now'
+                    : prof.lastSeen
+                      ? `Last online ${prof.lastSeen.toLocaleString('en-GB', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}`
+                      : 'Offline';
                 return (
-                  <div key={prof.email} className="rail-presence-item" tabIndex={0}>
+                  <div
+                    key={prof.email}
+                    className={`rail-presence-item${hasActivity ? ' clickable' : ''}`}
+                    tabIndex={0}
+                    role={hasActivity ? 'button' : undefined}
+                    aria-label={hasActivity ? `${name} — ${lastSeenLabel}. Click to open.` : `${name} — ${lastSeenLabel}`}
+                    onClick={hasActivity ? () => handleOpenPresenceActivity(prof) : undefined}
+                    onKeyDown={
+                      hasActivity
+                        ? (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleOpenPresenceActivity(prof);
+                            }
+                          }
+                        : undefined
+                    }
+                  >
                     <div className="rail-presence-avatar-wrap">
                       {prof.photoURL ? (
                         <img
@@ -1669,6 +1788,7 @@ export default function App() {
                     <div className="rail-presence-tooltip" role="tooltip">
                       <span className="rail-presence-name">{name}</span>
                       <span className={`rail-presence-status ${isOnline ? 'online' : ''}`}>{lastSeenLabel}</span>
+                      {hasActivity && <span className="rail-presence-hint">Click to open</span>}
                     </div>
                   </div>
                 );
@@ -1771,6 +1891,7 @@ export default function App() {
             focusedRequestId={focusedRequestId}
             onClearFocusedRequest={() => setFocusedRequestId(null)}
             initialExpandedRequestId={restoredRequestIdRef.current}
+            onExpandedRequestChange={setExpandedRequestActivity}
           />
         ) : page === 'scratchpad' && user && canWriteNotes ? (
           <ScratchpadView

@@ -77,12 +77,15 @@ rules_version = '2';
 //         Create/update restricted to verified allowlisted owner (email == auth token email).
 //         Delete denied.
 // Fields (no extraneous fields allowed):
-//   - email:       string    (required, <= 320 chars, lowercase == auth token email)
-//   - username:    string    (required, '' or 2..24 chars matching ^[A-Za-z0-9._-]+$)
-//   - displayName: string    (required, <= 100 chars)
-//   - photoURL:    string    (required, 0..500 chars, empty string or valid http/https URL)
-//   - lastSeen:    timestamp (optional, <= request.time; online presence heartbeat)
-//   - updatedAt:   timestamp (required, == request.time on create and update)
+//   - email:         string    (required, <= 320 chars, lowercase == auth token email)
+//   - username:      string    (required, '' or 2..24 chars matching ^[A-Za-z0-9._-]+$)
+//   - displayName:   string    (required, <= 100 chars)
+//   - photoURL:      string    (required, 0..500 chars, empty string or valid http/https URL)
+//   - lastSeen:      timestamp (optional, <= request.time; online presence heartbeat)
+//   - activityType:  string    (optional, enum: '' | 'movie' | 'show' | 'request')
+//   - activityId:    string    (optional, 0..128 chars)
+//   - activityTitle: string    (optional, 0..200 chars)
+//   - updatedAt:     timestamp (required, == request.time on create and update)
 //
 // Collection: notifications
 // Document ID: {notifId} (auto-generated)
@@ -437,6 +440,9 @@ service cloud.firestore {
         'displayName',
         'photoURL',
         'lastSeen',
+        'activityType',
+        'activityId',
+        'activityTitle',
         'updatedAt'
       ];
       let requiredProfileFields = [
@@ -465,6 +471,18 @@ service cloud.firestore {
              (!('lastSeen' in data) || (
                data.lastSeen is timestamp &&
                data.lastSeen <= request.time
+             )) &&
+             (!('activityType' in data) || (
+               data.activityType is string &&
+               data.activityType in ['', 'movie', 'show', 'request']
+             )) &&
+             (!('activityId' in data) || (
+               data.activityId is string &&
+               data.activityId.size() <= 128
+             )) &&
+             (!('activityTitle' in data) || (
+               data.activityTitle is string &&
+               data.activityTitle.size() <= 200
              )) &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;

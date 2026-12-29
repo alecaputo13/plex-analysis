@@ -5728,6 +5728,10 @@ dialog.m3-native-dialog[open]::backdrop {
   outline: none;
 }
 
+.rail-presence-item.clickable {
+  cursor: pointer;
+}
+
 .rail-presence-avatar-wrap {
   position: relative;
   width: 26px;
@@ -5806,6 +5810,14 @@ dialog.m3-native-dialog[open]::backdrop {
 .rail-presence-status.online {
   color: #22c55e;
   font-weight: 600;
+}
+
+.rail-presence-hint {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.78;
+  line-height: 1.2;
 }
 
 @media (max-width: 820px) {

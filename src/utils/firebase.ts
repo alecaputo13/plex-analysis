@@ -253,12 +253,23 @@ export async function saveUserSettings(uid: string, settings: UserProfileSetting
   }
 }
 
+export type PresenceActivityType = '' | 'movie' | 'show' | 'request';
+
+export interface PresenceActivity {
+  type: PresenceActivityType;
+  id: string;
+  title: string;
+}
+
 export interface UserProfile {
   email: string;
   username: string;
   displayName: string;
   photoURL: string;
   lastSeen?: Date | null;
+  activityType?: PresenceActivityType;
+  activityId?: string;
+  activityTitle?: string;
 }
 
 export interface AppNotification {
@@ -352,12 +363,20 @@ export function subscribeToUserProfiles(
       for (const d of snap.docs) {
         const data = d.data();
         const email = String(data.email || d.id).toLowerCase();
+        const rawActType = String(data.activityType || '');
+        const activityType: PresenceActivityType =
+          rawActType === 'movie' || rawActType === 'show' || rawActType === 'request'
+            ? rawActType
+            : '';
         fromDb.set(email, {
           email,
           username: String(data.username || ''),
           displayName: String(data.displayName || email.split('@')[0]),
           photoURL: String(data.photoURL || ''),
           lastSeen: data.lastSeen instanceof Timestamp ? data.lastSeen.toDate() : null,
+          activityType,
+          activityId: String(data.activityId || ''),
+          activityTitle: String(data.activityTitle || ''),
         });
       }
       onData(buildMerged(fromDb));
@@ -393,17 +412,29 @@ export async function saveUserProfile(user: User, username: string): Promise<voi
   });
 }
 
-export async function touchUserPresence(user: User): Promise<void> {
+export async function touchUserPresence(
+  user: User,
+  activity?: PresenceActivity | null
+): Promise<void> {
   if (!user.email) return;
   const email = user.email.toLowerCase();
   const ref = doc(db, 'user_profiles', email);
   const displayName = (user.displayName || email.split('@')[0] || 'User').slice(0, 100);
   const photoURL = (user.photoURL || '').slice(0, 500);
+  const activityType: PresenceActivityType =
+    activity && (activity.type === 'movie' || activity.type === 'show' || activity.type === 'request')
+      ? activity.type
+      : '';
+  const activityId = activityType ? String(activity?.id || '').slice(0, 128) : '';
+  const activityTitle = activityType ? String(activity?.title || '').slice(0, 200) : '';
   try {
     await updateDoc(ref, {
       displayName,
       photoURL,
       lastSeen: serverTimestamp(),
+      activityType,
+      activityId,
+      activityTitle,
       updatedAt: serverTimestamp(),
     });
   } catch {
@@ -415,6 +446,9 @@ export async function touchUserPresence(user: User): Promise<void> {
         displayName,
         photoURL,
         lastSeen: serverTimestamp(),
+        activityType,
+        activityId,
+        activityTitle,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
