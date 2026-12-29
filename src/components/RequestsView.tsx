@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Archive,
   ArrowDown,
+  BarChart2,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -1737,10 +1738,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
           </div>
           <button
             type="button"
-            className="m3-tonal-btn"
-            style={{ height: 28, fontSize: 12, padding: '0 12px' }}
+            className="m3-text-btn"
+            style={{ height: 32, padding: '0 10px', fontSize: 12 }}
             onClick={() => onOpenShow(matchedShow, req.id)}
           >
+            <BarChart2 size={14} />
             Inspect Show in Plex Analytics
           </button>
         </div>
