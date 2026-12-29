@@ -28,6 +28,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  EpisodeRow,
   MediaRequest,
   MediaStreamRow,
   MovieRow,
@@ -63,7 +64,6 @@ import {
   getLanguageIso2,
   getLanguageLabel,
   LIBRARY_LANGUAGES,
-  normalizeDbLangToIso3,
 } from '../utils/languages';
 import { fetchMediaTracks, fetchShowAnalytics } from '../utils/dataClient';
 import { describeMovieIssues, describeShowIssues, isMovieWrongCollection, isMovieWrongTitle } from '../utils/diagnostics';
@@ -485,6 +485,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   // Loaded tracks/seasons for live library comparison on expanded request
   const [compareMovieTracks, setCompareMovieTracks] = useState<MediaStreamRow[]>([]);
   const [compareShowSeasons, setCompareShowSeasons] = useState<ShowSeasonAnalytics[]>([]);
+  const [compareShowEpisodes, setCompareShowEpisodes] = useState<EpisodeRow[]>([]);
   const [loadingCompare, setLoadingCompare] = useState(false);
 
   // Modal Form State
@@ -652,6 +653,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     if (!req || !req.tmdbId) {
       setCompareMovieTracks([]);
       setCompareShowSeasons([]);
+      setCompareShowEpisodes([]);
       return;
     }
     if (req.mediaType === 'movie') {
@@ -676,13 +678,17 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
       const matched = showsByTmdb.get(req.tmdbId);
       if (!matched) {
         setCompareShowSeasons([]);
+        setCompareShowEpisodes([]);
         return;
       }
       let active = true;
       setLoadingCompare(true);
       fetchShowAnalytics(matched.metadata_id)
         .then((res) => {
-          if (active) setCompareShowSeasons(res.seasons || []);
+          if (active) {
+            setCompareShowSeasons(res.seasons || []);
+            setCompareShowEpisodes(res.episodes || []);
+          }
         })
         .finally(() => {
           if (active) setLoadingCompare(false);
@@ -1705,7 +1711,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const showCodecLower = showCodec.toLowerCase();
     const isModernShowCodec =
       showCodecLower === 'hevc' || showCodecLower === 'h265' || showCodecLower === 'vp9' || showCodecLower === 'av1';
-    const showDiagnostics = describeShowIssues(matchedShow);
+    const showDiagnostics = describeShowIssues(
+      matchedShow,
+      loadingCompare ? undefined : compareShowEpisodes
+    );
     const hasShowUpgradeReason =
       isLowResShow ||
       !isModernShowCodec ||
@@ -1743,26 +1752,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                 Missing in Plex: {formatSeasonsCompact(missingSeasons)}
               </span>
             )}
-            {presentSeasons.map((sNum) => {
-              const sData = seasonMap.get(sNum)!;
-              const audioSet = new Set<string>();
-              for (const st of sData.streams) {
-                if (st.track_type === 'audio') {
-                  const iso = normalizeDbLangToIso3(st.language);
-                  if (iso) audioSet.add(iso);
-                }
-              }
-              const missingLangs = req.languages.filter((l) => !audioSet.has(l));
-              return (
-                <span
-                  key={sNum}
-                  className={`check-chip ${missingLangs.length > 0 ? 'bad' : 'warn'}`}
-                >
-                  S{sNum} in Plex ({sData.episodes} eps
-                  {missingLangs.length > 0 ? ` · missing ${missingLangs.join(', ')}` : ' · langs OK'})
-                </span>
-              );
-            })}
+            {presentSeasons.length > 0 && (
+              <span className="check-chip ok">
+                In Plex: {formatSeasonsCompact(presentSeasons)}
+              </span>
+            )}
             <span className={`badge-quality q-${(matchedShow.min_resolution || matchedShow.resolution).toLowerCase()}`}>
               {isLowResShow
                 ? `${matchedShow.min_resolution || matchedShow.resolution} · upgrade candidate`
