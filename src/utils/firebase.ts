@@ -258,6 +258,7 @@ export interface UserProfile {
   username: string;
   displayName: string;
   photoURL: string;
+  lastSeen?: Date | null;
 }
 
 export interface AppNotification {
@@ -335,6 +336,7 @@ export function subscribeToUserProfiles(
         username: '',
         displayName: email.split('@')[0],
         photoURL: '',
+        lastSeen: null,
       });
     }
     for (const [email, prof] of fromDb.entries()) {
@@ -355,6 +357,7 @@ export function subscribeToUserProfiles(
           username: String(data.username || ''),
           displayName: String(data.displayName || email.split('@')[0]),
           photoURL: String(data.photoURL || ''),
+          lastSeen: data.lastSeen instanceof Timestamp ? data.lastSeen.toDate() : null,
         });
       }
       onData(buildMerged(fromDb));
@@ -385,8 +388,38 @@ export async function saveUserProfile(user: User, username: string): Promise<voi
     username: cleanUsername,
     displayName: (user.displayName || email.split('@')[0] || 'User').slice(0, 100),
     photoURL: (user.photoURL || '').slice(0, 500),
+    lastSeen: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+}
+
+export async function touchUserPresence(user: User): Promise<void> {
+  if (!user.email) return;
+  const email = user.email.toLowerCase();
+  const ref = doc(db, 'user_profiles', email);
+  const displayName = (user.displayName || email.split('@')[0] || 'User').slice(0, 100);
+  const photoURL = (user.photoURL || '').slice(0, 500);
+  try {
+    await updateDoc(ref, {
+      displayName,
+      photoURL,
+      lastSeen: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    await setDoc(
+      ref,
+      {
+        email,
+        username: '',
+        displayName,
+        photoURL,
+        lastSeen: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    ).catch(() => {});
+  }
 }
 
 export function subscribeToNotifications(

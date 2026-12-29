@@ -68,6 +68,7 @@ import {
   subscribeToAllRequests,
   subscribeToNotifications,
   subscribeToUserProfiles,
+  touchUserPresence,
   UserProfile,
 } from './utils/firebase';
 import { buildPlexUrl, formatDurationCompact, formatDurationHours } from './utils/plex';
@@ -268,6 +269,7 @@ export default function App() {
   const [returnToRequestId, setReturnToRequestId] = useState<string | null>(null);
   const [returnToPage, setReturnToPage] = useState<PageType | null>(null);
   const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
+  const [presenceNow, setPresenceNow] = useState(() => Date.now());
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [profileSyncedUid, setProfileSyncedUid] = useState<string | null>(null);
 
@@ -337,6 +339,30 @@ export default function App() {
     return () => {
       unsubProfiles();
       unsubNotifs();
+    };
+  }, [user, canWriteNotes]);
+
+  // Presence heartbeat for logged-in allowlisted members (every 2.5 min while visible + on focus/visibility change)
+  useEffect(() => {
+    if (!user || !canWriteNotes) return;
+    touchUserPresence(user);
+    const heartbeatId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        touchUserPresence(user);
+      }
+    }, 150_000);
+    const clockId = window.setInterval(() => {
+      setPresenceNow(Date.now());
+    }, 60_000);
+    const onVisChange = () => {
+      touchUserPresence(user);
+      setPresenceNow(Date.now());
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      window.clearInterval(heartbeatId);
+      window.clearInterval(clockId);
+      document.removeEventListener('visibilitychange', onVisChange);
     };
   }, [user, canWriteNotes]);
 
@@ -1597,6 +1623,53 @@ export default function App() {
             </button>
           )}
         </nav>
+
+        {!isMobile && user && canWriteNotes && allProfiles.length > 0 && (
+          <div className="rail-presence-stack" aria-label="Member online status">
+            {allProfiles.map((prof) => {
+              const name = prof.username || prof.displayName || prof.email.split('@')[0];
+              const isSelf = (user.email || '').toLowerCase() === prof.email.toLowerCase();
+              const lastSeenMs = prof.lastSeen ? prof.lastSeen.getTime() : 0;
+              const isOnline = isSelf || (lastSeenMs > 0 && presenceNow - lastSeenMs <= 240_000);
+              const lastSeenLabel = isOnline
+                ? 'Online now'
+                : prof.lastSeen
+                  ? `Last online ${prof.lastSeen.toLocaleString('en-GB', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`
+                  : 'Offline';
+              return (
+                <div key={prof.email} className="rail-presence-item" tabIndex={0}>
+                  <div className="rail-presence-avatar-wrap">
+                    {prof.photoURL ? (
+                      <img
+                        src={prof.photoURL}
+                        alt={name}
+                        width={26}
+                        height={26}
+                        referrerPolicy="no-referrer"
+                        className="rail-presence-avatar"
+                      />
+                    ) : (
+                      <span className="note-avatar-fallback rail-presence-avatar" style={{ fontSize: 11 }}>
+                        {(name[0] || 'U').toUpperCase()}
+                      </span>
+                    )}
+                    <span className={`rail-presence-dot ${isOnline ? 'online' : 'offline'}`} />
+                  </div>
+                  <div className="rail-presence-tooltip" role="tooltip">
+                    <span className="rail-presence-name">{name}</span>
+                    <span className={`rail-presence-status ${isOnline ? 'online' : ''}`}>{lastSeenLabel}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <button
           type="button"

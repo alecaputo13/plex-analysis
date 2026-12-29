@@ -76,12 +76,13 @@ rules_version = '2';
 // Access: Readable by verified allowlisted users (small member directory for @mentions).
 //         Create/update restricted to verified allowlisted owner (email == auth token email).
 //         Delete denied.
-// Fields (all required, no extraneous fields allowed):
-//   - email:       string    (<= 320 chars, lowercase == auth token email)
-//   - username:    string    ('' or 2..24 chars matching ^[A-Za-z0-9._-]+$)
-//   - displayName: string    (<= 100 chars)
-//   - photoURL:    string    (0..500 chars, empty string or valid http/https URL)
-//   - updatedAt:   timestamp (== request.time on create and update)
+// Fields (no extraneous fields allowed):
+//   - email:       string    (required, <= 320 chars, lowercase == auth token email)
+//   - username:    string    (required, '' or 2..24 chars matching ^[A-Za-z0-9._-]+$)
+//   - displayName: string    (required, <= 100 chars)
+//   - photoURL:    string    (required, 0..500 chars, empty string or valid http/https URL)
+//   - lastSeen:    timestamp (optional, <= request.time; online presence heartbeat)
+//   - updatedAt:   timestamp (required, == request.time on create and update)
 //
 // Collection: notifications
 // Document ID: {notifId} (auto-generated)
@@ -430,15 +431,23 @@ service cloud.firestore {
     }
 
     function isValidUserProfile(data) {
-      let profileFields = [
+      let allowedProfileFields = [
+        'email',
+        'username',
+        'displayName',
+        'photoURL',
+        'lastSeen',
+        'updatedAt'
+      ];
+      let requiredProfileFields = [
         'email',
         'username',
         'displayName',
         'photoURL',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(profileFields) &&
-             hasRequiredFields(profileFields) &&
+      return hasOnlyAllowedFields(allowedProfileFields) &&
+             hasRequiredFields(requiredProfileFields) &&
              data.email is string &&
              data.email.size() <= 320 &&
              data.email.lower() == request.auth.token.email.lower() &&
@@ -453,6 +462,10 @@ service cloud.firestore {
              data.photoURL is string &&
              data.photoURL.size() <= 500 &&
              (data.photoURL == '' || isValidUrl(data.photoURL)) &&
+             (!('lastSeen' in data) || (
+               data.lastSeen is timestamp &&
+               data.lastSeen <= request.time
+             )) &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
     }
