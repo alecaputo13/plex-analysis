@@ -882,6 +882,7 @@ body,
   width: 100%;
   max-width: 500px;
   min-width: 0;
+  overflow: hidden;
   justify-self: center;
   height: 44px;
   border-radius: var(--md-shape-full);
@@ -901,6 +902,10 @@ body,
 
 .m3-search-bar input {
   flex: 1;
+  min-width: 0;
+  width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: transparent;
   border: none;
   outline: none;
@@ -6059,6 +6064,31 @@ dialog.m3-native-dialog[open]::backdrop {
   color: var(--md-sys-color-on-surface-variant);
   opacity: 0.78;
   line-height: 1.2;
+}
+
+.h265-savings-label {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 1380px) {
+  .h265-savings-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .h265-title-prefix {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .h265-title-suffix {
+    display: none;
+  }
 }
 
 @media (max-width: 820px) {

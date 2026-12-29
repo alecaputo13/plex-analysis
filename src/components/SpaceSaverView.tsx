@@ -272,7 +272,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
   return (
     <>
       <header className="m3-top-bar">
-        <h1 className="m3-page-title">H264 → H265 Space Saver</h1>
+        <h1 className="m3-page-title">
+          <span className="h265-title-prefix">H264 → </span>H265<span className="h265-title-suffix"> Space Saver</span>
+        </h1>
 
         <div className="m3-search-bar">
           <Search size={18} style={{ color: 'var(--md-sys-color-on-surface-variant)', flexShrink: 0 }} />
@@ -289,9 +291,9 @@ export const SpaceSaverView: React.FC<SpaceSaverViewProps> = ({
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)', fontWeight: 600 }}>Est. H265 savings:</span>
-          <div className="m3-segmented">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+          <span className="h265-savings-label">Est. H265 savings:</span>
+          <div className="m3-segmented" title="Estimated H265 space savings">
             {([0.35, 0.45, 0.55] as SavingsRate[]).map((r) => (
               <button
                 key={r}
