@@ -2107,12 +2107,16 @@ export default function App() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifySelf: 'end' }}>
                 <div
-                  className="m3-meta-badge"
-                  title={`DB synced: ${formatIsoDateTime(meta?.dbModifiedAt)}`}
+                  className={`m3-meta-badge${!isMobile && mainWidth < 1100 ? ' icon-only' : ''}`}
+                  title={`Last Plex scan: ${formatIsoDateTime(latestScanIso)} · DB synced: ${formatIsoDateTime(meta?.dbModifiedAt)}`}
                 >
-                  <Clock size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
-                  <span>Last Plex scan at</span>
-                  <strong>{formatIsoDateTime(latestScanIso)}</strong>
+                  <Clock size={!isMobile && mainWidth < 1100 ? 16 : 15} style={{ color: 'var(--md-sys-color-primary)', flexShrink: 0 }} />
+                  {(isMobile || mainWidth >= 1100) && (
+                    <>
+                      <span>Last Plex scan at</span>
+                      <strong>{formatIsoDateTime(latestScanIso)}</strong>
+                    </>
+                  )}
                 </div>
                 {user && canWriteNotes && (
                   <NotificationBell
