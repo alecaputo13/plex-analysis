@@ -2936,7 +2936,7 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   gap: 10px;
   flex-wrap: wrap;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--md-shape-sm);
   background: var(--md-sys-color-surface-container);
   border: 1px solid var(--md-sys-color-outline-variant);
 }
@@ -2960,6 +2960,10 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.req-compare-card .diagnostic-box {
+  border-radius: var(--md-shape-sm);
 }
 
 .req-compare-card .badge-quality,
