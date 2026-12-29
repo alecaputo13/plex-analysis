@@ -2496,7 +2496,7 @@ dialog.m3-native-dialog::backdrop {
 .platform-badge.netflix,
 .platform-btn.netflix,
 .platform-option.netflix.active {
-  background: linear-gradient(135deg, #e50914 0%, #b81d24 100%);
+  background: linear-gradient(135deg, #e60813 0%, #b20710 100%);
   color: #ffffff;
   border-color: transparent;
 }
@@ -2504,7 +2504,7 @@ dialog.m3-native-dialog::backdrop {
 .platform-badge.prime,
 .platform-btn.prime,
 .platform-option.prime.active {
-  background: linear-gradient(135deg, #00a8e1 0%, #0073a8 100%);
+  background: linear-gradient(135deg, #1a88ff 0%, #0578ff 55%, #005ce6 100%);
   color: #ffffff;
   border-color: transparent;
 }
@@ -2512,7 +2512,7 @@ dialog.m3-native-dialog::backdrop {
 .platform-badge.apple,
 .platform-btn.apple,
 .platform-option.apple.active {
-  background: linear-gradient(135deg, #334155 0%, #0f172a 100%);
+  background: linear-gradient(180deg, #2f2f2f 0%, #161616 100%);
   color: #f8fafc;
   border-color: rgba(255, 255, 255, 0.16);
 }
@@ -2520,7 +2520,7 @@ dialog.m3-native-dialog::backdrop {
 .platform-badge.disney,
 .platform-btn.disney,
 .platform-option.disney.active {
-  background: linear-gradient(135deg, #2563eb 0%, #113ccf 100%);
+  background: linear-gradient(215deg, #032538 0%, #09586b 55%, #2ec4d4 100%);
   color: #ffffff;
   border-color: transparent;
 }
@@ -2528,16 +2528,16 @@ dialog.m3-native-dialog::backdrop {
 .platform-badge.nowtv,
 .platform-btn.nowtv,
 .platform-option.nowtv.active {
-  background: linear-gradient(135deg, #00d6a1 0%, #009e77 100%);
-  color: #022c22;
+  background: linear-gradient(135deg, #0d7a82 0%, #08545b 55%, #062f33 100%);
+  color: #ffffff;
   border-color: transparent;
 }
 
 .platform-badge.raiplay,
 .platform-btn.raiplay,
 .platform-option.raiplay.active {
-  background: linear-gradient(135deg, #4f46e5 0%, #1e1b4b 100%);
-  color: #ffffff;
+  background: linear-gradient(215deg, #00e0d9 0%, #02aef0 52%, #0c6cff 100%);
+  color: #05061e;
   border-color: transparent;
 }
 

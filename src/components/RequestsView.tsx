@@ -302,12 +302,12 @@ function statusLabel(st: RequestStatus): string {
 }
 
 const PLATFORM_FILTER_OPTIONS: { value: Exclude<StreamingPlatform, 'none'>; label: string; dotColor: string }[] = [
-  { value: 'netflix', label: 'Netflix', dotColor: '#e50914' },
-  { value: 'prime', label: 'Prime', dotColor: '#00a8e1' },
-  { value: 'apple', label: 'Apple TV', dotColor: '#64748b' },
-  { value: 'disney', label: 'Disney+', dotColor: '#2563eb' },
-  { value: 'nowtv', label: 'NOW TV', dotColor: '#00c896' },
-  { value: 'raiplay', label: 'RaiPlay', dotColor: '#4f46e5' },
+  { value: 'netflix', label: 'Netflix', dotColor: 'linear-gradient(135deg, #e60813, #b20710)' },
+  { value: 'prime', label: 'Prime', dotColor: '#0578ff' },
+  { value: 'apple', label: 'Apple TV', dotColor: 'linear-gradient(180deg, #3f3f3f, #161616)' },
+  { value: 'disney', label: 'Disney+', dotColor: 'linear-gradient(215deg, #032538, #2ec4d4)' },
+  { value: 'nowtv', label: 'NOW TV', dotColor: 'linear-gradient(135deg, #0d7a82, #062f33)' },
+  { value: 'raiplay', label: 'RaiPlay', dotColor: 'linear-gradient(215deg, #00e0d9, #0c6cff)' },
 ];
 
 const PRIORITY_FILTER_OPTIONS: { value: RequestPriority; label: string }[] = [
