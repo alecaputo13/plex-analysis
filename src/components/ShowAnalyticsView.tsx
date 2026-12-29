@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, Check, ChevronRight, ExternalLink, Eye, EyeOff, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, ChevronRight, ExternalLink, EyeOff, Gauge, HardDrive, Layers, ListVideo } from 'lucide-react';
 import { EpisodeRow, MediaStreamRow, ShowSeasonAnalytics, TvShowRow } from '../types';
 import { buildPlexUrl } from '../utils/plex';
 import { formatCodec } from '../utils/codec';
@@ -349,21 +349,79 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={hideEpisodeNames}
-            className={`m3-chip ${hideEpisodeNames ? 'selected' : ''}`}
-            style={{ height: 34 }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              cursor: 'pointer',
+              userSelect: 'none',
+            }}
             title="Hide episode titles to avoid spoilers (synced with Settings)"
             onClick={() => onHideEpisodeNamesChange(!hideEpisodeNames)}
           >
-            <span className="m3-chip-icon" aria-hidden="true">
-              {hideEpisodeNames ? <EyeOff size={14} /> : <Eye size={14} />}
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: 'var(--md-sys-color-on-surface-variant)',
+              }}
+            >
+              <EyeOff size={14} style={{ color: hideEpisodeNames ? 'var(--md-sys-color-primary)' : 'currentColor' }} />
+              <span>Hide Episode Names</span>
             </span>
-            <span>Hide Episode Names</span>
-          </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hideEpisodeNames}
+              aria-label="Hide Episode Names"
+              onClick={(e) => {
+                e.stopPropagation();
+                onHideEpisodeNamesChange(!hideEpisodeNames);
+              }}
+              style={{
+                width: 44,
+                height: 26,
+                borderRadius: 999,
+                border: hideEpisodeNames
+                  ? '2px solid var(--md-sys-color-primary)'
+                  : '2px solid var(--md-sys-color-outline)',
+                background: hideEpisodeNames
+                  ? 'var(--md-sys-color-primary)'
+                  : 'var(--md-sys-color-surface-container-highest)',
+                padding: 2,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: hideEpisodeNames ? 'flex-end' : 'flex-start',
+                transition: 'background 0.18s ease, border-color 0.18s ease',
+                flexShrink: 0,
+              }}
+            >
+              <span
+                style={{
+                  width: hideEpisodeNames ? 18 : 12,
+                  height: hideEpisodeNames ? 18 : 12,
+                  borderRadius: '50%',
+                  background: hideEpisodeNames
+                    ? 'var(--md-sys-color-on-primary)'
+                    : 'var(--md-sys-color-outline)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--md-sys-color-primary)',
+                  margin: hideEpisodeNames ? 0 : '0 2px',
+                  transition: 'all 0.18s ease',
+                }}
+              >
+                {hideEpisodeNames && <Check size={11} strokeWidth={3} />}
+              </span>
+            </button>
+          </div>
           {show.tmdb_id && (
             <a
               href={`https://www.themoviedb.org/tv/${show.tmdb_id}`}
