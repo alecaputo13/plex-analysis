@@ -853,6 +853,7 @@ body,
   display: grid;
   grid-template-columns: 1fr minmax(260px, 500px) 1fr;
   align-items: center;
+  min-height: 44px;
   gap: 16px;
   flex-shrink: 0;
 }
