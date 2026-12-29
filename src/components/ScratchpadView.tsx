@@ -23,6 +23,7 @@ import {
   saveUserScratchpad,
   ScratchpadImageRecord,
 } from '../utils/firebase';
+import { useIsMobile } from '../utils/useIsMobile';
 
 interface ScratchpadViewProps {
   user: AuthUser;
@@ -134,6 +135,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
 }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const isMobile = useIsMobile();
+  const readOnly = isMobile;
 
   const [items, setItems] = useState<ScratchpadItem[]>([]);
   const [images, setImages] = useState<Record<string, ScratchpadImageRecord>>({});
@@ -809,8 +812,16 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomAt]);
 
+  // Auto-fit all notes into view once after loading on mobile read-only
+  useEffect(() => {
+    if (!readOnly || loading) return;
+    const raf = window.requestAnimationFrame(() => fitAllItems());
+    return () => window.cancelAnimationFrame(raf);
+  }, [readOnly, loading, fitAllItems]);
+
   // Global keyboard shortcuts & paste handler
   useEffect(() => {
+    if (readOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -957,6 +968,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     finishEditing,
     getViewportCenterWorld,
     insertImageBlob,
+    readOnly,
     redo,
     undo,
   ]);
@@ -1078,7 +1090,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   }, [clientToWorld, createTextAt, finishEditing]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) {
+    if (readOnly || e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) {
       e.preventDefault();
       interactionRef.current = {
         kind: 'pan',
@@ -1107,7 +1119,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   };
 
   const handleItemPointerDown = (e: React.PointerEvent, item: ScratchpadItem) => {
-    if (e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) return;
+    if (readOnly || e.button === 2 || e.button === 1 || tool === 'pan' || spacePressed) return;
     if (e.button !== 0) return;
     e.stopPropagation();
 
@@ -1174,6 +1186,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (readOnly) return;
     const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
     if (files.length === 0) return;
     const base = clientToWorld(e.clientX, e.clientY);
@@ -1243,122 +1256,141 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
       <div className="wb-shell">
         {/* Floating Top Toolbar */}
         <div className="wb-toolbar">
-          <div className="wb-tool-group">
-            <button
-              type="button"
-              className={`wb-tool-btn ${tool === 'select' && !spacePressed ? 'active' : ''}`}
-              title="Select & Click to Type (V)"
-              onClick={() => setTool('select')}
-            >
-              <MousePointer2 size={15} />
-            </button>
-            <button
-              type="button"
-              className={`wb-tool-btn ${tool === 'pan' || spacePressed ? 'active' : ''}`}
-              title="Pan Canvas (Right-click + drag or Space + drag)"
-              onClick={() => setTool('pan')}
-            >
-              <Hand size={15} />
-            </button>
-          </div>
-
-          <span className="wb-tool-sep" />
-
-          <div className="wb-tool-group">
-            <button
-              type="button"
-              className="wb-tool-btn"
-              title="Undo (Ctrl+Z)"
-              disabled={past.length === 0}
-              onClick={undo}
-            >
-              <Undo2 size={15} />
-            </button>
-            <button
-              type="button"
-              className="wb-tool-btn"
-              title="Redo (Ctrl+Y)"
-              disabled={future.length === 0}
-              onClick={redo}
-            >
-              <Redo2 size={15} />
-            </button>
-          </div>
-
-          <span className="wb-tool-sep" />
-
-          <div className="wb-tool-group">
-            <button
-              type="button"
-              className="wb-tool-btn"
-              title="Center & fit all notes"
-              onClick={fitAllItems}
-            >
-              <LocateFixed size={15} />
-            </button>
-          </div>
-
-          {selectedIds.size > 0 && (
-            <>
+          {readOnly ? (
+            <div className="wb-tool-group" style={{ gap: 6, padding: '0 4px' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--md-sys-color-on-surface-variant)' }}>
+                Read-only
+              </span>
               <span className="wb-tool-sep" />
+              <button
+                type="button"
+                className="wb-tool-btn"
+                title="Center & fit all notes"
+                onClick={fitAllItems}
+              >
+                <LocateFixed size={15} />
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="wb-tool-group">
+                <button
+                  type="button"
+                  className={`wb-tool-btn ${tool === 'select' && !spacePressed ? 'active' : ''}`}
+                  title="Select & Click to Type (V)"
+                  onClick={() => setTool('select')}
+                >
+                  <MousePointer2 size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={`wb-tool-btn ${tool === 'pan' || spacePressed ? 'active' : ''}`}
+                  title="Pan Canvas (Right-click + drag or Space + drag)"
+                  onClick={() => setTool('pan')}
+                >
+                  <Hand size={15} />
+                </button>
+              </div>
+
+              <span className="wb-tool-sep" />
+
               <div className="wb-tool-group">
                 <button
                   type="button"
                   className="wb-tool-btn"
-                  title="Bring to Front"
-                  onClick={bringToFront}
+                  title="Undo (Ctrl+Z)"
+                  disabled={past.length === 0}
+                  onClick={undo}
                 >
-                  <ArrowUpToLine size={15} />
+                  <Undo2 size={15} />
                 </button>
                 <button
                   type="button"
                   className="wb-tool-btn"
-                  title="Send to Back"
-                  onClick={sendToBack}
+                  title="Redo (Ctrl+Y)"
+                  disabled={future.length === 0}
+                  onClick={redo}
                 >
-                  <ArrowDownToLine size={15} />
+                  <Redo2 size={15} />
                 </button>
+              </div>
+
+              <span className="wb-tool-sep" />
+
+              <div className="wb-tool-group">
                 <button
                   type="button"
-                  className="wb-tool-btn danger"
-                  title="Delete Selected (Del)"
-                  onClick={deleteSelected}
+                  className="wb-tool-btn"
+                  title="Center & fit all notes"
+                  onClick={fitAllItems}
                 >
-                  <Trash2 size={15} />
+                  <LocateFixed size={15} />
                 </button>
               </div>
-            </>
-          )}
 
-          {selectedItems.length > 0 && (
-            <>
-              <span className="wb-tool-sep" />
-              <div className="wb-tool-group" title="Note color">
-                {COLORS.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`wb-color-btn ${activeColor === c.id ? 'active' : ''}`}
-                    title={c.label}
-                    onClick={() => updateSelectedTextStyle({ color: c.id })}
-                  >
-                    <span className="wb-color-dot" style={{ background: c.dot }} />
-                  </button>
-                ))}
-              </div>
-              <span className="wb-tool-sep" />
-              <div className="wb-tool-group" title="Font size">
-                {FONT_SIZES.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    className={`wb-size-btn ${activeFontSize === sz ? 'active' : ''}`}
-                    onClick={() => updateSelectedTextStyle({ fontSize: sz })}
-                  >
-                    {sz === 13 ? 'S' : sz === 16 ? 'M' : sz === 20 ? 'L' : 'XL'}
-                  </button>
-                ))}
-              </div>
+              {selectedIds.size > 0 && (
+                <>
+                  <span className="wb-tool-sep" />
+                  <div className="wb-tool-group">
+                    <button
+                      type="button"
+                      className="wb-tool-btn"
+                      title="Bring to Front"
+                      onClick={bringToFront}
+                    >
+                      <ArrowUpToLine size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="wb-tool-btn"
+                      title="Send to Back"
+                      onClick={sendToBack}
+                    >
+                      <ArrowDownToLine size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="wb-tool-btn danger"
+                      title="Delete Selected (Del)"
+                      onClick={deleteSelected}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {selectedItems.length > 0 && (
+                <>
+                  <span className="wb-tool-sep" />
+                  <div className="wb-tool-group" title="Note color">
+                    {COLORS.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className={`wb-color-btn ${activeColor === c.id ? 'active' : ''}`}
+                        title={c.label}
+                        onClick={() => updateSelectedTextStyle({ color: c.id })}
+                      >
+                        <span className="wb-color-dot" style={{ background: c.dot }} />
+                      </button>
+                    ))}
+                  </div>
+                  <span className="wb-tool-sep" />
+                  <div className="wb-tool-group" title="Font size">
+                    {FONT_SIZES.map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        className={`wb-size-btn ${activeFontSize === sz ? 'active' : ''}`}
+                        onClick={() => updateSelectedTextStyle({ fontSize: sz })}
+                      >
+                        {sz === 13 ? 'S' : sz === 16 ? 'M' : sz === 20 ? 'L' : 'XL'}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>
@@ -1366,7 +1398,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
         {/* Interactive Infinite Canvas */}
         <div
           ref={canvasRef}
-          className={`wb-canvas ${tool === 'pan' || spacePressed ? 'panning' : ''}`}
+          className={`wb-canvas ${readOnly || tool === 'pan' || spacePressed ? 'panning' : ''}`}
           style={{
             backgroundSize: `${gridSize}px ${gridSize}px`,
             backgroundPosition: `${pan.x}px ${pan.y}px`,
@@ -1383,7 +1415,11 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
             </div>
           ) : items.length === 0 ? (
             <div className="wb-empty-hint">
-              <span>Click anywhere to start typing, or press Ctrl+V to paste text or an image.</span>
+              <span>
+                {readOnly
+                  ? 'No notes on your whiteboard yet. Add notes from desktop.'
+                  : 'Click anywhere to start typing, or press Ctrl+V to paste text or an image.'}
+              </span>
             </div>
           ) : null}
 
@@ -1414,6 +1450,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                     }}
                     onPointerDown={(e) => handleItemPointerDown(e, item)}
                     onDoubleClick={(e) => {
+                      if (readOnly) return;
                       e.stopPropagation();
                       setSelectedIds(new Set([item.id]));
                       setEditingId(item.id);
@@ -1430,6 +1467,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                       <div
                         className="wb-img-body"
                         onDoubleClick={(e) => {
+                          if (readOnly) return;
                           e.stopPropagation();
                           setSelectedIds(new Set([item.id]));
                           setEditingId(item.id);
@@ -1507,6 +1545,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
                   }}
                   onPointerDown={(e) => handleItemPointerDown(e, item)}
                   onDoubleClick={(e) => {
+                    if (readOnly) return;
                     e.stopPropagation();
                     setSelectedIds(new Set([item.id]));
                     setEditingId(item.id);
