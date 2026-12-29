@@ -5715,9 +5715,7 @@ dialog.m3-native-dialog[open]::backdrop {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 6px 0 8px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+  padding: 4px 0;
   width: 44px;
 }
 
@@ -5745,7 +5743,11 @@ dialog.m3-native-dialog[open]::backdrop {
   object-fit: cover;
   display: block;
   border: 1.5px solid var(--md-sys-color-outline-variant);
-  transition: transform 140ms ease, border-color 140ms ease;
+  transition: transform 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.rail-presence-avatar.offline {
+  opacity: 0.38;
 }
 
 .rail-presence-item:hover .rail-presence-avatar,
@@ -5754,22 +5756,9 @@ dialog.m3-native-dialog[open]::backdrop {
   border-color: var(--md-sys-color-primary);
 }
 
-.rail-presence-dot {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--md-sys-color-surface-container-low);
-}
-
-.rail-presence-dot.online {
-  background: #22c55e;
-}
-
-.rail-presence-dot.offline {
-  background: var(--md-sys-color-outline);
+.rail-presence-item:hover .rail-presence-avatar.offline,
+.rail-presence-item:focus-visible .rail-presence-avatar.offline {
+  opacity: 0.72;
 }
 
 .rail-presence-tooltip {

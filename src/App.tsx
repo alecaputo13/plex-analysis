@@ -1624,52 +1624,58 @@ export default function App() {
           )}
         </nav>
 
-        {!isMobile && user && canWriteNotes && allProfiles.length > 0 && (
-          <div className="rail-presence-stack" aria-label="Member online status">
-            {allProfiles.map((prof) => {
-              const name = prof.username || prof.displayName || prof.email.split('@')[0];
-              const isSelf = (user.email || '').toLowerCase() === prof.email.toLowerCase();
-              const lastSeenMs = prof.lastSeen ? prof.lastSeen.getTime() : 0;
-              const isOnline = isSelf || (lastSeenMs > 0 && presenceNow - lastSeenMs <= 240_000);
-              const lastSeenLabel = isOnline
-                ? 'Online now'
-                : prof.lastSeen
-                  ? `Last online ${prof.lastSeen.toLocaleString('en-GB', {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}`
-                  : 'Offline';
-              return (
-                <div key={prof.email} className="rail-presence-item" tabIndex={0}>
-                  <div className="rail-presence-avatar-wrap">
-                    {prof.photoURL ? (
-                      <img
-                        src={prof.photoURL}
-                        alt={name}
-                        width={26}
-                        height={26}
-                        referrerPolicy="no-referrer"
-                        className="rail-presence-avatar"
-                      />
-                    ) : (
-                      <span className="note-avatar-fallback rail-presence-avatar" style={{ fontSize: 11 }}>
-                        {(name[0] || 'U').toUpperCase()}
-                      </span>
-                    )}
-                    <span className={`rail-presence-dot ${isOnline ? 'online' : 'offline'}`} />
+        {!isMobile && user && canWriteNotes && (() => {
+          const selfEmail = (user.email || '').toLowerCase();
+          const otherProfiles = allProfiles.filter((prof) => prof.email.toLowerCase() !== selfEmail);
+          if (otherProfiles.length === 0) return null;
+          return (
+            <div className="rail-presence-stack" aria-label="Member online status">
+              {otherProfiles.map((prof) => {
+                const name = prof.username || prof.displayName || prof.email.split('@')[0];
+                const lastSeenMs = prof.lastSeen ? prof.lastSeen.getTime() : 0;
+                const isOnline = lastSeenMs > 0 && presenceNow - lastSeenMs <= 240_000;
+                const lastSeenLabel = isOnline
+                  ? 'Online now'
+                  : prof.lastSeen
+                    ? `Last online ${prof.lastSeen.toLocaleString('en-GB', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : 'Offline';
+                return (
+                  <div key={prof.email} className="rail-presence-item" tabIndex={0}>
+                    <div className="rail-presence-avatar-wrap">
+                      {prof.photoURL ? (
+                        <img
+                          src={prof.photoURL}
+                          alt={name}
+                          width={26}
+                          height={26}
+                          referrerPolicy="no-referrer"
+                          className={`rail-presence-avatar${isOnline ? '' : ' offline'}`}
+                        />
+                      ) : (
+                        <span
+                          className={`note-avatar-fallback rail-presence-avatar${isOnline ? '' : ' offline'}`}
+                          style={{ fontSize: 11 }}
+                        >
+                          {(name[0] || 'U').toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <div className="rail-presence-tooltip" role="tooltip">
+                      <span className="rail-presence-name">{name}</span>
+                      <span className={`rail-presence-status ${isOnline ? 'online' : ''}`}>{lastSeenLabel}</span>
+                    </div>
                   </div>
-                  <div className="rail-presence-tooltip" role="tooltip">
-                    <span className="rail-presence-name">{name}</span>
-                    <span className={`rail-presence-status ${isOnline ? 'online' : ''}`}>{lastSeenLabel}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          );
+        })()}
 
         <button
           type="button"
