@@ -356,53 +356,25 @@ interface RequestsViewProps {
   initialExpandedRequestId?: string | null;
 }
 
+const PLATFORM_LOGO_URLS: Partial<Record<StreamingPlatform, string>> = {
+  disney: 'https://store-images.s-microsoft.com/image/apps.55921.14495311847124170.7646206e-bd82-4cf0-8b8c-d06a67bc302c.f939755d-cf85-415a-80dc-b98e3ccacd22',
+  netflix: 'https://yt3.googleusercontent.com/3b73AYEMMfa3SX5KJMeygio9smTPvrPrpicuQZbfQ_2DN7dV_ApiRM4CdYjSprEy1YYvt_9b=s900-c-k-c0x00ffffff-no-rj',
+  prime: 'https://m.media-amazon.com/images/I/31W9hs7w0JL.png',
+};
+
+const PLEX_LOGO_URL = 'https://m.media-amazon.com/images/I/21hopceMfJL.png';
+const TMDB_LOGO_URL = 'https://play-lh.googleusercontent.com/HqnJHPBfX2FU_NLkb5gEBCNdO8lzx0ZTWM2QmwTQENkrcGAIVhzjbrzGzipfX8cEt6pHC1BTcVed3lGa_ApL';
+
 function renderPlatformLogo(platform: StreamingPlatform): React.ReactNode {
+  const logoUrl = PLATFORM_LOGO_URLS[platform];
+  if (logoUrl) {
+    return <img src={logoUrl} alt="" className="req-link-circle-img" referrerPolicy="no-referrer" />;
+  }
   switch (platform) {
-    case 'netflix':
-      return (
-        <svg width={15} height={15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M6.5 3h3.4l4.6 12.6V3h3v18h-3.4L9.5 8.4V21h-3V3z" />
-        </svg>
-      );
-    case 'prime':
-      return (
-        <svg width={17} height={17} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M4 13.5c4.5 3.6 11.2 3.8 15.8.6"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M17.2 12.6l3.3.7-.9 3.2"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <text x="12" y="10.5" textAnchor="middle" fill="currentColor" fontSize="8.5" fontWeight="800" fontFamily="system-ui, sans-serif">
-            P
-          </text>
-        </svg>
-      );
     case 'apple':
       return (
         <svg width={15} height={15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M16.36 12.76c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.72-1.35-.14-2.64.8-3.33.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.78.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.86-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.35-3.55zM14.18 6.32c.61-.74 1.02-1.77.91-2.8-.88.04-1.94.59-2.57 1.32-.56.65-1.05 1.7-.92 2.7.98.08 1.97-.49 2.58-1.22z" />
-        </svg>
-      );
-    case 'disney':
-      return (
-        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M4.5 11.5C6.5 6.8 11.8 5 16.5 7.2"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-          <text x="11.5" y="17.5" textAnchor="middle" fill="currentColor" fontSize="10.5" fontWeight="800" fontFamily="system-ui, sans-serif">
-            D+
-          </text>
         </svg>
       );
     case 'nowtv':
@@ -1893,7 +1865,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     const copyKey = downloadCommand ? `cmd:${req.id}` : req.id;
     const isCopied = copiedStreamReqId === copyKey;
 
-    const hasLinks = Boolean(req.platformUrl || streamId || req.tmdbUrl || (plexServerId && matchedPlexId));
+    const hasLinks = Boolean(req.platformUrl || req.tmdbUrl || (plexServerId && matchedPlexId));
     const comparisonCard = renderComparisonSection(req);
 
     return (
@@ -1933,34 +1905,64 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               })()}
             </div>
 
-            {user && canWrite && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <button
-                  type="button"
-                  className="m3-text-btn"
-                  style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-                  onClick={() => openDuplicateDialog(req)}
-                >
-                  <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M14,16h2V13h3V11H16V8H14v3H11v2h3v3ZM6,20.5q-2.72-0.95-4.36-3.29Q0,14.88 0,12T1.64,6.79T6,3.5V5.7Q4.15,6.57 3.08,8.27Q2,9.98 2,12q0,2.02 1.08,3.72T6,18.3v2.2Zm5.49-0.21q-1.64-0.71-2.85-1.93T6.71,15.51T6,12T6.71,8.49T8.64,5.64q1.21-1.21 2.85-1.93T15,3t3.51,0.71t2.85,1.93t1.93,2.85T24,12t-0.71,3.51t-1.93,2.85t-2.85,1.93Q16.88,21 15,21t-3.51-0.71ZM15,12Zm0,7q2.93,0 4.96-2.04Q22,14.93 22,12q0-2.93-2.04-4.96T15,5T10.04,7.04T8,12t2.04,4.96T15,19Z" />
-                  </svg>
-                  Duplicate
-                </button>
-                {isOwner && (
+            {(streamId || (user && canWrite)) && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                {streamId && (
+                  <button
+                    type="button"
+                    className="m3-text-btn copy-btn-stack"
+                    style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+                    title={downloadCommand ? `Copy Command: ${downloadCommand}` : `Copy ID: ${streamId}`}
+                    onClick={() => {
+                      navigator.clipboard?.writeText(downloadCommand ?? streamId).catch(() => {});
+                      setCopiedStreamReqId(copyKey);
+                      setTimeout(() => {
+                        setCopiedStreamReqId((cur) => (cur === copyKey ? null : cur));
+                      }, 2000);
+                    }}
+                  >
+                    <span className={`copy-btn-layer${isCopied ? ' hidden' : ''}`} aria-hidden={isCopied}>
+                      <svg width={15} height={15} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M20,10V6H16V4h4q0.83,0 1.41,0.59Q22,5.18 22,6v4H20ZM2,10V6Q2,5.18 2.59,4.59T4,4H8V6H4v4H2ZM4,20q-0.82,0-1.41-0.59T2,18V14H4v4H8v2H4Zm5.5-3.5v-9l7,4.5l-7,4.5ZM15,23.98v-2h8v2H15ZM19,21l-4-4l1.4-1.4L18,17.15V13h2v4.15l1.6-1.55L23,17l-4,4Z" />
+                      </svg>
+                      <span>{downloadCommand ? 'Copy Command' : 'Copy ID'}</span>
+                    </span>
+                    <span className={`copy-btn-layer${isCopied ? '' : ' hidden'}`} aria-hidden={!isCopied}>
+                      <Check size={14} />
+                      <span>{downloadCommand ? 'Copied' : 'ID Copied'}</span>
+                    </span>
+                  </button>
+                )}
+                {user && canWrite && (
                   <>
-                    <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
-                      <Pencil size={13} />
-                      Edit
-                    </button>
                     <button
                       type="button"
-                      className="m3-text-btn danger"
+                      className="m3-text-btn"
                       style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-                      onClick={() => setConfirmDeleteReq(req)}
+                      onClick={() => openDuplicateDialog(req)}
                     >
-                      <Trash2 size={13} />
-                      Delete
+                      <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M14,16h2V13h3V11H16V8H14v3H11v2h3v3ZM6,20.5q-2.72-0.95-4.36-3.29Q0,14.88 0,12T1.64,6.79T6,3.5V5.7Q4.15,6.57 3.08,8.27Q2,9.98 2,12q0,2.02 1.08,3.72T6,18.3v2.2Zm5.49-0.21q-1.64-0.71-2.85-1.93T6.71,15.51T6,12T6.71,8.49T8.64,5.64q1.21-1.21 2.85-1.93T15,3t3.51,0.71t2.85,1.93t1.93,2.85T24,12t-0.71,3.51t-1.93,2.85t-2.85,1.93Q16.88,21 15,21t-3.51-0.71ZM15,12Zm0,7q2.93,0 4.96-2.04Q22,14.93 22,12q0-2.93-2.04-4.96T15,5T10.04,7.04T8,12t2.04,4.96T15,19Z" />
+                      </svg>
+                      Duplicate
                     </button>
+                    {isOwner && (
+                      <>
+                        <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
+                          <Pencil size={13} />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="m3-text-btn danger"
+                          style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+                          onClick={() => setConfirmDeleteReq(req)}
+                        >
+                          <Trash2 size={13} />
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
               </div>
@@ -2000,7 +2002,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </div>
           )}
 
-          {/* Tier 2: Quick External Links & Download Command */}
+          {/* Tier 2: Quick External Links */}
           {hasLinks && (
             <div className="req-details-links">
               {req.platformUrl && (() => {
@@ -2008,12 +2010,13 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   req.platform !== 'none'
                     ? `Open on ${PLATFORM_LABELS[req.platform]}`
                     : `Open on ${extractDomainLabel(req.platformUrl)}`;
+                const hasLogoImg = Boolean(PLATFORM_LOGO_URLS[req.platform]);
                 return (
                   <a
                     href={req.platformUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`${req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'} req-link-circle`}
+                    className={`${req.platform !== 'none' ? `platform-btn ${req.platform}` : 'm3-tonal-btn'} req-link-circle${hasLogoImg ? ' has-logo-img' : ''}`}
                     title={openLabel}
                     aria-label={openLabel}
                   >
@@ -2027,13 +2030,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   href={req.tmdbUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="m3-tmdb-btn req-link-circle"
+                  className="m3-tmdb-btn req-link-circle has-logo-img"
                   title="Open in TMDB"
                   aria-label="Open in TMDB"
                 >
-                  <span style={{ fontSize: 8.5, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>
-                    TMDB
-                  </span>
+                  <img src={TMDB_LOGO_URL} alt="" className="req-link-circle-img" referrerPolicy="no-referrer" />
                 </a>
               )}
 
@@ -2042,38 +2043,12 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                   href={buildPlexUrl(matchedPlexId, req.title, plexServerId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="m3-plex-btn req-link-circle"
+                  className="m3-plex-btn req-link-circle has-logo-img"
                   title="Open in Plex"
                   aria-label="Open in Plex"
                 >
-                  <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M7.5 3h4.6l6.4 9-6.4 9H7.5l6.4-9-6.4-9z" />
-                  </svg>
+                  <img src={PLEX_LOGO_URL} alt="" className="req-link-circle-img" referrerPolicy="no-referrer" />
                 </a>
-              )}
-
-              {streamId && (
-                <button
-                  type="button"
-                  className={`platform-btn ${req.platform} copy-btn-stack`}
-                  title={downloadCommand ? `Copy Command: ${downloadCommand}` : `Copy ID: ${streamId}`}
-                  onClick={() => {
-                    navigator.clipboard?.writeText(downloadCommand ?? streamId).catch(() => {});
-                    setCopiedStreamReqId(copyKey);
-                    setTimeout(() => {
-                      setCopiedStreamReqId((cur) => (cur === copyKey ? null : cur));
-                    }, 2000);
-                  }}
-                >
-                  <span className={`copy-btn-layer${isCopied ? ' hidden' : ''}`} aria-hidden={isCopied}>
-                    <Copy size={14} />
-                    <span>{downloadCommand ? 'Copy Command' : 'Copy ID'}</span>
-                  </span>
-                  <span className={`copy-btn-layer${isCopied ? '' : ' hidden'}`} aria-hidden={!isCopied}>
-                    <Check size={14} />
-                    <span>{downloadCommand ? 'Copied' : 'ID Copied'}</span>
-                  </span>
-                </button>
               )}
             </div>
           )}

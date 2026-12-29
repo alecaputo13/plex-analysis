@@ -2995,6 +2995,27 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.req-link-circle.has-logo-img {
+  background: transparent !important;
+  border: 1px solid var(--md-sys-color-outline-variant) !important;
+  transition: transform 140ms ease, filter 140ms ease, border-color 140ms ease;
+}
+
+.req-link-circle.has-logo-img:hover {
+  transform: scale(1.06);
+  filter: brightness(1.06);
+  border-color: var(--md-sys-color-primary) !important;
+}
+
+.req-link-circle-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 50%;
 }
 
 .req-expanded-row .notes-section {
