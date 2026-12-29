@@ -103,6 +103,27 @@ async function compressImageFile(
   }
 }
 
+async function dataUrlToPngBlob(dataUrl: string): Promise<Blob> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = reject;
+    el.src = dataUrl;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth || 1;
+  canvas.height = img.naturalHeight || 1;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D unavailable');
+  ctx.drawImage(img, 0, 0);
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('Failed to encode PNG'));
+    }, 'image/png');
+  });
+}
+
 export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   user,
   movies,
@@ -153,6 +174,8 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   // Refs for live event handlers without stale closures
   const itemsRef = useRef<ScratchpadItem[]>(items);
   itemsRef.current = items;
+  const imagesRef = useRef<Record<string, ScratchpadImageRecord>>(images);
+  imagesRef.current = images;
   const selectedIdsRef = useRef<Set<string>>(selectedIds);
   selectedIdsRef.current = selectedIds;
   const editingIdRef = useRef<string | null>(editingId);
@@ -627,6 +650,42 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     setEditingId(null);
   }, [commitItems, getMaxZ]);
 
+  const copySelected = useCallback(async () => {
+    const sel = selectedIdsRef.current;
+    if (sel.size === 0) return;
+    const chosen = itemsRef.current.filter((it) => sel.has(it.id));
+    if (chosen.length === 0) return;
+
+    // If the selected note has an image, copy the image (not the text)
+    const imgItem = chosen.find((it) => it.imageId && imagesRef.current[it.imageId]);
+    if (imgItem && imgItem.imageId) {
+      const rec = imagesRef.current[imgItem.imageId];
+      try {
+        const pngBlob = await dataUrlToPngBlob(rec.dataUrl);
+        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          return;
+        }
+      } catch {
+        flashNotice('Could not copy image to clipboard');
+      }
+      return;
+    }
+
+    // Otherwise copy the selected text note(s)
+    const text = chosen
+      .map((it) => it.text || '')
+      .filter((t) => t.trim().length > 0)
+      .join('\n\n');
+    if (text && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        flashNotice('Could not copy text to clipboard');
+      }
+    }
+  }, [flashNotice]);
+
   const undo = useCallback(() => {
     setPast((prev) => {
       if (prev.length === 0) return prev;
@@ -793,6 +852,13 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
         setSelectedIds(new Set(itemsRef.current.map((it) => it.id)));
         return;
       }
+      if (mod && e.key.toLowerCase() === 'c') {
+        if (selectedIdsRef.current.size > 0) {
+          e.preventDefault();
+          copySelected();
+        }
+        return;
+      }
       if (mod && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         duplicateSelected();
@@ -883,8 +949,10 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
     };
   }, [
     commitItems,
+    copySelected,
     createTextAt,
     deleteSelected,
+    detectTagQuery,
     duplicateSelected,
     finishEditing,
     getViewportCenterWorld,
