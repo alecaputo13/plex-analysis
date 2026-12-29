@@ -2915,7 +2915,8 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   }
 }
 
-.req-details-card {
+.req-details-card,
+.req-compare-card {
   padding: 12px 14px;
   border-radius: var(--md-shape-md);
   background: var(--md-sys-color-surface-container-low);
@@ -2925,12 +2926,22 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   gap: 10px;
 }
 
-.req-details-header {
+.req-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  min-height: 32px;
+}
+
+.req-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
 }
 
 .req-details-strip {
@@ -2939,7 +2950,7 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: var(--md-shape-sm);
   background: var(--md-sys-color-surface-container);
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -2954,19 +2965,27 @@ tr.expanded .req-copy-title-btn:not(.copied) .req-copy-icon-copy,
 
 .req-expanded-row .notes-section {
   margin-top: 0;
+  border-radius: var(--md-shape-md);
+  padding: 12px 14px;
+  gap: 10px;
 }
 
-.req-compare-card {
-  padding: 12px 14px;
-  border-radius: var(--md-shape-md);
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.req-expanded-row .notes-header {
+  min-height: 24px;
+}
+
+.req-expanded-row .notes-title {
+  font-size: 13px;
+  gap: 7px;
+}
+
+.req-expanded-row .note-item {
+  padding: 10px 12px;
+  border-radius: var(--md-shape-sm);
 }
 
 .req-compare-card .diagnostic-box {
+  padding: 10px 12px;
   border-radius: var(--md-shape-sm);
 }
 

@@ -1545,8 +1545,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
       return (
         <div className="req-compare-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
+          <div className="req-card-header">
+            <div className="req-card-title">
               {showGreenIcon ? (
                 <CheckCircle2 size={15} style={{ color: '#22c55e' }} />
               ) : (
@@ -1725,8 +1725,8 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
 
     return (
       <div className="req-compare-card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
+        <div className="req-card-header">
+          <div className="req-card-title">
             {showGreenShowIcon ? (
               <CheckCircle2 size={15} style={{ color: '#22c55e' }} />
             ) : (
@@ -1802,11 +1802,11 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
         <div className={comparisonCard ? 'req-expanded-top-grid' : undefined}>
         {/* Section 1: Request Details Card (matches Already in Plex & Notes cards) */}
         <div className="req-details-card">
-          {/* Header Row: Title + Requester on left, Status + Owner actions on right */}
-          <div className="req-details-header">
+          {/* Header Row: Title + Requester on left, Action buttons on top-right */}
+          <div className="req-card-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Inbox size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span className="req-card-title">
+                <Inbox size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
                 <span>Request Details</span>
               </span>
               <span style={{ fontSize: 12, color: 'var(--md-sys-color-on-surface-variant)' }}>
@@ -1834,69 +1834,69 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               })()}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              {user && canWrite && (
-                <div className="m3-segmented" role="group" aria-label="Change request status">
-                  {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
-                      onClick={() =>
-                        updateMediaRequestStatus({
-                          request: req,
-                          nextStatus: st,
-                          allProfiles,
-                          user,
-                        })
-                      }
-                    >
-                      <span className="m3-seg-check" aria-hidden="true">
-                        <Check size={13} />
-                      </span>
-                      <span>{statusLabel(st)}</span>
+            {user && canWrite && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  type="button"
+                  className="m3-text-btn"
+                  style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+                  onClick={() => openDuplicateDialog(req)}
+                >
+                  <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M14,16h2V13h3V11H16V8H14v3H11v2h3v3ZM6,20.5q-2.72-0.95-4.36-3.29Q0,14.88 0,12T1.64,6.79T6,3.5V5.7Q4.15,6.57 3.08,8.27Q2,9.98 2,12q0,2.02 1.08,3.72T6,18.3v2.2Zm5.49-0.21q-1.64-0.71-2.85-1.93T6.71,15.51T6,12T6.71,8.49T8.64,5.64q1.21-1.21 2.85-1.93T15,3t3.51,0.71t2.85,1.93t1.93,2.85T24,12t-0.71,3.51t-1.93,2.85t-2.85,1.93Q16.88,21 15,21t-3.51-0.71ZM15,12Zm0,7q2.93,0 4.96-2.04Q22,14.93 22,12q0-2.93-2.04-4.96T15,5T10.04,7.04T8,12t2.04,4.96T15,19Z" />
+                  </svg>
+                  Duplicate
+                </button>
+                {isOwner && (
+                  <>
+                    <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
+                      <Pencil size={13} />
+                      Edit
                     </button>
-                  ))}
-                </div>
-              )}
-
-              {user && canWrite && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <button
-                    type="button"
-                    className="m3-text-btn"
-                    style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-                    onClick={() => openDuplicateDialog(req)}
-                  >
-                    <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M14,16h2V13h3V11H16V8H14v3H11v2h3v3ZM6,20.5q-2.72-0.95-4.36-3.29Q0,14.88 0,12T1.64,6.79T6,3.5V5.7Q4.15,6.57 3.08,8.27Q2,9.98 2,12q0,2.02 1.08,3.72T6,18.3v2.2Zm5.49-0.21q-1.64-0.71-2.85-1.93T6.71,15.51T6,12T6.71,8.49T8.64,5.64q1.21-1.21 2.85-1.93T15,3t3.51,0.71t2.85,1.93t1.93,2.85T24,12t-0.71,3.51t-1.93,2.85t-2.85,1.93Q16.88,21 15,21t-3.51-0.71ZM15,12Zm0,7q2.93,0 4.96-2.04Q22,14.93 22,12q0-2.93-2.04-4.96T15,5T10.04,7.04T8,12t2.04,4.96T15,19Z" />
-                    </svg>
-                    Duplicate
-                  </button>
-                  {isOwner && (
-                    <>
-                      <button type="button" className="m3-text-btn" style={{ height: 32, padding: '0 10px', fontSize: 12 }} onClick={() => openEditDialog(req)}>
-                        <Pencil size={13} />
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="m3-text-btn danger"
-                        style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-                        onClick={() => {
-                          deleteMediaRequest(req.id);
-                          setExpandedReqId(null);
-                        }}
-                      >
-                        <Trash2 size={13} />
-                        Delete
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+                    <button
+                      type="button"
+                      className="m3-text-btn danger"
+                      style={{ height: 32, padding: '0 10px', fontSize: 12 }}
+                      onClick={() => {
+                        deleteMediaRequest(req.id);
+                        setExpandedReqId(null);
+                      }}
+                    >
+                      <Trash2 size={13} />
+                      Delete
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
+
+          {user && canWrite && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div className="m3-segmented" role="group" aria-label="Change request status">
+                {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
+                    onClick={() =>
+                      updateMediaRequestStatus({
+                        request: req,
+                        nextStatus: st,
+                        allProfiles,
+                        user,
+                      })
+                    }
+                  >
+                    <span className="m3-seg-check" aria-hidden="true">
+                      <Check size={13} />
+                    </span>
+                    <span>{statusLabel(st)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Mobile-only details hidden from the compact 2-column mobile table */}
           {isMobile && (
