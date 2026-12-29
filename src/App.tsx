@@ -216,6 +216,26 @@ function NavRailIcon({ kind, active }: { kind: PageType; active: boolean }) {
 export default function App() {
   const isMobile = useIsMobile();
   const mainRef = useRef<HTMLElement>(null);
+  const [mainWidth, setMainWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 130) : 1320
+  );
+
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      if (w > 0) setMainWidth(w);
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
   const tvMainScrollTopRef = useRef(0);
   const tvTableScrollTopRef = useRef(0);
   const restoreTvScrollRef = useRef(false);
@@ -1203,12 +1223,25 @@ export default function App() {
               render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span>,
             },
           ]
-        : [
-            { key: 'collection', label: 'COLLECTION', width: '13%', render: (m) => m.collection || '' },
-            {
+        : (() => {
+            const wide = mainWidth >= 1240;
+            const showAdded = mainWidth >= 1240;
+            const showCollection = mainWidth >= 1100;
+            const showFilename = mainWidth >= 960;
+            const showYear = mainWidth >= 850;
+            const cols: ColumnDef<MovieRow>[] = [];
+            if (showCollection) {
+              cols.push({
+                key: 'collection',
+                label: 'COLLECTION',
+                width: wide ? '12%' : '15%',
+                render: (m) => m.collection || '',
+              });
+            }
+            cols.push({
               key: 'title',
               label: 'TITLE',
-              width: '21%',
+              width: wide ? '22%' : showFilename ? '28%' : 'auto',
               render: (m) => {
                 const sev = getMovieIssueSeverity(m, getCachedMediaTracks(m.metadata_id) ?? undefined);
                 const noteCnt = notesByKey.get(`movie:${m.metadata_id}`)?.length || 0;
@@ -1227,21 +1260,57 @@ export default function App() {
                   </span>
                 );
               },
-            },
-            { key: 'year', label: 'YEAR', width: '6%', align: 'right', render: (m) => m.year ?? '—' },
-            { key: 'file', label: 'FILENAME', width: '30%', render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span> },
-            { key: 'size_gb', label: 'SIZE (GB)', width: '8%', align: 'right', render: (m) => m.size_gb.toFixed(2) },
-            { key: 'resolution', label: 'RESOLUTION', width: '7%', render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span> },
-            {
-              key: 'video_codec',
-              label: 'CODEC',
-              width: '6%',
-              render: (m) =>
-                m.video_codec ? <span className={codecBadgeClass(m.video_codec)}>{formatCodec(m.video_codec)}</span> : '—',
-            },
-            { key: 'added_at', label: 'ADDED', width: '9%', render: (m) => m.added_at },
-          ],
-    [isMobile, notesByKey]
+            });
+            if (showYear) {
+              cols.push({
+                key: 'year',
+                label: 'YEAR',
+                width: wide ? '6%' : '64px',
+                align: 'right',
+                render: (m) => m.year ?? '—',
+              });
+            }
+            if (showFilename) {
+              cols.push({
+                key: 'file',
+                label: 'FILENAME',
+                width: wide ? '27%' : 'auto',
+                render: (m) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{m.file}</span>,
+              });
+            }
+            cols.push(
+              {
+                key: 'size_gb',
+                label: 'SIZE (GB)',
+                width: wide ? '8%' : '90px',
+                align: 'right',
+                render: (m) => m.size_gb.toFixed(2),
+              },
+              {
+                key: 'resolution',
+                label: 'RESOLUTION',
+                width: wide ? '9%' : '104px',
+                render: (m) => <span className={qualityBadgeClass(m.resolution)}>{m.resolution}</span>,
+              },
+              {
+                key: 'video_codec',
+                label: 'CODEC',
+                width: wide ? '7%' : '78px',
+                render: (m) =>
+                  m.video_codec ? <span className={codecBadgeClass(m.video_codec)}>{formatCodec(m.video_codec)}</span> : '—',
+              }
+            );
+            if (showAdded) {
+              cols.push({
+                key: 'added_at',
+                label: 'ADDED',
+                width: '9%',
+                render: (m) => m.added_at,
+              });
+            }
+            return cols;
+          })(),
+    [isMobile, mainWidth, notesByKey]
   );
 
   const tvShowColumns: ColumnDef<TvShowRow>[] = useMemo(
@@ -1267,62 +1336,116 @@ export default function App() {
             { key: 'episodes', label: 'EPS', width: '17%', align: 'right', render: (s) => s.episodes.toLocaleString() },
             { key: 'size_gb', label: 'SIZE', width: '25%', align: 'right', render: (s) => `${Math.round(s.size_gb).toLocaleString()} GB` },
           ]
-        : [
-            {
-              key: 'title',
-              label: 'SHOW',
-              width: '24%',
-              render: (s) => {
-                const sev = getShowIssueSeverity(s, getShowIssues(s));
-                const noteCnt = notesByKey.get(`show:${s.metadata_id}`)?.length || 0;
-                return (
-                  <span title={s.title}>
-                    {sev === 'error' && (
-                      <span className="issue-dot red" title="Episodes with video, audio, missing subtitle, or unlabeled errors" />
-                    )}
-                    {sev === 'warn' && (
-                      <span className="issue-dot amber" title="Episodes with warnings (forced audio or English-only subtitles)" />
-                    )}
-                    {sev === 'info' && (
-                      <span className="issue-dot info" title="Folder name does not match show title" />
-                    )}
-                    {s.title}
-                    {noteCnt > 0 && (
-                      <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
-                        <MessageSquare size={10} />
-                        {noteCnt}
-                      </span>
-                    )}
-                  </span>
-                );
+        : (() => {
+            const wide = mainWidth >= 1280;
+            const showAdded = mainWidth >= 1280;
+            const showAvg = mainWidth >= 1140;
+            const showFolder = mainWidth >= 1020;
+            const showSeasons = mainWidth >= 880;
+            const cols: ColumnDef<TvShowRow>[] = [
+              {
+                key: 'title',
+                label: 'SHOW',
+                width: wide ? '24%' : showFolder ? '28%' : 'auto',
+                render: (s) => {
+                  const sev = getShowIssueSeverity(s, getShowIssues(s));
+                  const noteCnt = notesByKey.get(`show:${s.metadata_id}`)?.length || 0;
+                  return (
+                    <span title={s.title}>
+                      {sev === 'error' && (
+                        <span className="issue-dot red" title="Episodes with video, audio, missing subtitle, or unlabeled errors" />
+                      )}
+                      {sev === 'warn' && (
+                        <span className="issue-dot amber" title="Episodes with warnings (forced audio or English-only subtitles)" />
+                      )}
+                      {sev === 'info' && (
+                        <span className="issue-dot info" title="Folder name does not match show title" />
+                      )}
+                      {s.title}
+                      {noteCnt > 0 && (
+                        <span className="note-badge-icon" title={`${noteCnt} note${noteCnt > 1 ? 's' : ''}`}>
+                          <MessageSquare size={10} />
+                          {noteCnt}
+                        </span>
+                      )}
+                    </span>
+                  );
+                },
               },
-            },
-            { key: 'folder', label: 'FOLDER', width: '20%', render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span> },
-            { key: 'seasons', label: '#SEASONS', width: '7%', align: 'right', render: (s) => s.seasons },
-            { key: 'episodes', label: '#EPISODES', width: '8%', align: 'right', render: (s) => s.episodes.toLocaleString() },
-            { key: 'size_gb', label: 'SIZE (GB)', width: '9%', align: 'right', render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-            { key: 'avg_ep_gb', label: 'AVG / EP (GB)', width: '9%', align: 'right', render: (s) => s.avg_ep_gb.toFixed(2) },
-            {
-              key: 'resolution',
-              label: 'RESOLUTION',
-              width: '8%',
-              render: (s) => {
-                const q = getShowQuality(s);
-                return <span className={qualityBadgeClass(q)}>{q}</span>;
+            ];
+            if (showFolder) {
+              cols.push({
+                key: 'folder',
+                label: 'FOLDER',
+                width: wide ? '19%' : 'auto',
+                render: (s) => <span style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>{s.folder || '—'}</span>,
+              });
+            }
+            if (showSeasons) {
+              cols.push({
+                key: 'seasons',
+                label: '#SEASONS',
+                width: wide ? '7%' : '86px',
+                align: 'right',
+                render: (s) => s.seasons,
+              });
+            }
+            cols.push(
+              {
+                key: 'episodes',
+                label: '#EPISODES',
+                width: wide ? '8%' : '92px',
+                align: 'right',
+                render: (s) => s.episodes.toLocaleString(),
               },
-            },
-            {
-              key: 'video_codec',
-              label: 'CODEC',
-              width: '7%',
-              render: (s) => {
-                const c = getShowCodec(s);
-                return c !== '—' ? <span className={codecBadgeClass(c)}>{formatCodec(c)}</span> : '—';
+              {
+                key: 'size_gb',
+                label: 'SIZE (GB)',
+                width: wide ? '9%' : '94px',
+                align: 'right',
+                render: (s) => s.size_gb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              }
+            );
+            if (showAvg) {
+              cols.push({
+                key: 'avg_ep_gb',
+                label: 'AVG / EP (GB)',
+                width: wide ? '9%' : '108px',
+                align: 'right',
+                render: (s) => s.avg_ep_gb.toFixed(2),
+              });
+            }
+            cols.push(
+              {
+                key: 'resolution',
+                label: 'RESOLUTION',
+                width: wide ? '9%' : '104px',
+                render: (s) => {
+                  const q = getShowQuality(s);
+                  return <span className={qualityBadgeClass(q)}>{q}</span>;
+                },
               },
-            },
-            { key: 'added_at', label: 'ADDED', width: '8%', render: (s) => s.added_at },
-          ],
-    [isMobile, ignoreSpecials, tvQualityMode, notesByKey]
+              {
+                key: 'video_codec',
+                label: 'CODEC',
+                width: wide ? '7%' : '78px',
+                render: (s) => {
+                  const c = getShowCodec(s);
+                  return c !== '—' ? <span className={codecBadgeClass(c)}>{formatCodec(c)}</span> : '—';
+                },
+              }
+            );
+            if (showAdded) {
+              cols.push({
+                key: 'added_at',
+                label: 'ADDED',
+                width: '8%',
+                render: (s) => s.added_at,
+              });
+            }
+            return cols;
+          })(),
+    [isMobile, mainWidth, ignoreSpecials, tvQualityMode, notesByKey]
   );
 
   const hasActiveFilters =
