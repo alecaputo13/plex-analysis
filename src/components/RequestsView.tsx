@@ -7,6 +7,7 @@ import {
   BarChart2,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   CircleDot,
   Clock,
@@ -480,7 +481,27 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
     }
   }, [expandedReqId, renderedReqId]);
   const [copiedStreamReqId, setCopiedStreamReqId] = useState<string | null>(null);
+  const [statusMenuReqId, setStatusMenuReqId] = useState<string | null>(null);
+  const statusMenuRef = useRef<HTMLDivElement>(null);
   const [draggingReqId, setDraggingReqId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!statusMenuReqId) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (statusMenuRef.current && !statusMenuRef.current.contains(e.target as Node)) {
+        setStatusMenuReqId(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStatusMenuReqId(null);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [statusMenuReqId]);
   const [dragOverStatus, setDragOverStatus] = useState<RequestStatus | null>(null);
 
   // Loaded tracks/seasons for live library comparison on expanded request
@@ -1835,7 +1856,55 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             </div>
 
             {user && canWrite && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                <div
+                  className="req-status-dropdown"
+                  ref={statusMenuReqId === req.id ? statusMenuRef : undefined}
+                >
+                  <button
+                    type="button"
+                    className={`req-status-dropdown-btn ${req.status.toLowerCase().replace('_', '-')} ${statusMenuReqId === req.id ? 'open-menu' : ''}`}
+                    aria-haspopup="menu"
+                    aria-expanded={statusMenuReqId === req.id}
+                    onClick={() => setStatusMenuReqId((prev) => (prev === req.id ? null : req.id))}
+                  >
+                    <span className={`req-status-dot ${req.status.toLowerCase().replace('_', '-')}`} />
+                    <span>{statusLabel(req.status)}</span>
+                    <ChevronDown size={13} className="req-status-chevron" />
+                  </button>
+                  {statusMenuReqId === req.id && (
+                    <div className="req-status-menu" role="menu" aria-label="Change request status">
+                      {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => {
+                        const cls = st.toLowerCase().replace('_', '-');
+                        const active = req.status === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={active}
+                            className={`req-status-option ${cls} ${active ? 'active' : ''}`}
+                            onClick={() => {
+                              setStatusMenuReqId(null);
+                              if (req.status !== st) {
+                                updateMediaRequestStatus({
+                                  request: req,
+                                  nextStatus: st,
+                                  allProfiles,
+                                  user,
+                                });
+                              }
+                            }}
+                          >
+                            <span className={`req-status-dot ${cls}`} />
+                            <span style={{ flex: 1, textAlign: 'left' }}>{statusLabel(st)}</span>
+                            {active && <Check size={13} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
                 <button
                   type="button"
                   className="m3-text-btn"
@@ -1870,33 +1939,6 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </div>
             )}
           </div>
-
-          {user && canWrite && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <div className="m3-segmented" role="group" aria-label="Change request status">
-                {(['OPEN', 'IN_PROGRESS', 'DONE', 'ARCHIVED'] as RequestStatus[]).map((st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    className={`m3-seg-btn ${req.status === st ? 'active' : ''}`}
-                    onClick={() =>
-                      updateMediaRequestStatus({
-                        request: req,
-                        nextStatus: st,
-                        allProfiles,
-                        user,
-                      })
-                    }
-                  >
-                    <span className="m3-seg-check" aria-hidden="true">
-                      <Check size={13} />
-                    </span>
-                    <span>{statusLabel(st)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Mobile-only details hidden from the compact 2-column mobile table */}
           {isMobile && (
