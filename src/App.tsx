@@ -219,23 +219,6 @@ export default function App() {
   const [mainWidth, setMainWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? Math.max(320, window.innerWidth - 130) : 1320
   );
-
-  useEffect(() => {
-    const el = mainRef.current;
-    if (!el) return;
-    const measure = () => {
-      const w = el.clientWidth;
-      if (w > 0) setMainWidth(w);
-    };
-    measure();
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(measure);
-      ro.observe(el);
-      return () => ro.disconnect();
-    }
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
   const tvMainScrollTopRef = useRef(0);
   const tvTableScrollTopRef = useRef(0);
   const restoreTvScrollRef = useRef(false);
@@ -251,6 +234,23 @@ export default function App() {
   const [h264TvCandidates, setH264TvCandidates] = useState<H264TvCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      if (w > 0) setMainWidth(w);
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [loading, error]);
 
   const [breakdownMode, setBreakdownMode] = useState<BreakdownMode>('resolution');
   const [selectedSlice, setSelectedSlice] = useState<string | null>(null);
