@@ -360,52 +360,53 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
           </div>
         </div>
-      </section>
 
-      <section
-        className="m3-card"
-        style={{
-          height: 'auto',
-          padding: '20px 22px',
-          gap: 14,
-        }}
-      >
-        <div>
-          <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Droplet size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
-            <span>Accent Color</span>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+            paddingTop: 14,
+            borderTop: '1px solid var(--md-sys-color-outline-variant)',
+          }}
+        >
+          <div>
+            <div className="m3-card-title" style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Droplet size={16} style={{ color: 'var(--md-sys-color-primary)' }} />
+              <span>Accent Color</span>
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
+              Choose a color palette that automatically adapts to dark and light themes
+            </div>
           </div>
-          <div style={{ fontSize: 13, color: 'var(--md-sys-color-on-surface-variant)', marginTop: 3 }}>
-            Choose a color palette that automatically adapts to dark and light themes
-          </div>
-        </div>
 
-        <div className="m3-accent-grid" role="radiogroup" aria-label="Accent color">
-          {ACCENT_PRESETS.map((preset) => {
-            const isActive = accent === preset.id;
-            const swatch = resolvedTheme === 'light' ? preset.lightSwatch : preset.darkSwatch;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                role="radio"
-                aria-checked={isActive}
-                className={`m3-accent-option ${isActive ? 'active' : ''}`}
-                onClick={() => onAccentChange(preset.id)}
-              >
-                <span className="m3-accent-dot" style={{ background: swatch }}>
-                  {isActive && (
-                    <Check
-                      size={12}
-                      strokeWidth={3}
-                      style={{ color: resolvedTheme === 'light' ? '#ffffff' : '#141310' }}
-                    />
-                  )}
-                </span>
-                <span>{preset.label}</span>
-              </button>
-            );
-          })}
+          <div className="m3-accent-grid" role="radiogroup" aria-label="Accent color">
+            {ACCENT_PRESETS.map((preset) => {
+              const isActive = accent === preset.id;
+              const swatch = resolvedTheme === 'light' ? preset.lightSwatch : preset.darkSwatch;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  className={`m3-accent-option ${isActive ? 'active' : ''}`}
+                  onClick={() => onAccentChange(preset.id)}
+                >
+                  <span className="m3-accent-dot" style={{ background: swatch }}>
+                    {isActive && (
+                      <Check
+                        size={12}
+                        strokeWidth={3}
+                        style={{ color: resolvedTheme === 'light' ? '#ffffff' : '#141310' }}
+                      />
+                    )}
+                  </span>
+                  <span>{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
       </div>
