@@ -2268,6 +2268,13 @@ dialog.m3-native-dialog::backdrop {
   padding: 0 !important;
 }
 
+.req-table td:has(.req-icon-cell),
+.req-table td:has(.icon-only),
+.req-table td:has(.req-platform-mini-logo) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .req-platform-mini-logo {
   width: 24px;
   height: 24px;

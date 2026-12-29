@@ -1366,9 +1366,10 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {
                 key: 'mediaType',
                 label: 'TYPE',
-                width: compactIcons ? (user && canWrite ? '56px' : '42px') : '8%',
+                width: user && canWrite ? '64px' : '48px',
                 render: (r) => (
                   <span
+                    className="req-icon-cell"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
                     title={r.mediaType === 'movie' ? 'Movie' : 'TV Show'}
                   >
@@ -1378,15 +1379,9 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
                       </span>
                     )}
                     {r.mediaType === 'movie' ? (
-                      <>
-                        <Film size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
-                        {!compactIcons && 'Movie'}
-                      </>
+                      <Film size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
                     ) : (
-                      <>
-                        <Tv size={14} style={{ color: 'var(--md-sys-color-primary)' }} />
-                        {!compactIcons && 'TV'}
-                      </>
+                      <Tv size={15} style={{ color: 'var(--md-sys-color-primary)' }} />
                     )}
                   </span>
                 ),
@@ -1394,7 +1389,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {
                 key: 'title',
                 label: 'TITLE',
-                width: compactIcons ? 'auto' : '30%',
+                width: compactIcons ? 'auto' : '34%',
                 render: (r) => {
                   const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                   const titleCopyKey = `title:${r.id}`;
@@ -1557,7 +1552,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               cols.push({
                 key: 'action',
                 label: compactIcons ? 'ACT' : 'ACTION',
-                width: compactIcons ? '52px' : '12%',
+                width: compactIcons ? '56px' : '12%',
                 render: (r) => (
                   <span
                     className={`check-chip req-action-badge ${r.action === 'replace' ? 'warn' : 'ok'}${compactIcons ? ' icon-only' : ''}`}
@@ -1574,7 +1569,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             cols.push({
               key: 'priority',
               label: compactIcons ? 'PRIO' : 'PRIORITY',
-              width: compactIcons ? '54px' : '10%',
+              width: compactIcons ? '58px' : '10%',
               render: (r) => (
                 <span
                   className={`req-prio-badge ${r.priority}${compactIcons ? ' icon-only' : ''}`}
