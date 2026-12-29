@@ -302,7 +302,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const matrixMinWidth = titleColWidth + matrixCols.length * 84;
   // Keep an even 50/50 split when both sides have plenty of room; expand the matrix only when
   // needed for many tracks or long episode titles, while keeping at least 560px for the right charts
-  const matrixColWidth = `minmax(0, max(50%, min(${matrixMinWidth + 24}px, calc(100% - 560px))))`;
+  const matrixColBasis = `max(50%, min(${matrixMinWidth + 24}px, calc(100% - 560px)))`;
 
   return (
     <div className="show-analytics-view">
@@ -470,7 +470,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
       ) : (
         <div
           className="show-split"
-          style={{ '--show-matrix-width': matrixColWidth } as React.CSSProperties}
+          style={{ '--show-matrix-basis': matrixColBasis } as React.CSSProperties}
         >
           {/* Left: Season Track Matrix */}
           <div

@@ -3656,14 +3656,24 @@ a svg {
 }
 
 .show-split {
-  display: grid;
-  grid-template-columns: var(--show-matrix-width, minmax(0, 1fr)) minmax(0, 1fr);
+  display: flex;
   gap: 14px;
   flex: 1 0 580px;
   min-height: 580px;
   max-height: calc(100vh - 48px);
   overflow: hidden;
   align-items: stretch;
+}
+
+.show-split > .matrix-card {
+  flex: 0 0 var(--show-matrix-basis, 50%);
+  min-width: 0;
+  transition: flex-basis var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial);
+}
+
+.show-split > .show-charts-col {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .matrix-card {
@@ -3862,9 +3872,16 @@ a svg {
   .m3-kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .m3-charts-row,
-  .show-split {
+  .m3-charts-row {
     grid-template-columns: 1fr;
+  }
+  .show-split {
+    flex-direction: column;
+    max-height: none;
+    overflow: visible;
+  }
+  .show-split > .matrix-card {
+    flex: 1 1 auto;
   }
   .m3-app-shell {
     height: 100dvh;
@@ -5067,6 +5084,7 @@ dialog.m3-native-dialog[open]::backdrop {
 }
 [data-animations='off'] .m3-rail-indicator::before,
 [data-animations='off'] .h265-chip-collapse,
+[data-animations='off'] .show-split > .matrix-card,
 [data-animations='off'] .m3-switch,
 [data-animations='off'] .m3-switch-thumb,
 [data-animations='off'] .m3-switch-check,
