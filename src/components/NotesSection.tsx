@@ -408,7 +408,11 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                         maxLength={1000}
                         onChange={(e) => setEditDraft(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleSaveEdit(singleNote.id);
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                            handleSaveEdit(singleNote.id);
+                          }
                           if (e.key === 'Escape') setEditingId(null);
                         }}
                       />
@@ -452,7 +456,11 @@ export const NotesSection: React.FC<NotesSectionProps> = ({
                                 maxLength={1000}
                                 onChange={(e) => setEditDraft(e.target.value)}
                                 onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleSaveEdit(n.id);
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                                    handleSaveEdit(n.id);
+                                  }
                                   if (e.key === 'Escape') setEditingId(null);
                                 }}
                               />

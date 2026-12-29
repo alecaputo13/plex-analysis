@@ -468,6 +468,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
       }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         finishEditing(itemId);
       }
     },
@@ -1203,7 +1204,7 @@ export const ScratchpadView: React.FC<ScratchpadViewProps> = ({
   const activeFontSize = selectedItems.length > 0 ? selectedItems[0].fontSize || 16 : 15;
 
   const sortedItems = useMemo(
-    () => [...items].sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0)),
+    () => items.toSorted((a, b) => (a.zIndex || 0) - (b.zIndex || 0)),
     [items]
   );
 

@@ -280,13 +280,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={usernameInput}
                   onChange={(e) => setUsernameInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (
-                      e.key === 'Enter' &&
-                      cleanUsernameInput !== username.trim() &&
-                      !isUsernameTaken &&
-                      !savingUsername
-                    ) {
-                      handleSaveUsername();
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                      if (
+                        cleanUsernameInput !== username.trim() &&
+                        !isUsernameTaken &&
+                        !savingUsername
+                      ) {
+                        handleSaveUsername();
+                      }
                     }
                   }}
                 />
