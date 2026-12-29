@@ -1363,112 +1363,38 @@ export default function App() {
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div className="check-grid">
-            {m && (
-              <>
-                {m.countries &&
-                  m.countries
-                    .split(',')
-                    .map((rawCountry) => {
-                      const country = rawCountry.trim();
-                      const iso = getCountryIso(country);
-                      return (
-                        <span
-                          key={country}
-                          className="check-chip"
-                          style={{
-                            background: 'var(--md-sys-color-surface-container-high)',
-                            color: 'var(--md-sys-color-on-surface)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 6,
-                          }}
-                          title={`Origin country: ${country}`}
-                        >
-                          {iso && (
-                            <img
-                              src={getFlagUrl(iso)}
-                              alt={iso.toUpperCase()}
-                              width={16}
-                              height={12}
-                              style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
-                            />
-                          )}
-                          <span>{shortCountryName(country)}</span>
-                        </span>
-                      );
-                    })}
-                <span className={`check-chip ${m.wrong_video ? 'bad' : 'ok'}`}>
-                  Video: {m.wrong_video ? '≠ 1 track' : '1 track'}
-                </span>
-                <span className={`check-chip ${m.check_tracks === 'FALSE' ? 'ok' : 'bad'}`}>
-                  {m.check_tracks === 'FALSE' ? 'No duplicate tracks' : 'Duplicate tracks'}
-                </span>
-                <span
-                  className={`check-chip ${
-                    m.no_it_audio ||
-                    m.check_missinglang === 'Missing lang' ||
-                    isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)
-                      ? 'warn'
-                      : 'ok'
-                  }`}
-                >
-                  Audio:{' '}
-                  {m.is_italian
-                    ? m.no_it_audio
-                      ? 'Missing Italian'
-                      : 'Italian'
-                    : m.no_it_audio
-                      ? 'Original only (no Italian)'
-                      : isMissingOriginalAudio(m.countries, m.audio_langs, m.title, m.original_title)
-                        ? 'Missing original language'
-                        : m.check_missinglang === 'Missing lang'
-                          ? 'Italian only (missing original)'
-                          : 'Original + Italian'}
-                </span>
-                {(() => {
-                  const hasLoaded = !loadingTracks && inlineTracks.length > 0;
-                  const hasForeignAudio = hasLoaded
-                    ? inlineTracks.some((t) => t.track_type === 'audio' && t.language && t.language !== 'it' && t.language !== 'ita')
-                    : (m.audio_langs || '')
-                        .split(',')
-                        .map((l) => l.trim().toLowerCase())
-                        .some((l) => l !== '' && l !== 'it' && l !== 'ita');
-                  const subOptional = Boolean(m.is_italian) || !hasForeignAudio;
-                  const hasItaSub = hasLoaded
-                    ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'it' || t.language === 'ita') && !t.forced)
-                    : m.check_missingsub === 'FALSE' && !m.no_subs;
-                  const hasEnSub = hasLoaded
-                    ? inlineTracks.some((t) => t.track_type === 'subtitle' && (t.language === 'en' || t.language === 'eng') && !t.forced)
-                    : Boolean(m.en_sub_only);
-                  const isEnOnly = !hasItaSub && hasEnSub;
-                  const isNoSubs = !hasItaSub && !hasEnSub;
+            {m && m.countries &&
+              m.countries
+                .split(',')
+                .map((rawCountry) => {
+                  const country = rawCountry.trim();
+                  const iso = getCountryIso(country);
                   return (
                     <span
-                      className={`check-chip ${
-                        subOptional ? 'ok' : hasItaSub ? 'ok' : isEnOnly ? 'warn' : 'bad'
-                      }`}
+                      key={country}
+                      className="check-chip"
+                      style={{
+                        background: 'var(--md-sys-color-surface-container-high)',
+                        color: 'var(--md-sys-color-on-surface)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                      title={`Origin country: ${country}`}
                     >
-                      Subtitle:{' '}
-                      {subOptional
-                        ? hasItaSub
-                          ? 'Italian subtitle'
-                          : 'Optional'
-                        : hasItaSub
-                          ? 'Italian subtitle'
-                          : isEnOnly
-                            ? 'English only'
-                            : isNoSubs
-                              ? 'Missing subtitles'
-                              : 'Missing Italian subtitle'}
+                      {iso && (
+                        <img
+                          src={getFlagUrl(iso)}
+                          alt={iso.toUpperCase()}
+                          width={16}
+                          height={12}
+                          style={{ borderRadius: 2, objectFit: 'cover', display: 'block' }}
+                        />
+                      )}
+                      <span>{shortCountryName(country)}</span>
                     </span>
                   );
-                })()}
-                {m.has_unlabeled === 1 && <span className="check-chip bad">Unlabeled track</span>}
-                {isMovieWrongTitle(m) && <span className="check-chip warn">Title mismatch</span>}
-                {m.check_year === 'FALSE' && <span className="check-chip warn">Year mismatch</span>}
-                {isMovieWrongCollection(m) && <span className="check-chip warn">Collection mismatch</span>}
-              </>
-            )}
+                })}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1502,11 +1428,11 @@ export default function App() {
         {loadingTracks ? (
           <div style={{ fontSize: 12.5, color: 'var(--md-sys-color-on-surface-variant)' }}>Loading audio &amp; subtitle streams...</div>
         ) : (
-          <div style={{ overflowX: 'auto', width: '100%' }}>
-            <table className="mini-table" style={{ maxWidth: 720 }}>
+          <div className="mini-table-card">
+            <table className="mini-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th style={{ width: 56 }}>ID</th>
                   <th>TYPE</th>
                   <th>LANGUAGE</th>
                   <th>CODEC</th>
@@ -1516,17 +1442,35 @@ export default function App() {
               <tbody>
                 {visibleTracks.map((t) => (
                   <tr key={`${t.index}-${t.track_type}`}>
-                    <td>{t.index}</td>
-                    <td style={{ textTransform: 'capitalize', fontWeight: 600 }}>{t.track_type}</td>
+                    <td className="mini-table-id">{t.index}</td>
+                    <td>
+                      <span className={`track-type-pill ${t.track_type}`}>
+                        {t.track_type}
+                      </span>
+                    </td>
                     <td>
                       {t.track_type === 'video' ? (
-                        <span>{t.language || '—'}</span>
+                        <span style={{ color: t.language ? 'var(--md-sys-color-on-surface)' : 'var(--md-sys-color-on-surface-variant)' }}>
+                          {t.language || '—'}
+                        </span>
+                      ) : t.language ? (
+                        <span className="track-lang-code">{t.language}</span>
                       ) : (
-                        t.language || <span style={{ color: 'var(--md-sys-color-error)' }}>null</span>
+                        <span className="track-null-pill">null</span>
                       )}
                     </td>
-                    <td>{formatCodec(t.codec)}</td>
-                    <td>{t.forced ? 'True' : 'False'}</td>
+                    <td>
+                      <span className="track-codec-pill">{formatCodec(t.codec)}</span>
+                    </td>
+                    <td>
+                      {t.forced ? (
+                        <span className={`track-forced-pill${t.track_type === 'audio' ? ' warn' : ''}`}>
+                          Forced
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--md-sys-color-on-surface-variant)', opacity: 0.6 }}>—</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
