@@ -1366,7 +1366,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {
                 key: 'mediaType',
                 label: 'TYPE',
-                width: compactIcons ? (user && canWrite ? '56px' : '42px') : '84px',
+                width: compactIcons ? (user && canWrite ? '56px' : '42px') : '8%',
                 render: (r) => (
                   <span
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
@@ -1394,7 +1394,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {
                 key: 'title',
                 label: 'TITLE',
-                width: 'auto',
+                width: compactIcons ? 'auto' : '30%',
                 render: (r) => {
                   const noteCnt = notesByKey.get(`request:${r.id}`)?.length || 0;
                   const titleCopyKey = `title:${r.id}`;
@@ -1443,7 +1443,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               {
                 key: 'platform',
                 label: compactPlatform ? 'SRC' : 'PLATFORM',
-                width: compactPlatform ? '54px' : '116px',
+                width: compactPlatform ? '54px' : compactIcons ? '116px' : '12%',
                 render: (r) => {
                   const streamId = r.platformUrl ? extractStreamingId(r.platform, r.platformUrl) : null;
                   const isCopied = copiedStreamReqId === r.id;
@@ -1525,7 +1525,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               cols.push({
                 key: 'languages',
                 label: 'LANGS',
-                width: compactIcons ? '68px' : '136px',
+                width: compactIcons ? '68px' : '14%',
                 render: (r) => (
                   <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                     {r.languages.map((l) => {
@@ -1557,7 +1557,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               cols.push({
                 key: 'action',
                 label: compactIcons ? 'ACT' : 'ACTION',
-                width: compactIcons ? '52px' : '118px',
+                width: compactIcons ? '52px' : '12%',
                 render: (r) => (
                   <span
                     className={`check-chip req-action-badge ${r.action === 'replace' ? 'warn' : 'ok'}${compactIcons ? ' icon-only' : ''}`}
@@ -1574,7 +1574,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
             cols.push({
               key: 'priority',
               label: compactIcons ? 'PRIO' : 'PRIORITY',
-              width: compactIcons ? '54px' : '112px',
+              width: compactIcons ? '54px' : '10%',
               render: (r) => (
                 <span
                   className={`req-prio-badge ${r.priority}${compactIcons ? ' icon-only' : ''}`}
@@ -1590,7 +1590,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               cols.push({
                 key: 'assignee',
                 label: compactIcons ? 'USER' : 'ASSIGNEE',
-                width: compactIcons ? '58px' : '78px',
+                width: compactIcons ? '58px' : '6%',
                 render: (r) => {
                   if (!r.assigneeEmail) {
                     return (
@@ -1626,7 +1626,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               cols.push({
                 key: 'createdAt',
                 label: 'OPENED',
-                width: '100px',
+                width: compactIcons ? '98px' : '8%',
                 align: 'right',
                 render: (r) => {
                   const dateVal = r.status === 'DONE' ? getCompletedDate(r) : r.createdAt;
