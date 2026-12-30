@@ -157,9 +157,9 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
     if (!el) return;
     const update = () => {
       const h = Math.max(180, Math.floor(el.clientHeight) - 2);
-      const w = Math.max(360, Math.floor(el.clientWidth));
+      const w = Math.max(240, Math.floor(el.clientWidth) - 1);
       setChartHeight((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
-      setChartWidth((prev) => (Math.abs(prev - w) >= 2 ? w : prev));
+      setChartWidth((prev) => (prev !== w ? w : prev));
     };
     update();
     if (typeof ResizeObserver !== 'undefined') {
@@ -289,7 +289,8 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
   const seasonCount = Math.max(1, seasons.length);
   const plotH = Math.max(80, chartHeight - padT - padB);
   const naturalWidth = padL + padR + seasonCount * minSlotW;
-  const svgWidth = Math.max(chartWidth, naturalWidth);
+  const needsChartScroll = naturalWidth > chartWidth;
+  const svgWidth = needsChartScroll ? naturalWidth : chartWidth;
   const slotW = (svgWidth - padL - padR) / seasonCount;
   const barW = Math.min(36, Math.max(20, Math.floor(slotW * 0.58)));
   const maxTitleChars = useMemo(
@@ -910,7 +911,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
 
           {/* Right: Horizontally Scrollable Season Charts with Clear Labeled Axes */}
           <div className="show-charts-col">
-            <div className="m3-card" style={{ height: 'auto', minHeight: 200 }}>
+            <div className="m3-card">
               <div className="m3-card-header" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <span className="m3-card-title">
                   Episodes per Season by {barMode === 'codec' ? 'Codec' : 'Resolution'}
@@ -952,7 +953,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                   </div>
                 </div>
               </div>
-              <div ref={chartBodyRef} style={{ overflowX: 'auto', overflowY: 'hidden', flex: 1, minHeight: 0 }}>
+              <div ref={chartBodyRef} style={{ overflowX: needsChartScroll ? 'auto' : 'hidden', overflowY: 'hidden', flex: 1, minHeight: 185 }}>
                 <svg width={svgWidth} height={chartHeight} style={{ display: 'block' }}>
                   {epsScale.ticks.map((tick) => {
                     const y = padT + plotH - (tick / epsScale.niceMax) * plotH;
@@ -1002,7 +1003,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
               </div>
             </div>
 
-            <div className="m3-card" style={{ height: 'auto', minHeight: 200 }}>
+            <div className="m3-card">
               <div className="m3-card-header">
                 <span className="m3-card-title">
                   Season Total Size (Left: GB) &amp; Avg per Ep (Right: GB/ep)
@@ -1026,7 +1027,7 @@ export const ShowAnalyticsView: React.FC<ShowAnalyticsViewProps> = ({
                   )}
                 </div>
               </div>
-              <div style={{ overflowX: 'auto', overflowY: 'hidden', flex: 1, minHeight: 0 }}>
+              <div style={{ overflowX: needsChartScroll ? 'auto' : 'hidden', overflowY: 'hidden', flex: 1, minHeight: 185 }}>
                 <svg
                   width={svgWidth}
                   height={chartHeight}

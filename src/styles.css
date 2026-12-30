@@ -4100,11 +4100,23 @@ a svg {
   }
   .show-split {
     flex-direction: column;
+    flex: 0 0 auto;
+    min-height: 0;
     max-height: none;
     overflow: visible;
   }
   .show-split > .matrix-card {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    max-height: 480px;
+  }
+  .show-charts-col {
+    height: auto;
+    flex: 0 0 auto;
+  }
+  .show-charts-col > .m3-card {
+    flex: none;
+    height: 270px;
+    min-height: 270px;
   }
   .m3-app-shell {
     height: 100dvh;
