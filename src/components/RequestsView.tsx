@@ -353,6 +353,7 @@ interface RequestsViewProps {
   focusedRequestId: string | null;
   onClearFocusedRequest: () => void;
   initialExpandedRequestId?: string | null;
+  restoreScrollTop?: number | null;
   onExpandedRequestChange?: (req: { id: string; title: string } | null) => void;
 }
 
@@ -391,6 +392,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   focusedRequestId,
   onClearFocusedRequest,
   initialExpandedRequestId = null,
+  restoreScrollTop = null,
   onExpandedRequestChange,
 }) => {
   const isMobile = useIsMobile();
@@ -581,8 +583,54 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const pendingScrollReqRef = useRef<{ id: string; smooth: boolean } | null>(null);
   const [instantExpandReqId, setInstantExpandReqId] = useState<string | null>(() => initialExpandedRequestId ?? null);
+  const [isInitialMount, setIsInitialMount] = useState(true);
   const [scrollTrigger, setScrollTrigger] = useState(0);
   const mountedOnRequestsRef = useRef(false);
+  const pendingRestoreScrollRef = useRef<number | null>(restoreScrollTop);
+
+  // Clear initial mount instant-expand flag after first paint so subsequent open/close animations work normally
+  useEffect(() => {
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setIsInitialMount(false));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, []);
+
+  // Re-lock saved scroll position after async comparison box finishes loading (unless user scrolled manually)
+  useEffect(() => {
+    if (pendingRestoreScrollRef.current === null) return;
+    const scroller = topBarRef.current?.closest('.m3-main') as HTMLElement | null;
+    if (!scroller) return;
+    const cancelRestore = () => {
+      pendingRestoreScrollRef.current = null;
+    };
+    scroller.addEventListener('wheel', cancelRestore, { passive: true, once: true });
+    scroller.addEventListener('touchstart', cancelRestore, { passive: true, once: true });
+    scroller.addEventListener('pointerdown', cancelRestore, { passive: true, once: true });
+    return () => {
+      scroller.removeEventListener('wheel', cancelRestore);
+      scroller.removeEventListener('touchstart', cancelRestore);
+      scroller.removeEventListener('pointerdown', cancelRestore);
+    };
+  }, []);
+
+  useEffect(() => {
+    const targetTop = pendingRestoreScrollRef.current;
+    if (targetTop === null || loadingCompare) return;
+    const scroller = topBarRef.current?.closest('.m3-main') as HTMLElement | null;
+    if (!scroller) return;
+    const raf = requestAnimationFrame(() => {
+      if (pendingRestoreScrollRef.current === targetTop) {
+        scroller.scrollTop = targetTop;
+        pendingRestoreScrollRef.current = null;
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [loadingCompare]);
 
   // Clear initial instant-expand flag after first paint so subsequent open/close animations work normally
   useEffect(() => {
@@ -2587,7 +2635,7 @@ export const RequestsView: React.FC<RequestsViewProps> = ({
               </button>
 
               {renderedSections.has(sec.status) && (
-                <div className={`req-section-collapse ${!isOpen ? 'closing' : ''} ${instantExpandReqId && rows.some((x) => x.id === instantExpandReqId) ? 'instant-expand' : ''}`}>
+                <div className={`req-section-collapse ${!isOpen ? 'closing' : ''} ${isInitialMount || (instantExpandReqId && rows.some((x) => x.id === instantExpandReqId)) ? 'instant-expand' : ''}`}>
                   <div className="req-section-inner">
                     <div className="req-section-body">
                       {rows.length === 0 ? (

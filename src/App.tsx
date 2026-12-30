@@ -1958,6 +1958,7 @@ export default function App() {
             focusedRequestId={focusedRequestId}
             onClearFocusedRequest={() => setFocusedRequestId(null)}
             initialExpandedRequestId={restoredRequestIdRef.current}
+            restoreScrollTop={restoreRequestsScrollRef.current ? requestsMainScrollTopRef.current : null}
             onExpandedRequestChange={setExpandedRequestActivity}
           />
         ) : page === 'scratchpad' && user && canWriteNotes ? (
