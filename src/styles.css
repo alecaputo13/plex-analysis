@@ -6070,6 +6070,11 @@ dialog.m3-native-dialog[open]::backdrop {
   font-weight: 600;
 }
 
+.rail-presence-activity-title {
+  color: var(--md-sys-color-primary);
+  font-weight: 700;
+}
+
 .rail-presence-hint {
   font-size: 10px;
   font-weight: 500;

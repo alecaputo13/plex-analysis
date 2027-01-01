@@ -1801,10 +1801,18 @@ export default function App() {
                 const lastSeenMs = prof.lastSeen ? prof.lastSeen.getTime() : 0;
                 const isOnline = lastSeenMs > 0 && presenceNow - lastSeenMs <= 240_000;
                 const hasActivity = Boolean(isOnline && prof.activityType && prof.activityId && prof.activityTitle);
+                const activityKindLabel =
+                  prof.activityType === 'request'
+                    ? 'the request'
+                    : prof.activityType === 'movie'
+                      ? 'the movie'
+                      : prof.activityType === 'show'
+                        ? 'the TV show'
+                        : '';
                 const lastSeenLabel = hasActivity
-                  ? `Checking ${prof.activityTitle}`
+                  ? `Checking ${activityKindLabel} ${prof.activityTitle}`
                   : isOnline
-                    ? 'Online now'
+                    ? 'Online'
                     : prof.lastSeen
                       ? `Last online ${prof.lastSeen.toLocaleString('en-GB', {
                           day: '2-digit',
@@ -1854,7 +1862,16 @@ export default function App() {
                     </div>
                     <div className="rail-presence-tooltip" role="tooltip">
                       <span className="rail-presence-name">{name}</span>
-                      <span className={`rail-presence-status ${isOnline ? 'online' : ''}`}>{lastSeenLabel}</span>
+                      <span className={`rail-presence-status ${isOnline ? 'online' : ''}`}>
+                        {hasActivity ? (
+                          <>
+                            Checking {activityKindLabel}{' '}
+                            <strong className="rail-presence-activity-title">{prof.activityTitle}</strong>
+                          </>
+                        ) : (
+                          lastSeenLabel
+                        )}
+                      </span>
                       {hasActivity && <span className="rail-presence-hint">Click to open</span>}
                     </div>
                   </div>
